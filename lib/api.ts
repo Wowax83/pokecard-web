@@ -24,6 +24,9 @@ export const searchCards = (q: string) =>
 
 export const getSets = () => fetchJson<CardSet[]>('/api/sets');
 
+export const getSetCards = (setId: string) =>
+  fetchJson<SearchResult[]>(`/api/sets/${setId}/cards`);
+
 export async function addToCollection(card: SearchResult): Promise<void> {
   await fetchJson('/api/collection', {
     method: 'POST',

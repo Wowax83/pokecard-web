@@ -81,7 +81,7 @@ export default function Home() {
             onChange={setSearchQuery}
             onAdd={handleAdd}
           />
-          <SetBrowser />
+          <SetBrowser onAdd={handleAdd} />
         </>
       )}
 

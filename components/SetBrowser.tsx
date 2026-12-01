@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CardSet } from '@/types';
-import { getSets, setImageUrl } from '@/lib/api';
+import { CardSet, SearchResult } from '@/types';
+import { getSets, getSetCards, fmtEur } from '@/lib/api';
 
-export default function SetBrowser() {
+export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<CardSet | null>(null);
+  const [cards, setCards] = useState<SearchResult[]>([]);
+  const [cardsLoading, setCardsLoading] = useState(false);
 
   useEffect(() => {
     getSets()
@@ -26,6 +29,89 @@ export default function SetBrowser() {
     );
   }, [sets, query]);
 
+  function openSet(s: CardSet) {
+    setSelected(s);
+    setCardsLoading(true);
+    getSetCards(s.set_id)
+      .then((d) => setCards(d))
+      .catch(() => setCards([]))
+      .finally(() => setCardsLoading(false));
+  }
+
+  // Karten-Ansicht eines Sets
+  if (selected) {
+    return (
+      <div className="mt-6 px-4 pb-5">
+        <button
+          onClick={() => {
+            setSelected(null);
+            setCards([]);
+          }}
+          className="mb-3 text-sm font-semibold text-[#34C4A4]"
+        >
+          ← Alle Sets
+        </button>
+        <div className="mb-3 flex items-center gap-3">
+          {selected.logo_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={selected.logo_url}
+              alt={selected.name}
+              className="h-9 w-9 shrink-0 object-contain"
+            />
+          )}
+          <div className="min-w-0">
+            <h3 className="truncate text-lg font-bold">{selected.name}</h3>
+            <div className="text-xs text-[#8E8E93]">
+              {selected.set_code || '—'} · {selected.card_count} Karten
+            </div>
+          </div>
+        </div>
+        {cardsLoading ? (
+          <div className="py-8 text-center text-sm text-[#8E8E93]">Lade Karten…</div>
+        ) : cards.length === 0 ? (
+          <div className="py-8 text-center text-sm text-[#8E8E93]">
+            Keine Karten gefunden.
+          </div>
+        ) : (
+          cards.map((c) => (
+            <div
+              key={c.id}
+              className="mb-2 flex items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={c.image_url}
+                alt={c.name}
+                loading="lazy"
+                className="h-10 w-7 shrink-0 rounded bg-black object-contain"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold">{c.name}</div>
+                <div className="text-xs text-[#8E8E93]">
+                  {c.number ? `${c.number} · ` : ''}
+                  {c.price_eur > 0
+                    ? fmtEur(c.price_eur)
+                    : c.price_usd > 0
+                      ? `$${c.price_usd.toFixed(2)}`
+                      : '—'}
+                </div>
+              </div>
+              <button
+                onClick={() => onAdd(c)}
+                aria-label="Zur Sammlung"
+                className="h-8 w-8 shrink-0 rounded-full bg-[#34C4A4] text-lg font-bold text-black"
+              >
+                +
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+    );
+  }
+
+  // Set-Liste
   return (
     <div className="mt-6">
       <div className="px-5">
@@ -49,27 +135,28 @@ export default function SetBrowser() {
           </div>
         ) : (
           filtered.map((s) => (
-            <div
+            <button
               key={s.set_id}
-              className="mb-2 flex items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5"
+              onClick={() => openSet(s)}
+              className="mb-2 flex w-full items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5 text-left"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={setImageUrl(s.set_id)}
-                alt={s.name}
-                loading="lazy"
-                className="h-8 w-8 shrink-0 object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
+              {s.logo_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={s.logo_url}
+                  alt={s.name}
+                  loading="lazy"
+                  className="h-8 w-8 shrink-0 object-contain"
+                />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold">{s.name}</div>
                 <div className="text-[11px] text-[#8E8E93]">
                   {s.set_code || '—'} · {s.card_count} Karten
                 </div>
               </div>
-            </div>
+              <span className="text-[#8E8E93]">›</span>
+            </button>
           ))
         )}
       </div>

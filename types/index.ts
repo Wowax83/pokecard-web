@@ -39,4 +39,6 @@ export interface CardSet {
   sealed_count?: number;
   language?: string | null;
   release_date?: string | null;
+  logo_url?: string;
+  symbol?: string;
 }
