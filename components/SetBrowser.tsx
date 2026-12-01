@@ -75,7 +75,7 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
   // Karten-Ansicht eines Sets
   if (selected) {
     return (
-      <div className="mt-6 px-4 pb-5">
+      <div className="px-4 pb-5 pt-1">
         <BackButton
           onClick={() => {
             setSelected(null);

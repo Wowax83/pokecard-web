@@ -32,7 +32,7 @@ export default function CardDetail<T extends CardDetailData>({
   const down = change < 0;
 
   return (
-    <div className="mt-6 px-4 pb-5">
+    <div className="px-4 pb-5 pt-1">
       <BackButton onClick={onBack} />
       <div className="mb-4">
         <h3 className="truncate text-center text-lg font-bold">{card.name}</h3>
