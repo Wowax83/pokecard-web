@@ -82,10 +82,10 @@ export default function CollectionList({
               key={c.id}
               className="mb-2.5 flex items-center gap-3 rounded-2xl border border-[#232329] bg-[#141416] px-3.5 py-3"
             >
-              {c.card_id && (
+              {(c.image_url || c.card_id) && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={imageUrl(c.card_id)}
+                  src={c.image_url || imageUrl(c.card_id || '')}
                   alt={c.name}
                   loading="lazy"
                   className="h-[64px] w-[46px] shrink-0 rounded-md bg-black object-contain shadow-md"
