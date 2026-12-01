@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, SortMode } from '@/types';
 import { fmtEur, effectivePrice, imageUrl } from '@/lib/api';
+import CardDetail from '@/components/CardDetail';
 
 const SORTS: { id: SortMode; label: string }[] = [
   { id: 'value', label: 'Wert' },
@@ -22,6 +24,21 @@ export default function CollectionList({
   withDelete: boolean;
   onDelete: (id: number) => void;
 }) {
+  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+
+  if (selectedCard) {
+    return (
+      <CardDetail
+        card={selectedCard}
+        onBack={() => setSelectedCard(null)}
+        onDelete={() => {
+          onDelete(selectedCard.id);
+          setSelectedCard(null);
+        }}
+      />
+    );
+  }
+
   const sorted = [...cards].sort((a, b) => {
     if (sortMode === 'value') return effectivePrice(b) - effectivePrice(a);
     if (sortMode === 'name') return (a.name || '').localeCompare(b.name || '');
@@ -80,7 +97,8 @@ export default function CollectionList({
           return (
             <div
               key={c.id}
-              className="mb-2.5 flex items-center gap-3 rounded-2xl border border-[#232329] bg-[#141416] px-3.5 py-3"
+              onClick={() => setSelectedCard(c)}
+              className="mb-2.5 flex cursor-pointer items-center gap-3 rounded-2xl border border-[#232329] bg-[#141416] px-3.5 py-3"
             >
               {(c.image_url || c.card_id) && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -115,7 +133,10 @@ export default function CollectionList({
               </div>
               {withDelete && (
                 <button
-                  onClick={() => onDelete(c.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(c.id);
+                  }}
                   aria-label="Entfernen"
                   className="px-1 text-lg text-[#8E8E93]"
                 >
