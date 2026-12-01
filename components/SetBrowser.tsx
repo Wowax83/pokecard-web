@@ -52,12 +52,15 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
           ← Alle Sets
         </button>
         <div className="mb-3 flex items-center gap-3">
-          {selected.logo_url && (
+          {(selected.logo_url || selected.symbol) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={selected.logo_url}
+              src={selected.logo_url || selected.symbol}
               alt={selected.name}
               className="h-9 w-9 shrink-0 object-contain"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
             />
           )}
           <div className="min-w-0">
@@ -140,13 +143,16 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
               onClick={() => openSet(s)}
               className="mb-2 flex w-full items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5 text-left"
             >
-              {s.logo_url && (
+              {(s.logo_url || s.symbol) && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={s.logo_url}
+                  src={s.logo_url || s.symbol}
                   alt={s.name}
                   loading="lazy"
                   className="h-8 w-8 shrink-0 object-contain"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                 />
               )}
               <div className="min-w-0 flex-1">
