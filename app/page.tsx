@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Card, SearchResult, SortMode, Tab } from '@/types';
+import { Card, SearchResult, SortMode, Tab, TimeRange } from '@/types';
 import {
   getCollection,
   addToCollection,
@@ -18,6 +18,7 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
   const [cards, setCards] = useState<Card[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('value');
+  const [timeRange, setTimeRange] = useState<TimeRange>('1M');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -89,7 +90,11 @@ export default function Home() {
 
       {tab === 'collection' && (
         <>
-          <PortfolioHeader cards={cards} />
+          <PortfolioHeader
+            cards={cards}
+            activePill={timeRange}
+            onTimeRangeChange={setTimeRange}
+          />
           <div className="px-5 pt-4 text-xs font-bold uppercase tracking-wider text-[#8E8E93]">
             {cards.length ? `Sammlung · ${cards.length} Karten` : 'Sammlung'}
           </div>
@@ -99,6 +104,7 @@ export default function Home() {
             onSort={setSortMode}
             withDelete
             onDelete={handleDelete}
+            timeRange={timeRange}
           />
         </>
       )}

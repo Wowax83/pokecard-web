@@ -1,14 +1,20 @@
 'use client';
 
-import { useState } from 'react';
-import { Card } from '@/types';
+import { Card, TimeRange } from '@/types';
 import { fmtEur, effectivePrice } from '@/lib/api';
 import Sparkline from './Sparkline';
 
-const PILLS = ['7D', '1M', '3M', '6M', 'All'];
+const PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
 
-export default function PortfolioHeader({ cards }: { cards: Card[] }) {
-  const [activePill, setActivePill] = useState('1M');
+export default function PortfolioHeader({
+  cards,
+  activePill,
+  onTimeRangeChange,
+}: {
+  cards: Card[];
+  activePill: TimeRange;
+  onTimeRangeChange: (t: TimeRange) => void;
+}) {
   const total = cards.reduce((s, c) => s + effectivePrice(c), 0);
   const avg7 = cards.reduce((s, c) => s + c.avg7, 0);
   const avg30 = cards.reduce((s, c) => s + c.avg30, 0);
@@ -55,7 +61,7 @@ export default function PortfolioHeader({ cards }: { cards: Card[] }) {
         {PILLS.map((p) => (
           <button
             key={p}
-            onClick={() => setActivePill(p)}
+            onClick={() => onTimeRangeChange(p)}
             className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
               activePill === p ? 'bg-white text-black' : 'bg-[#1C1C1F] text-white'
             }`}

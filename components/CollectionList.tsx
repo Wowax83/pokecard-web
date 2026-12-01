@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, SortMode } from '@/types';
+import { Card, SortMode, TimeRange } from '@/types';
 import { fmtEur, effectivePrice, imageUrl } from '@/lib/api';
 import CardDetail from '@/components/CardDetail';
 
@@ -17,12 +17,14 @@ export default function CollectionList({
   onSort,
   withDelete,
   onDelete,
+  timeRange,
 }: {
   cards: Card[];
   sortMode: SortMode;
   onSort: (s: SortMode) => void;
   withDelete: boolean;
   onDelete: (id: number) => void;
+  timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
 
@@ -80,9 +82,10 @@ export default function CollectionList({
           const title = c.number ? `${c.name} | ${c.number}` : c.name;
 
           let trend: { cls: string; text: string } | null = null;
-          if (c.avg30 > 0 && p > 0) {
-            const pct = (p - c.avg30) / c.avg30 * 100;
-            const abs = p - c.avg30;
+          const base = timeRange === '7D' ? c.avg7 : c.avg30;
+          if (base > 0 && p > 0) {
+            const pct = (p - base) / base * 100;
+            const abs = p - base;
             if (pct > 1) {
               trend = { cls: 'up', text: `↗ +${fmtEur(abs)} (+${pct.toFixed(0)}%)` };
             } else if (pct < -1) {
