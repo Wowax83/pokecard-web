@@ -12,7 +12,7 @@ export default function PortfolioHeader({ cards }: { cards: Card[] }) {
   const avg30 = cards.reduce((s, c) => s + c.avg30, 0);
 
   let trendClass = 'text-[#8E8E93]';
-  let trendText = `${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'}`;
+  let trendText = '→ €0,00 (0%)';
   if (avg30 > 0) {
     const abs = total - avg30;
     const pct = (abs / avg30) * 100;
@@ -28,7 +28,11 @@ export default function PortfolioHeader({ cards }: { cards: Card[] }) {
   }
 
   const points =
-    avg30 > 0 && avg7 > 0 && total > 0 ? [avg30, avg7, total] : [];
+    avg30 > 0 && avg7 > 0 && total > 0
+      ? [avg30, avg7, total]
+      : total > 0
+        ? [total, total]
+        : [];
 
   return (
     <header className="px-5 pt-12 pb-2 text-center">
