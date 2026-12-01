@@ -11,9 +11,45 @@ export const imageUrl = (cardId: string) => `${API_URL}/images/tcg/${cardId}`;
 
 export const setImageUrl = (setId: string) => `${API_URL}/api/sets/${setId}/image`;
 
+// --- Auth ---
+export type AuthUser = { id: number; username: string };
+
+const TOKEN_KEY = 'pokecard_token';
+
+export function getToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function authHeaders(): Record<string, string> {
+  const t = getToken();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(`${API_URL}${path}`, { ...init, cache: 'no-store' });
-  if (!r.ok) throw new Error(`API ${path} failed: ${r.status}`);
+  const r = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { ...authHeaders(), ...(init?.headers || {}) },
+    cache: 'no-store',
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `API ${path} failed: ${r.status}`);
+  }
   return r.json();
 }
 
@@ -28,6 +64,7 @@ export async function scanCard(file: Blob): Promise<SearchResult> {
   const r = await fetch(`${API_URL}/api/scan`, {
     method: 'POST',
     body: fd,
+    headers: authHeaders(),
     cache: 'no-store',
   });
   if (!r.ok) {
@@ -62,4 +99,48 @@ export async function addToCollection(card: SearchResult): Promise<void> {
 
 export async function deleteFromCollection(id: number): Promise<void> {
   await fetchJson(`/api/collection/${id}`, { method: 'DELETE' });
+}
+
+// --- Auth-API ---
+export async function register(username: string, password: string): Promise<AuthUser> {
+  const r = await fetch(`${API_URL}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Registrieren fehlgeschlagen (${r.status})`);
+  setToken(data.token);
+  return data.user;
+}
+
+export async function login(username: string, password: string): Promise<AuthUser> {
+  const r = await fetch(`${API_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Login fehlgeschlagen (${r.status})`);
+  setToken(data.token);
+  return data.user;
+}
+
+export async function getMe(): Promise<AuthUser | null> {
+  if (!getToken()) return null;
+  try {
+    const r = await fetch(`${API_URL}/api/auth/me`, {
+      headers: authHeaders(),
+      cache: 'no-store',
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+    return data.user;
+  } catch {
+    return null;
+  }
+}
+
+export function logout() {
+  setToken(null);
 }

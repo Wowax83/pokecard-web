@@ -6,6 +6,8 @@ import {
   getCollection,
   addToCollection,
   deleteFromCollection,
+  getMe,
+  type AuthUser,
 } from '@/lib/api';
 import PortfolioHeader from '@/components/PortfolioHeader';
 import CollectionList from '@/components/CollectionList';
@@ -23,6 +25,8 @@ export default function Home() {
   const [browsingSet, setBrowsingSet] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [notice, setNotice] = useState('');
 
   const reload = useCallback(async () => {
     try {
@@ -35,9 +39,15 @@ export default function Home() {
 
   useEffect(() => {
     reload();
+    getMe().then(setUser);
   }, [reload]);
 
   async function handleAdd(r: SearchResult) {
+    if (!user) {
+      setNotice('Bitte zuerst in den Einstellungen anmelden, um Karten zu speichern.');
+      setTab('settings');
+      return;
+    }
     try {
       await addToCollection(r);
       await reload();
@@ -57,6 +67,11 @@ export default function Home() {
   }
 
   async function handleScanResult(r: SearchResult) {
+    if (!user) {
+      setNotice('Bitte zuerst in den Einstellungen anmelden, um Karten zu speichern.');
+      setTab('settings');
+      return;
+    }
     try {
       await addToCollection(r);
       await reload();
@@ -77,6 +92,11 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background pb-20 text-foreground">
+      {notice && (
+        <div className="fixed inset-x-0 top-0 z-50 bg-primary px-5 py-3 text-sm font-semibold text-background">
+          {notice}
+        </div>
+      )}
       {tab === 'home' && (
         <>
           {!browsingSet && (
@@ -121,7 +141,20 @@ export default function Home() {
         </>
       )}
 
-      {tab === 'settings' && <Settings />}
+      {tab === 'settings' && (
+        <Settings
+          user={user}
+          onLogin={(u) => {
+            setUser(u);
+            setNotice('');
+            reload();
+          }}
+          onLogout={() => {
+            setUser(null);
+            setCards([]);
+          }}
+        />
+      )}
 
       <BottomNav active={tab} onChange={setTab} />
     </div>
