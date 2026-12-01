@@ -7,7 +7,7 @@ export const fmtEur = (n: number) => '€' + n.toFixed(2);
 export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;
 
-export const imageUrl = (cardId: string) => `${API_URL}/images/${cardId}`;
+export const imageUrl = (cardId: string) => `${API_URL}/images/tcg/${cardId}`;
 
 export const setImageUrl = (setId: string) => `${API_URL}/api/sets/${setId}/image`;
 

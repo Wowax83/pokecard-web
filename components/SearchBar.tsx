@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SearchResult } from '@/types';
-import { searchCards, fmtEur, imageUrl } from '@/lib/api';
+import { searchCards, fmtEur } from '@/lib/api';
 
 export default function SearchBar({
   value,
@@ -60,7 +60,7 @@ export default function SearchBar({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={imageUrl(r.id)}
+                  src={r.image_url}
                   alt={r.name}
                   loading="lazy"
                   className="h-16 w-12 rounded-md bg-background object-contain"
