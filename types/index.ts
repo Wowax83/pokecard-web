@@ -29,3 +29,14 @@ export interface SearchResult {
 export type SortMode = 'value' | 'name' | 'new';
 
 export type Tab = 'home' | 'scan' | 'collection';
+
+export interface CardSet {
+  name: string;
+  set_code: string | null;
+  set_id: string;
+  card_count: number;
+  number_count?: number;
+  sealed_count?: number;
+  language?: string | null;
+  release_date?: string | null;
+}

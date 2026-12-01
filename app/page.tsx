@@ -10,6 +10,7 @@ import {
 import PortfolioHeader from '@/components/PortfolioHeader';
 import CollectionList from '@/components/CollectionList';
 import SearchBar from '@/components/SearchBar';
+import SetBrowser from '@/components/SetBrowser';
 import CameraScanner from '@/components/CameraScanner';
 import BottomNav from '@/components/BottomNav';
 
@@ -80,6 +81,7 @@ export default function Home() {
             onChange={setSearchQuery}
             onAdd={handleAdd}
           />
+          <SetBrowser />
         </>
       )}
 

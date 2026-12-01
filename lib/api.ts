@@ -1,4 +1,4 @@
-import { Card, SearchResult } from '@/types';
+import { Card, CardSet, SearchResult } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://cards.merdia.de';
 
@@ -8,6 +8,8 @@ export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;
 
 export const imageUrl = (cardId: string) => `${API_URL}/images/${cardId}`;
+
+export const setImageUrl = (setId: string) => `${API_URL}/api/sets/${setId}/image`;
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API_URL}${path}`, { ...init, cache: 'no-store' });
@@ -19,6 +21,8 @@ export const getCollection = () => fetchJson<Card[]>('/api/collection');
 
 export const searchCards = (q: string) =>
   fetchJson<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`);
+
+export const getSets = () => fetchJson<CardSet[]>('/api/sets');
 
 export async function addToCollection(card: SearchResult): Promise<void> {
   await fetchJson('/api/collection', {
