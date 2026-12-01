@@ -41,4 +41,6 @@ export interface CardSet {
   release_date?: string | null;
   logo_url?: string;
   symbol?: string;
+  serie?: string;
+  serie_name?: string;
 }

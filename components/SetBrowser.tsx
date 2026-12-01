@@ -29,6 +29,23 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
     );
   }, [sets, query]);
 
+  // Sets nach Serie gruppieren; Serien chronologisch (neueste zuerst)
+  const grouped = useMemo(() => {
+    const groups = new Map<string, CardSet[]>();
+    for (const s of filtered) {
+      const key = s.serie_name || 'Sonstige';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(s);
+    }
+    const entries = Array.from(groups.entries());
+    entries.sort((a, b) => {
+      const da = Math.max(...a[1].map((s) => s.release_date || ''));
+      const db = Math.max(...b[1].map((s) => s.release_date || ''));
+      return db.localeCompare(da);
+    });
+    return entries.map(([name, items]) => ({ name, items }));
+  }, [filtered]);
+
   function openSet(s: CardSet) {
     setSelected(s);
     setCardsLoading(true);
@@ -137,32 +154,42 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
             Keine Sets gefunden.
           </div>
         ) : (
-          filtered.map((s) => (
-            <button
-              key={s.set_id}
-              onClick={() => openSet(s)}
-              className="mb-2 flex w-full items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5 text-left"
-            >
-              {(s.logo_url || s.symbol) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={s.logo_url || s.symbol}
-                  alt={s.name}
-                  loading="lazy"
-                  className="h-8 w-8 shrink-0 object-contain"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold">{s.name}</div>
-                <div className="text-[11px] text-[#8E8E93]">
-                  {s.set_code || '—'} · {s.card_count} Karten
-                </div>
+          grouped.map((g) => (
+            <div key={g.name} className="mb-4">
+              <div className="mb-2 flex items-baseline justify-between px-1">
+                <h3 className="text-sm font-bold text-white">{g.name}</h3>
+                <span className="text-xs text-[#8E8E93]">
+                  Gesamt {g.items.reduce((n, s) => n + (s.card_count || 0), 0)}
+                </span>
               </div>
-              <span className="text-[#8E8E93]">›</span>
-            </button>
+              {g.items.map((s) => (
+                <button
+                  key={s.set_id}
+                  onClick={() => openSet(s)}
+                  className="mb-2 flex w-full items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5 text-left"
+                >
+                  {(s.logo_url || s.symbol) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={s.logo_url || s.symbol}
+                      alt={s.name}
+                      loading="lazy"
+                      className="h-8 w-8 shrink-0 object-contain"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] font-semibold">{s.name}</div>
+                    <div className="text-[11px] text-[#8E8E93]">
+                      {s.set_code || '—'} · {s.card_count} Karten
+                    </div>
+                  </div>
+                  <span className="text-[#8E8E93]">›</span>
+                </button>
+              ))}
+            </div>
           ))
         )}
       </div>
