@@ -90,7 +90,7 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
             <img
               src={selected.logo_url || selected.symbol}
               alt={selected.name}
-              className="h-9 w-9 shrink-0 object-contain"
+              className="h-14 w-14 shrink-0 object-contain"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
@@ -194,7 +194,7 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
                       src={s.logo_url || s.symbol}
                       alt={s.name}
                       loading="lazy"
-                      className="h-8 w-8 shrink-0 object-contain"
+                      className="h-12 w-12 shrink-0 object-contain"
                       onError={(e) => {
                         e.currentTarget.style.display = 'none';
                       }}
