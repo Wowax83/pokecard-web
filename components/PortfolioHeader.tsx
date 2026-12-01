@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Card } from '@/types';
 import { fmtEur, effectivePrice } from '@/lib/api';
 import Sparkline from './Sparkline';
@@ -7,15 +8,18 @@ import Sparkline from './Sparkline';
 const PILLS = ['7D', '1M', '3M', '6M', 'All'];
 
 export default function PortfolioHeader({ cards }: { cards: Card[] }) {
+  const [activePill, setActivePill] = useState('1M');
   const total = cards.reduce((s, c) => s + effectivePrice(c), 0);
   const avg7 = cards.reduce((s, c) => s + c.avg7, 0);
   const avg30 = cards.reduce((s, c) => s + c.avg30, 0);
 
+  const baseline = activePill === '7D' ? avg7 : avg30;
+
   let trendClass = 'text-[#8E8E93]';
   let trendText = '→ €0,00 (0%)';
-  if (avg30 > 0) {
-    const abs = total - avg30;
-    const pct = (abs / avg30) * 100;
+  if (baseline > 0) {
+    const abs = total - baseline;
+    const pct = (abs / baseline) * 100;
     if (pct > 1) {
       trendClass = 'text-[#34C48C]';
       trendText = `↗ +${fmtEur(abs)} (+${pct.toFixed(1)}%)`;
@@ -28,8 +32,8 @@ export default function PortfolioHeader({ cards }: { cards: Card[] }) {
   }
 
   const points =
-    avg30 > 0 && avg7 > 0 && total > 0
-      ? [avg30, avg7, total]
+    baseline > 0 && total > 0
+      ? [baseline, total]
       : total > 0
         ? [total, total]
         : [];
@@ -48,11 +52,12 @@ export default function PortfolioHeader({ cards }: { cards: Card[] }) {
         />
       )}
       <div className="mt-4 flex justify-center gap-1.5">
-        {PILLS.map((p, i) => (
+        {PILLS.map((p) => (
           <button
             key={p}
+            onClick={() => setActivePill(p)}
             className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
-              i === 1 ? 'bg-white text-black' : 'bg-[#1C1C1F] text-white'
+              activePill === p ? 'bg-white text-black' : 'bg-[#1C1C1F] text-white'
             }`}
           >
             {p}
