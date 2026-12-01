@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur } from '@/lib/api';
 import CardDetail from '@/components/CardDetail';
+import CardTile from '@/components/CardTile';
+import ViewToggle from '@/components/ViewToggle';
 import BackButton from '@/components/BackButton';
 
 export default function SetBrowser({
@@ -20,6 +22,7 @@ export default function SetBrowser({
   const [cards, setCards] = useState<SearchResult[]>([]);
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
   useEffect(() => {
     onSelectionChange?.(selected !== null || selectedCard !== null);
@@ -115,11 +118,42 @@ export default function SetBrowser({
             </div>
           </div>
         </div>
+        {!cardsLoading && cards.length > 0 && (
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs text-dim">{cards.length} Karten</span>
+            <ViewToggle view={viewMode} onChange={setViewMode} />
+          </div>
+        )}
         {cardsLoading ? (
           <div className="py-8 text-center text-sm text-dim">Lade Karten…</div>
         ) : cards.length === 0 ? (
           <div className="py-8 text-center text-sm text-dim">
             Keine Karten gefunden.
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-2 gap-3">
+            {cards.map((c) => (
+              <CardTile
+                key={c.id}
+                name={c.name}
+                image_url={c.image_url}
+                priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
+                subtitle={c.number || undefined}
+                onClick={() => setSelectedCard(c)}
+                action={
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAdd(c);
+                    }}
+                    aria-label="Zur Sammlung"
+                    className="mt-2 w-full rounded-full bg-primary py-1.5 text-sm font-bold text-background"
+                  >
+                    +
+                  </button>
+                }
+              />
+            ))}
           </div>
         ) : (
           cards.map((c) => (
