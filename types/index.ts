@@ -11,6 +11,7 @@ export interface Card {
   card_id: string;
   grade: string;
   manual_price: number;
+  quantity: number;
   added_at: string;
 }
 

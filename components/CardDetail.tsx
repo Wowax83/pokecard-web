@@ -20,11 +20,15 @@ export default function CardDetail<T extends CardDetailData>({
   onBack,
   onAdd,
   onDelete,
+  quantity,
+  onQuantityChange,
 }: {
   card: T;
   onBack: () => void;
   onAdd?: (card: T) => void;
   onDelete?: () => void;
+  quantity?: number;
+  onQuantityChange?: (qty: number) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const price = card.price_eur;
@@ -77,6 +81,29 @@ export default function CardDetail<T extends CardDetailData>({
           <span className="text-xs text-dim">letzte 30 Tage</span>
         </div>
       </div>
+
+      {onQuantityChange && (
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
+          <span className="text-sm font-semibold text-dim">Anzahl</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => onQuantityChange((quantity || 1) - 1)}
+              aria-label="Anzahl verringern"
+              className="h-9 w-9 rounded-full border border-edge bg-surface-light text-lg font-bold text-foreground"
+            >
+              −
+            </button>
+            <span className="w-8 text-center text-lg font-bold">{quantity || 1}×</span>
+            <button
+              onClick={() => onQuantityChange((quantity || 1) + 1)}
+              aria-label="Anzahl erhöhen"
+              className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      )}
 
       {onAdd && (
         <button

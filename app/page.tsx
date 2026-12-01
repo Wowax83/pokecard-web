@@ -6,6 +6,7 @@ import {
   getCollection,
   addToCollection,
   deleteFromCollection,
+  updateQuantity,
   getMe,
   type AuthUser,
 } from '@/lib/api';
@@ -69,6 +70,15 @@ export default function Home() {
       await reload();
     } catch (e) {
       console.error('Löschen fehlgeschlagen:', e);
+    }
+  }
+
+  async function handleQuantityChange(id: number, qty: number) {
+    try {
+      await updateQuantity(id, qty);
+      await reload();
+    } catch (e) {
+      console.error('Anzahl ändern fehlgeschlagen:', e);
     }
   }
 
@@ -142,6 +152,7 @@ export default function Home() {
             onSort={setSortMode}
             withDelete
             onDelete={handleDelete}
+            onQuantityChange={handleQuantityChange}
             timeRange={timeRange}
           />
         </>

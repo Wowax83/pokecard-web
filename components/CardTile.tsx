@@ -11,6 +11,7 @@ export default function CardTile({
   priceText,
   trend,
   subtitle,
+  badge,
   onClick,
   action,
 }: {
@@ -19,6 +20,7 @@ export default function CardTile({
   priceText: string;
   trend?: CardTileTrend | null;
   subtitle?: string;
+  badge?: string;
   onClick: () => void;
   action?: React.ReactNode;
 }) {
@@ -43,7 +45,14 @@ export default function CardTile({
         )}
       </div>
       <div className="px-2.5 pb-2.5 pt-1.5">
-        <div className="truncate text-sm font-semibold">{name}</div>
+        <div className="flex items-center justify-between gap-1">
+          <div className="truncate text-sm font-semibold">{name}</div>
+          {badge && (
+            <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+              {badge}
+            </span>
+          )}
+        </div>
         {subtitle && (
           <div className="truncate text-[11px] text-dim">{subtitle}</div>
         )}

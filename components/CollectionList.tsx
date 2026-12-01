@@ -19,6 +19,7 @@ export default function CollectionList({
   onSort,
   withDelete,
   onDelete,
+  onQuantityChange,
   timeRange,
 }: {
   cards: Card[];
@@ -26,6 +27,7 @@ export default function CollectionList({
   onSort: (s: SortMode) => void;
   withDelete: boolean;
   onDelete: (id: number) => void;
+  onQuantityChange: (id: number, qty: number) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -36,6 +38,11 @@ export default function CollectionList({
       <CardDetail
         card={selectedCard}
         onBack={() => setSelectedCard(null)}
+        quantity={selectedCard.quantity}
+        onQuantityChange={(qty) => {
+          onQuantityChange(selectedCard.id, qty);
+          if (qty <= 0) setSelectedCard(null);
+        }}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
@@ -114,6 +121,7 @@ export default function CollectionList({
                   c.grade ||
                   undefined
                 }
+                badge={c.quantity > 1 ? `${c.quantity}×` : undefined}
                 onClick={() => setSelectedCard(c)}
                 action={
                   withDelete ? (
@@ -169,7 +177,14 @@ export default function CollectionList({
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 truncate text-sm font-semibold">{r.title}</div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="truncate text-sm font-semibold">{r.title}</span>
+                    {c.quantity > 1 && (
+                      <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                        {c.quantity}×
+                      </span>
+                    )}
+                  </div>
                   {r.details && (
                     <div className="mt-0.5 text-[11px] text-dim">{r.details}</div>
                   )}

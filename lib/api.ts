@@ -101,6 +101,14 @@ export async function deleteFromCollection(id: number): Promise<void> {
   await fetchJson(`/api/collection/${id}`, { method: 'DELETE' });
 }
 
+export async function updateQuantity(id: number, quantity: number): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ quantity }),
+  });
+}
+
 // --- Auth-API ---
 export async function register(username: string, password: string): Promise<AuthUser> {
   const r = await fetch(`${API_URL}/api/auth/register`, {
