@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function CameraScanner({
   onResult,
@@ -11,6 +11,13 @@ export default function CameraScanner({
   const streamRef = useRef<MediaStream | null>(null);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    };
+  }, []);
 
   async function start() {
     try {
