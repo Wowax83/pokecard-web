@@ -1,6 +1,7 @@
 'use client';
 
 import { fmtEur } from '@/lib/api';
+import BackButton from '@/components/BackButton';
 
 export interface CardDetailData {
   name: string;
@@ -32,12 +33,9 @@ export default function CardDetail<T extends CardDetailData>({
 
   return (
     <div className="mt-6 px-4 pb-5">
-      <div className="mb-4 flex items-center gap-3">
-        <button onClick={onBack} className="text-sm font-semibold text-[#34C4A4]">
-          ←
-        </button>
-        <h3 className="flex-1 truncate text-center text-lg font-bold">{card.name}</h3>
-        <span className="w-6" />
+      <BackButton onClick={onBack} />
+      <div className="mb-4">
+        <h3 className="truncate text-center text-lg font-bold">{card.name}</h3>
       </div>
 
       <div className="flex justify-center">

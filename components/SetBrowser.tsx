@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur } from '@/lib/api';
 import CardDetail from '@/components/CardDetail';
+import BackButton from '@/components/BackButton';
 
 export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void }) {
   const [sets, setSets] = useState<CardSet[]>([]);
@@ -75,15 +76,13 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
   if (selected) {
     return (
       <div className="mt-6 px-4 pb-5">
-        <button
+        <BackButton
           onClick={() => {
             setSelected(null);
             setCards([]);
           }}
-          className="mb-3 text-sm font-semibold text-[#34C4A4]"
-        >
-          ← Alle Sets
-        </button>
+          label="Alle Sets"
+        />
         <div className="mb-3 flex items-center gap-3">
           {(selected.logo_url || selected.symbol) && (
             // eslint-disable-next-line @next/next/no-img-element
