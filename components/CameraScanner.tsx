@@ -37,20 +37,36 @@ export default function CameraScanner({
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d')?.drawImage(video, 0, 0);
+
+    // Nur obere Hälfte (Kartenname steht oben) -> Nummer/Set unten ignorieren
+    const topH = Math.floor(canvas.height * 0.5);
+    const crop = document.createElement('canvas');
+    crop.width = canvas.width;
+    crop.height = topH;
+    crop
+      .getContext('2d')
+      ?.drawImage(canvas, 0, 0, canvas.width, topH, 0, 0, canvas.width, topH);
+
     setStatus('Erkenne Text …');
     try {
       const { createWorker } = await import('tesseract.js');
       const worker = await createWorker('eng+deu');
-      const { data } = await worker.recognize(canvas);
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
+      const { data } = await worker.recognize(crop);
       await worker.terminate();
       const text = (data.text || '').trim();
       setStatus(`Erkannt: „${text.slice(0, 120)}“`);
-      const firstLine =
+      const bestLine =
         text
           .split('\n')
           .map((l) => l.trim())
-          .filter((l) => /[A-Za-zÄÖÜäöü]/.test(l))[0] || text;
-      if (firstLine) onResult(firstLine);
+          .filter((l) => /[A-Za-zÄÖÜäöü]/.test(l))
+          .sort(
+            (a, b) =>
+              (b.match(/[A-Za-zÄÖÜäöü]/g) || []).length -
+              (a.match(/[A-Za-zÄÖÜäöü]/g) || []).length,
+          )[0] || text;
+      if (bestLine) onResult(bestLine);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setStatus(`OCR-Fehler: ${msg}`);
