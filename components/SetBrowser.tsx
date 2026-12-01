@@ -39,9 +39,12 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
     }
     const entries = Array.from(groups.entries());
     entries.sort((a, b) => {
-      const da = Math.max(...a[1].map((s) => s.release_date || ''));
-      const db = Math.max(...b[1].map((s) => s.release_date || ''));
-      return db.localeCompare(da);
+      const maxDate = (items: CardSet[]) =>
+        items.reduce(
+          (m, s) => ((s.release_date || '') > m ? (s.release_date || '') : m),
+          '',
+        );
+      return maxDate(b[1]).localeCompare(maxDate(a[1]));
     });
     return entries.map(([name, items]) => ({ name, items }));
   }, [filtered]);
