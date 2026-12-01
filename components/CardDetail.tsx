@@ -25,7 +25,7 @@ export default function CardDetail<T extends CardDetailData>({
   onAdd?: (card: T) => void;
   onDelete?: () => void;
 }) {
-  const price = card.price_eur > 0 ? card.price_eur : card.price_usd;
+  const price = card.price_eur;
   const avg30 = card.avg30 || 0;
   const change = avg30 > 0 ? ((price - avg30) / avg30) * 100 : 0;
   const absChange = avg30 > 0 ? price - avg30 : 0;

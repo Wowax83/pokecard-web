@@ -136,11 +136,7 @@ export default function SetBrowser({
                 <div className="truncate text-[15px] font-semibold">{c.name}</div>
                 <div className="text-xs text-[#8E8E93]">
                   {c.number ? `${c.number} · ` : ''}
-                  {c.price_eur > 0
-                    ? fmtEur(c.price_eur)
-                    : c.price_usd > 0
-                      ? `$${c.price_usd.toFixed(2)}`
-                      : '—'}
+                  {c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 </div>
               </div>
               <button

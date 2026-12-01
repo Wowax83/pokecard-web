@@ -46,12 +46,7 @@ export default function SearchBar({
       {results.length > 0 && (
         <div className="mt-2">
           {results.map((r) => {
-            const p =
-              r.price_eur > 0
-                ? fmtEur(r.price_eur)
-                : r.price_usd > 0
-                  ? `$${r.price_usd.toFixed(2)}`
-                  : '—';
+            const p = r.price_eur > 0 ? fmtEur(r.price_eur) : '—';
             return (
               <button
                 key={r.id}

@@ -77,8 +77,7 @@ export default function CollectionList({
       <div className="px-4 pt-2 pb-5">
         {sorted.map((c) => {
           const p = effectivePrice(c);
-          const priceText =
-            p > 0 ? fmtEur(p) : c.price_usd > 0 ? `$${c.price_usd.toFixed(2)}` : '—';
+          const priceText = p > 0 ? fmtEur(p) : '—';
           const title = c.number ? `${c.name} | ${c.number}` : c.name;
 
           let trend: { cls: string; text: string } | null = null;
