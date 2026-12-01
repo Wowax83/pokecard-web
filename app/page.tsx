@@ -20,6 +20,7 @@ export default function Home() {
   const [cards, setCards] = useState<Card[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const [timeRange, setTimeRange] = useState<TimeRange>('1M');
+  const [browsingSet, setBrowsingSet] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -84,18 +85,22 @@ export default function Home() {
     <div className="min-h-screen bg-black pb-20 text-white">
       {tab === 'home' && (
         <>
-          <div className="px-5 pt-10 text-center">
-            <h1 className="text-2xl font-bold">Karten suchen</h1>
-            <p className="mt-1 text-sm text-[#8E8E93]">
-              Namen eingeben und Treffer zur Sammlung hinzufügen
-            </p>
-          </div>
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            onAdd={handleAdd}
-          />
-          <SetBrowser onAdd={handleAdd} />
+          {!browsingSet && (
+            <>
+              <div className="px-5 pt-10 text-center">
+                <h1 className="text-2xl font-bold">Karten suchen</h1>
+                <p className="mt-1 text-sm text-[#8E8E93]">
+                  Namen eingeben und Treffer zur Sammlung hinzufügen
+                </p>
+              </div>
+              <SearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onAdd={handleAdd}
+              />
+            </>
+          )}
+          <SetBrowser onAdd={handleAdd} onSelectionChange={setBrowsingSet} />
         </>
       )}
 

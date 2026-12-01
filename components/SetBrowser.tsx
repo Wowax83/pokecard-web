@@ -6,7 +6,13 @@ import { getSets, getSetCards, fmtEur } from '@/lib/api';
 import CardDetail from '@/components/CardDetail';
 import BackButton from '@/components/BackButton';
 
-export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void }) {
+export default function SetBrowser({
+  onAdd,
+  onSelectionChange,
+}: {
+  onAdd: (r: SearchResult) => void;
+  onSelectionChange?: (open: boolean) => void;
+}) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -14,6 +20,10 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
   const [cards, setCards] = useState<SearchResult[]>([]);
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
+
+  useEffect(() => {
+    onSelectionChange?.(selected !== null || selectedCard !== null);
+  }, [selected, selectedCard, onSelectionChange]);
 
   useEffect(() => {
     getSets()
