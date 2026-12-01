@@ -6,6 +6,7 @@ import { getSets, getSetCards, fmtEur } from '@/lib/api';
 import CardDetail from '@/components/CardDetail';
 import CardTile from '@/components/CardTile';
 import ViewToggle from '@/components/ViewToggle';
+import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 
 export default function SetBrowser({
@@ -23,6 +24,11 @@ export default function SetBrowser({
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+
+  const swipeBackToSets = useSwipeBack(() => {
+    setSelected(null);
+    setCards([]);
+  });
 
   useEffect(() => {
     onSelectionChange?.(selected !== null || selectedCard !== null);
@@ -91,7 +97,7 @@ export default function SetBrowser({
   // Karten-Ansicht eines Sets
   if (selected) {
     return (
-      <div className="px-4 pb-5 pt-1">
+      <div className="px-4 pb-5 pt-1" {...swipeBackToSets}>
         <BackButton
           onClick={() => {
             setSelected(null);

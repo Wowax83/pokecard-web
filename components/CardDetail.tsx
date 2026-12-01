@@ -1,6 +1,7 @@
 'use client';
 
 import { fmtEur } from '@/lib/api';
+import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 
 export interface CardDetailData {
@@ -25,6 +26,7 @@ export default function CardDetail<T extends CardDetailData>({
   onAdd?: (card: T) => void;
   onDelete?: () => void;
 }) {
+  const swipe = useSwipeBack(onBack);
   const price = card.price_eur;
   const avg30 = card.avg30 || 0;
   const change = avg30 > 0 ? ((price - avg30) / avg30) * 100 : 0;
@@ -32,7 +34,7 @@ export default function CardDetail<T extends CardDetailData>({
   const down = change < 0;
 
   return (
-    <div className="px-4 pb-5 pt-1">
+    <div className="px-4 pb-5 pt-1" {...swipe}>
       <BackButton onClick={onBack} />
       <div className="mb-4">
         <h3 className="truncate text-center text-lg font-bold">{card.name}</h3>
