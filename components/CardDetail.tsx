@@ -13,15 +13,15 @@ export interface CardDetailData {
   grade?: string;
 }
 
-export default function CardDetail({
+export default function CardDetail<T extends CardDetailData>({
   card,
   onBack,
   onAdd,
   onDelete,
 }: {
-  card: CardDetailData;
+  card: T;
   onBack: () => void;
-  onAdd?: (card: CardDetailData) => void;
+  onAdd?: (card: T) => void;
   onDelete?: () => void;
 }) {
   const price = card.price_eur > 0 ? card.price_eur : card.price_usd;
