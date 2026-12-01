@@ -51,7 +51,6 @@ export default function CameraScanner({
     try {
       const { createWorker } = await import('tesseract.js');
       const worker = await createWorker('eng+deu');
-      await worker.setParameters({ tessedit_pageseg_mode: '6' });
       const { data } = await worker.recognize(crop);
       await worker.terminate();
       const text = (data.text || '').trim();
