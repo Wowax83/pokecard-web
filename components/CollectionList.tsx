@@ -2,17 +2,12 @@
 
 import { Card, SortMode } from '@/types';
 import { fmtEur, effectivePrice, imageUrl } from '@/lib/api';
-import Sparkline from './Sparkline';
 
 const SORTS: { id: SortMode; label: string }[] = [
   { id: 'value', label: 'Wert' },
   { id: 'name', label: 'Name' },
   { id: 'new', label: 'Neu' },
 ];
-
-function miniPoints(c: Card): number[] {
-  return [c.avg30, c.avg7, effectivePrice(c)].filter((v) => v > 0);
-}
 
 export default function CollectionList({
   cards,
@@ -65,32 +60,59 @@ export default function CollectionList({
           const p = effectivePrice(c);
           const priceText =
             p > 0 ? fmtEur(p) : c.price_usd > 0 ? `$${c.price_usd.toFixed(2)}` : '—';
-          const meta = [c.set_name, c.number, c.grade].filter(Boolean).join(' · ');
-          const pts = miniPoints(c);
+          const title = c.number ? `${c.name} | ${c.number}` : c.name;
+
+          let trend: { cls: string; text: string } | null = null;
+          if (c.avg30 > 0 && p > 0) {
+            const pct = (p - c.avg30) / c.avg30 * 100;
+            const abs = p - c.avg30;
+            if (pct > 1) {
+              trend = { cls: 'up', text: `↗ +${fmtEur(abs)} (+${pct.toFixed(0)}%)` };
+            } else if (pct < -1) {
+              trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
+            } else {
+              trend = { cls: 'flat', text: '→ 0%' };
+            }
+          }
+
+          const details = [c.grade, c.set_name].filter(Boolean).join(' · ');
+
           return (
             <div
               key={c.id}
               className="mb-2.5 flex items-center gap-3 rounded-2xl border border-[#232329] bg-[#141416] px-3.5 py-3"
             >
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{c.name}</div>
-                {meta && (
-                  <div className="mt-0.5 text-[11px] text-[#8E8E93]">{meta}</div>
-                )}
-              </div>
-              <div className="shrink-0 text-[15px] font-bold">{priceText}</div>
-              {pts.length >= 2 && (
-                <Sparkline points={pts} width={46} height={22} />
-              )}
               {c.card_id && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={imageUrl(c.card_id)}
                   alt={c.name}
                   loading="lazy"
-                  className="h-[60px] w-[44px] shrink-0 rounded-md bg-black object-contain shadow-md"
+                  className="h-[64px] w-[46px] shrink-0 rounded-md bg-black object-contain shadow-md"
                 />
               )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[17px] font-bold">{priceText}</span>
+                  {trend && (
+                    <span
+                      className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                        trend.cls === 'up'
+                          ? 'bg-[#1E3A32] text-[#34C48C]'
+                          : trend.cls === 'down'
+                            ? 'bg-[#3A1E1E] text-[#E5484D]'
+                            : 'bg-[#1C1C1F] text-[#8E8E93]'
+                      }`}
+                    >
+                      {trend.text}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 truncate text-sm font-semibold">{title}</div>
+                {details && (
+                  <div className="mt-0.5 text-[11px] text-[#8E8E93]">{details}</div>
+                )}
+              </div>
               {withDelete && (
                 <button
                   onClick={() => onDelete(c.id)}
