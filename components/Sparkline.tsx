@@ -45,7 +45,7 @@ export default function Sparkline({
   }
 
   const up = vals[n - 1] >= vals[0];
-  const col = up ? '#34C48C' : '#E5484D';
+  const col = up ? 'var(--gain)' : 'var(--loss)';
   const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
   const fillD = `${pathD} L${pts[n - 1][0]},${H} L${pts[0][0]},${H} Z`;
   const gid = `spark-${up ? 'up' : 'down'}`;

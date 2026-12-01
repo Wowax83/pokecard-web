@@ -11,7 +11,7 @@ export default function BackButton({
     <button
       onClick={onClick}
       aria-label={label || 'Zurück'}
-      className="mb-3 flex items-center gap-1.5 text-2xl font-bold leading-none text-[#34C4A4]"
+      className="mb-3 flex items-center gap-1.5 text-2xl font-bold leading-none text-primary"
     >
       <span aria-hidden>←</span>
       {label ? <span className="text-base font-semibold">{label}</span> : null}

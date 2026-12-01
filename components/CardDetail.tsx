@@ -44,42 +44,42 @@ export default function CardDetail<T extends CardDetailData>({
       </div>
 
       {(card.number || card.set_name || card.grade) && (
-        <div className="mt-3 text-center text-xs text-[#8E8E93]">
+        <div className="mt-3 text-center text-xs text-dim">
           {[card.number, card.set_name, card.grade].filter(Boolean).join(' · ')}
         </div>
       )}
 
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm font-semibold text-[#8E8E93]">Preise</span>
-        <span className="rounded bg-[#E5484D]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E5484D]">
+        <span className="text-sm font-semibold text-dim">Preise</span>
+        <span className="rounded bg-loss/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-loss">
           Live
         </span>
       </div>
 
-      <div className="mt-2 rounded-xl border border-[#232329] bg-[#141416] p-4">
+      <div className="mt-2 rounded-xl border border-edge bg-surface p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-[#8E8E93]">Ø Preis</span>
+          <span className="text-sm text-dim">Ø Preis</span>
           <span className="text-xl font-bold">{price > 0 ? fmtEur(price) : '—'}</span>
         </div>
         <div className="mt-3 flex items-center justify-between">
           <span
             className={`rounded px-2 py-1 text-xs font-semibold ${
               down
-                ? 'bg-[#E5484D]/15 text-[#E5484D]'
-                : 'bg-[#34C48C]/15 text-[#34C48C]'
+                ? 'bg-loss/15 text-loss'
+                : 'bg-gain/15 text-gain'
             }`}
           >
             {down ? '↓' : '↑'} {down ? '-' : '+'}
             {fmtEur(Math.abs(absChange))} ({change.toFixed(0)}%)
           </span>
-          <span className="text-xs text-[#8E8E93]">letzte 30 Tage</span>
+          <span className="text-xs text-dim">letzte 30 Tage</span>
         </div>
       </div>
 
       {onAdd && (
         <button
           onClick={() => onAdd(card)}
-          className="mt-4 w-full rounded-xl bg-[#34C4A4] py-3 text-base font-bold text-black"
+          className="mt-4 w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
         >
           Zur Sammlung hinzufügen
         </button>
@@ -87,7 +87,7 @@ export default function CardDetail<T extends CardDetailData>({
       {onDelete && (
         <button
           onClick={onDelete}
-          className="mt-3 w-full rounded-xl border border-[#E5484D]/40 py-3 text-base font-bold text-[#E5484D]"
+          className="mt-3 w-full rounded-xl border border-loss/40 py-3 text-base font-bold text-loss"
         >
           Aus Sammlung entfernen
         </button>

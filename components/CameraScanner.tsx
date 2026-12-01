@@ -78,27 +78,27 @@ export default function CameraScanner({
         ref={videoRef}
         playsInline
         muted
-        className="w-full rounded-2xl bg-black"
+        className="w-full rounded-2xl bg-background"
       />
       <div className="mt-3 flex gap-2">
         {!running ? (
           <button
             onClick={start}
-            className="flex-1 rounded-xl bg-[#34C4A4] py-3 text-[15px] font-bold text-black"
+            className="flex-1 rounded-xl bg-primary py-3 text-[15px] font-bold text-background"
           >
             Kamera starten
           </button>
         ) : (
           <button
             onClick={snap}
-            className="flex-1 rounded-xl bg-[#1C1C1F] py-3 text-[15px] font-bold text-white"
+            className="flex-1 rounded-xl bg-surface-light py-3 text-[15px] font-bold text-foreground"
           >
             Foto + erkennen
           </button>
         )}
       </div>
       {status && (
-        <div className="mt-3 text-center text-[13px] text-[#8E8E93]">{status}</div>
+        <div className="mt-3 text-center text-[13px] text-dim">{status}</div>
       )}
     </div>
   );

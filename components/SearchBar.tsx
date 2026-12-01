@@ -41,7 +41,7 @@ export default function SearchBar({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Karte suchen…"
-        className="w-full rounded-xl border border-[#232329] bg-[#1C1C1F] px-3.5 py-3 text-[15px] text-white outline-none placeholder:text-[#8E8E93]"
+        className="w-full rounded-xl border border-edge bg-surface-light px-3.5 py-3 text-[15px] text-foreground outline-none placeholder:text-dim"
       />
       {results.length > 0 && (
         <div className="mt-2">
@@ -56,30 +56,30 @@ export default function SearchBar({
                   setResults([]);
                   setLoaded(false);
                 }}
-                className="mb-2 flex w-full items-center gap-3 rounded-2xl border border-[#232329] bg-[#141416] p-2.5 text-left"
+                className="mb-2 flex w-full items-center gap-3 rounded-2xl border border-edge bg-surface p-2.5 text-left"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl(r.id)}
                   alt={r.name}
                   loading="lazy"
-                  className="h-16 w-12 rounded-md bg-black object-contain"
+                  className="h-16 w-12 rounded-md bg-background object-contain"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{r.name}</div>
-                  <div className="text-xs text-[#8E8E93]">
+                  <div className="text-xs text-dim">
                     {r.set_name}
                     {r.number ? ` · #${r.number}` : ''}
                   </div>
                 </div>
-                <div className="text-sm font-bold text-[#34C4A4]">{p}</div>
+                <div className="text-sm font-bold text-primary">{p}</div>
               </button>
             );
           })}
         </div>
       )}
       {loaded && results.length === 0 && (
-        <div className="py-6 text-center text-sm text-[#8E8E93]">
+        <div className="py-6 text-center text-sm text-dim">
           Keine Treffer.
         </div>
       )}

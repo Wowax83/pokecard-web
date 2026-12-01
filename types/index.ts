@@ -30,7 +30,7 @@ export type SortMode = 'value' | 'name' | 'new';
 
 export type TimeRange = '7D' | '1M' | '3M' | '6M' | 'All';
 
-export type Tab = 'home' | 'scan' | 'collection';
+export type Tab = 'home' | 'scan' | 'collection' | 'settings';
 
 export interface CardSet {
   name: string;

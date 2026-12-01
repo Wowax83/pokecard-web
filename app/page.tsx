@@ -14,6 +14,7 @@ import SearchBar from '@/components/SearchBar';
 import SetBrowser from '@/components/SetBrowser';
 import CameraScanner from '@/components/CameraScanner';
 import BottomNav from '@/components/BottomNav';
+import Settings from '@/components/Settings';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -75,21 +76,21 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black text-[#8E8E93]">
+      <div className="flex min-h-screen items-center justify-center bg-background text-dim">
         Lade …
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black pb-20 text-white">
+    <div className="min-h-screen bg-background pb-20 text-foreground">
       {tab === 'home' && (
         <>
           {!browsingSet && (
             <>
               <div className="px-5 pt-10 text-center">
                 <h1 className="text-2xl font-bold">Karten suchen</h1>
-                <p className="mt-1 text-sm text-[#8E8E93]">
+                <p className="mt-1 text-sm text-dim">
                   Namen eingeben und Treffer zur Sammlung hinzufügen
                 </p>
               </div>
@@ -113,7 +114,7 @@ export default function Home() {
             activePill={timeRange}
             onTimeRangeChange={setTimeRange}
           />
-          <div className="px-5 pt-4 text-xs font-bold uppercase tracking-wider text-[#8E8E93]">
+          <div className="px-5 pt-4 text-xs font-bold uppercase tracking-wider text-dim">
             {cards.length ? `Sammlung · ${cards.length} Karten` : 'Sammlung'}
           </div>
           <CollectionList
@@ -126,6 +127,8 @@ export default function Home() {
           />
         </>
       )}
+
+      {tab === 'settings' && <Settings />}
 
       <BottomNav active={tab} onChange={setTab} />
     </div>

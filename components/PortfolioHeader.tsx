@@ -21,16 +21,16 @@ export default function PortfolioHeader({
 
   const baseline = activePill === '7D' ? avg7 : avg30;
 
-  let trendClass = 'text-[#8E8E93]';
+  let trendClass = 'text-dim';
   let trendText = '→ €0,00 (0%)';
   if (baseline > 0) {
     const abs = total - baseline;
     const pct = (abs / baseline) * 100;
     if (pct > 1) {
-      trendClass = 'text-[#34C48C]';
+      trendClass = 'text-gain';
       trendText = `↗ +${fmtEur(abs)} (+${pct.toFixed(1)}%)`;
     } else if (pct < -1) {
-      trendClass = 'text-[#E5484D]';
+      trendClass = 'text-loss';
       trendText = `↘ -${fmtEur(Math.abs(abs))} (${pct.toFixed(1)}%)`;
     } else {
       trendText = `→ ${fmtEur(abs)} (${pct.toFixed(1)}%)`;
@@ -63,7 +63,7 @@ export default function PortfolioHeader({
             key={p}
             onClick={() => onTimeRangeChange(p)}
             className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
-              activePill === p ? 'bg-white text-black' : 'bg-[#1C1C1F] text-white'
+              activePill === p ? 'bg-foreground text-background' : 'bg-surface-light text-foreground'
             }`}
           >
             {p}

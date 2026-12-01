@@ -11,6 +11,13 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        surface: "var(--surface)",
+        "surface-light": "var(--surface-light)",
+        edge: "var(--edge)",
+        primary: "var(--primary)",
+        dim: "var(--dim)",
+        gain: "var(--gain)",
+        loss: "var(--loss)",
       },
     },
   },

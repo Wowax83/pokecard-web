@@ -107,15 +107,15 @@ export default function SetBrowser({
           )}
           <div className="min-w-0">
             <h3 className="truncate text-lg font-bold">{selected.name}</h3>
-            <div className="text-xs text-[#8E8E93]">
+            <div className="text-xs text-dim">
               {selected.set_code || '—'} · {selected.card_count} Karten
             </div>
           </div>
         </div>
         {cardsLoading ? (
-          <div className="py-8 text-center text-sm text-[#8E8E93]">Lade Karten…</div>
+          <div className="py-8 text-center text-sm text-dim">Lade Karten…</div>
         ) : cards.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[#8E8E93]">
+          <div className="py-8 text-center text-sm text-dim">
             Keine Karten gefunden.
           </div>
         ) : (
@@ -123,18 +123,18 @@ export default function SetBrowser({
             <div
               key={c.id}
               onClick={() => setSelectedCard(c)}
-              className="mb-2 flex cursor-pointer items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5"
+              className="mb-2 flex cursor-pointer items-center gap-3 rounded-xl border border-edge bg-surface px-3 py-2.5"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={c.image_url}
                 alt={c.name}
                 loading="lazy"
-                className="h-10 w-7 shrink-0 rounded bg-black object-contain"
+                className="h-10 w-7 shrink-0 rounded bg-background object-contain"
               />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold">{c.name}</div>
-                <div className="text-xs text-[#8E8E93]">
+                <div className="text-xs text-dim">
                   {c.number ? `${c.number} · ` : ''}
                   {c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 </div>
@@ -145,7 +145,7 @@ export default function SetBrowser({
                   onAdd(c);
                 }}
                 aria-label="Zur Sammlung"
-                className="h-8 w-8 shrink-0 rounded-full bg-[#34C4A4] text-lg font-bold text-black"
+                className="h-8 w-8 shrink-0 rounded-full bg-primary text-lg font-bold text-background"
               >
                 +
               </button>
@@ -160,30 +160,30 @@ export default function SetBrowser({
   return (
     <div className="mt-6">
       <div className="px-5">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[#8E8E93]">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-dim">
           Sets durchsuchen
         </h2>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Set suchen (Name oder Code)…"
-          className="mt-2 w-full rounded-xl border border-[#232329] bg-[#141416] px-4 py-2.5 text-[15px] text-white placeholder-[#8E8E93] outline-none focus:border-[#34C4A4]"
+          className="mt-2 w-full rounded-xl border border-edge bg-surface px-4 py-2.5 text-[15px] text-foreground placeholder:text-dim outline-none focus:border-primary"
         />
       </div>
 
       <div className="mt-3 px-4 pb-5">
         {loading ? (
-          <div className="py-8 text-center text-sm text-[#8E8E93]">Lade Sets…</div>
+          <div className="py-8 text-center text-sm text-dim">Lade Sets…</div>
         ) : filtered.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[#8E8E93]">
+          <div className="py-8 text-center text-sm text-dim">
             Keine Sets gefunden.
           </div>
         ) : (
           grouped.map((g) => (
             <div key={g.name} className="mb-4">
               <div className="mb-2 flex items-baseline justify-between px-1">
-                <h3 className="text-sm font-bold text-white">{g.name}</h3>
-                <span className="text-xs text-[#8E8E93]">
+                <h3 className="text-sm font-bold text-foreground">{g.name}</h3>
+                <span className="text-xs text-dim">
                   Gesamt {g.items.reduce((n, s) => n + (s.card_count || 0), 0)}
                 </span>
               </div>
@@ -191,7 +191,7 @@ export default function SetBrowser({
                 <button
                   key={s.set_id}
                   onClick={() => openSet(s)}
-                  className="mb-2 flex w-full items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5 text-left"
+                  className="mb-2 flex w-full items-center gap-3 rounded-xl border border-edge bg-surface px-3 py-2.5 text-left"
                 >
                   {(s.logo_url || s.symbol) && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -207,11 +207,11 @@ export default function SetBrowser({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold">{s.name}</div>
-                    <div className="text-[11px] text-[#8E8E93]">
+                    <div className="text-[11px] text-dim">
                       {s.set_code || '—'} · {s.card_count} Karten
                     </div>
                   </div>
-                  <span className="text-[#8E8E93]">›</span>
+                  <span className="text-dim">›</span>
                 </button>
               ))}
             </div>
