@@ -41,7 +41,11 @@ export default function CollectionList({
         quantity={selectedCard.quantity}
         onQuantityChange={(qty) => {
           onQuantityChange(selectedCard.id, qty);
-          if (qty <= 0) setSelectedCard(null);
+          if (qty <= 0) {
+            setSelectedCard(null);
+          } else {
+            setSelectedCard({ ...selectedCard, quantity: qty });
+          }
         }}
         onDelete={() => {
           onDelete(selectedCard.id);
