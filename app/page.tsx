@@ -42,6 +42,12 @@ export default function Home() {
     getMe().then(setUser);
   }, [reload]);
 
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   async function handleAdd(r: SearchResult) {
     if (!user) {
       setNotice('Bitte zuerst in den Einstellungen anmelden, um Karten zu speichern.');
@@ -51,7 +57,7 @@ export default function Home() {
     try {
       await addToCollection(r);
       await reload();
-      setTab('collection');
+      setNotice('Karte zur Sammlung hinzugefügt');
     } catch (e) {
       console.error('Hinzufügen fehlgeschlagen:', e);
     }
@@ -93,7 +99,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-20 text-foreground">
       {notice && (
-        <div className="fixed inset-x-0 top-0 z-50 bg-primary px-5 py-3 text-sm font-semibold text-background">
+        <div className="fixed inset-x-4 bottom-20 z-50 rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-background shadow-lg">
           {notice}
         </div>
       )}

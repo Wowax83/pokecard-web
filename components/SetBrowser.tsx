@@ -77,7 +77,10 @@ export default function SetBrowser({
       <CardDetail
         card={selectedCard}
         onBack={() => setSelectedCard(null)}
-        onAdd={onAdd}
+        onAdd={(c) => {
+          onAdd(c);
+          setSelectedCard(null);
+        }}
       />
     );
   }
