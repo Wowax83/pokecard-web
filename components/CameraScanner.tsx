@@ -1,0 +1,90 @@
+'use client';
+
+import { useRef, useState } from 'react';
+
+export default function CameraScanner({
+  onResult,
+}: {
+  onResult: (q: string) => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState('');
+
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setRunning(true);
+      setStatus('Kamera läuft — Karte ins Bild halten.');
+    } catch (e) {
+      const name = e instanceof Error ? e.name : 'unbekannt';
+      setStatus(`Kamera nicht verfügbar (${name}). Erfordert HTTPS + Berechtigung.`);
+    }
+  }
+
+  async function snap() {
+    const video = videoRef.current;
+    if (!video) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    setStatus('Erkenne Text …');
+    try {
+      const { createWorker } = await import('tesseract.js');
+      const worker = await createWorker('eng+deu');
+      const { data } = await worker.recognize(canvas);
+      await worker.terminate();
+      const text = (data.text || '').trim();
+      setStatus(`Erkannt: „${text.slice(0, 120)}“`);
+      const firstLine =
+        text
+          .split('\n')
+          .map((l) => l.trim())
+          .filter((l) => /[A-Za-zÄÖÜäöü]/.test(l))[0] || text;
+      if (firstLine) onResult(firstLine);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setStatus(`OCR-Fehler: ${msg}`);
+    }
+  }
+
+  return (
+    <div className="px-5 pt-3">
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        className="w-full rounded-2xl bg-black"
+      />
+      <div className="mt-3 flex gap-2">
+        {!running ? (
+          <button
+            onClick={start}
+            className="flex-1 rounded-xl bg-[#34C4A4] py-3 text-[15px] font-bold text-black"
+          >
+            Kamera starten
+          </button>
+        ) : (
+          <button
+            onClick={snap}
+            className="flex-1 rounded-xl bg-[#1C1C1F] py-3 text-[15px] font-bold text-white"
+          >
+            Foto + erkennen
+          </button>
+        )}
+      </div>
+      {status && (
+        <div className="mt-3 text-center text-[13px] text-[#8E8E93]">{status}</div>
+      )}
+    </div>
+  );
+}
