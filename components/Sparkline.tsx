@@ -13,27 +13,34 @@ export default function Sparkline({
   height = 84,
   className,
 }: SparklineProps) {
-  if (!points || points.length < 2) return null;
+  const vals = (points || []).filter((v) => v > 0);
+  if (vals.length < 2) return null;
 
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const range = max - min || 1;
-  const n = points.length;
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const range = max - min;
+  const n = vals.length;
   const W = 100;
   const H = 100;
   const pad = 8;
 
-  const pts = points.map((v, i) => [
+  // Automatische Höhen-Skalierung: Linie füllt die Höhe, flache Linien werden zentriert
+  const getY = (v: number) => {
+    if (range <= 0) return H / 2;
+    const t = (v - min) / range;
+    return H - pad - t * (H - 2 * pad);
+  };
+
+  const pts = vals.map((v, i) => [
     pad + ((W - 2 * pad) * i) / (n - 1),
-    H - pad - ((v - min) / range) * (H - 2 * pad),
+    getY(v),
   ]);
 
-  const up = points[n - 1] >= points[0];
+  const up = vals[n - 1] >= vals[0];
   const col = up ? '#34C48C' : '#E5484D';
-  const line = pts.map((p) => `${p[0]},${p[1]}`).join(' ');
-  const fill = `${line} ${W - pad},${H - pad} ${pad},${H - pad}`;
-  const last = pts[n - 1];
-  const gid = up ? 'sparkFill' : 'sparkFillLoss';
+  const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
+  const fillD = `${pathD} L${pts[n - 1][0]},${H} L${pts[0][0]},${H} Z`;
+  const gid = `spark-${up ? 'up' : 'down'}`;
 
   return (
     <svg
@@ -45,20 +52,31 @@ export default function Sparkline({
     >
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={col} stopOpacity="0.5" />
+          <stop offset="0" stopColor={col} stopOpacity="0.35" />
           <stop offset="1" stopColor={col} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <polygon points={fill} fill={`url(#${gid})`} />
-      <polyline
-        points={line}
+      {/* Gradient-Füllfläche */}
+      <path d={fillD} fill={`url(#${gid})`} />
+      {/* Glow (weiche Ausstrahlung) */}
+      <path
+        d={pathD}
         fill="none"
         stroke={col}
-        strokeWidth="3"
+        strokeOpacity="0.22"
+        strokeWidth="6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx={last[0]} cy={last[1]} r="4" fill={col} />
+      {/* Haupt-Linie */}
+      <path
+        d={pathD}
+        fill="none"
+        stroke={col}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
