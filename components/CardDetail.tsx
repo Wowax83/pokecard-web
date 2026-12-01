@@ -67,6 +67,14 @@ export default function CardDetail<T extends CardDetailData>({
           <span className="text-sm text-dim">Ø Preis</span>
           <span className="text-xl font-bold">{price > 0 ? fmtEur(price) : '—'}</span>
         </div>
+        {(quantity || 1) > 1 && (
+          <div className="mt-3 flex items-center justify-between border-t border-edge pt-3">
+            <span className="text-sm text-dim">Gesamt ({quantity}×)</span>
+            <span className="text-lg font-bold">
+              {price > 0 ? fmtEur(price * (quantity || 1)) : '—'}
+            </span>
+          </div>
+        )}
         <div className="mt-3 flex items-center justify-between">
           <span
             className={`rounded px-2 py-1 text-xs font-semibold ${

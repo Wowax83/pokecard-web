@@ -15,9 +15,9 @@ export default function PortfolioHeader({
   activePill: TimeRange;
   onTimeRangeChange: (t: TimeRange) => void;
 }) {
-  const total = cards.reduce((s, c) => s + effectivePrice(c), 0);
-  const avg7 = cards.reduce((s, c) => s + c.avg7, 0);
-  const avg30 = cards.reduce((s, c) => s + c.avg30, 0);
+  const total = cards.reduce((s, c) => s + effectivePrice(c) * (c.quantity || 1), 0);
+  const avg7 = cards.reduce((s, c) => s + c.avg7 * (c.quantity || 1), 0);
+  const avg30 = cards.reduce((s, c) => s + c.avg30 * (c.quantity || 1), 0);
 
   const baseline = activePill === '7D' ? avg7 : avg30;
 
