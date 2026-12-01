@@ -12,9 +12,11 @@ import BackButton from '@/components/BackButton';
 export default function SetBrowser({
   onAdd,
   onSelectionChange,
+  collectionQuantities,
 }: {
   onAdd: (r: SearchResult) => void;
   onSelectionChange?: (open: boolean) => void;
+  collectionQuantities: Map<string, number>;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -145,6 +147,11 @@ export default function SetBrowser({
                 image_url={c.image_url}
                 priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 subtitle={c.number || undefined}
+                badge={
+                  (collectionQuantities.get(c.id) || 0) > 0
+                    ? `${collectionQuantities.get(c.id)}×`
+                    : undefined
+                }
                 onClick={() => setSelectedCard(c)}
                 action={
                   <button
@@ -181,6 +188,11 @@ export default function SetBrowser({
                   {c.number ? `${c.number} · ` : ''}
                   {c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 </div>
+                {(collectionQuantities.get(c.id) || 0) > 0 && (
+                  <div className="mt-0.5 text-[10px] font-bold text-primary">
+                    {collectionQuantities.get(c.id)}×
+                  </div>
+                )}
               </div>
               <button
                 onClick={(e) => {

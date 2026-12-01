@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, SearchResult, SortMode, Tab, TimeRange } from '@/types';
 import {
   getCollection,
@@ -48,6 +48,12 @@ export default function Home() {
     const t = setTimeout(() => setNotice(''), 2500);
     return () => clearTimeout(t);
   }, [notice]);
+
+  const collectionQuantities = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of cards) m.set(c.card_id, c.quantity || 1);
+    return m;
+  }, [cards]);
 
   async function handleAdd(r: SearchResult) {
     if (!user) {
@@ -130,7 +136,11 @@ export default function Home() {
               />
             </>
           )}
-          <SetBrowser onAdd={handleAdd} onSelectionChange={setBrowsingSet} />
+          <SetBrowser
+            onAdd={handleAdd}
+            onSelectionChange={setBrowsingSet}
+            collectionQuantities={collectionQuantities}
+          />
         </>
       )}
 
