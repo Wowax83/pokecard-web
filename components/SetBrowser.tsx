@@ -11,6 +11,7 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
   const [selected, setSelected] = useState<CardSet | null>(null);
   const [cards, setCards] = useState<SearchResult[]>([]);
   const [cardsLoading, setCardsLoading] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
 
   useEffect(() => {
     getSets()
@@ -58,6 +59,72 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
       .finally(() => setCardsLoading(false));
   }
 
+  // Karten-Detailansicht (beim Antippen einer Karte)
+  if (selectedCard) {
+    const price =
+      selectedCard.price_eur > 0
+        ? selectedCard.price_eur
+        : selectedCard.price_usd;
+    const avg30 = selectedCard.avg30 || 0;
+    const change = avg30 > 0 ? ((price - avg30) / avg30) * 100 : 0;
+    const absChange = avg30 > 0 ? price - avg30 : 0;
+    const down = change < 0;
+    return (
+      <div className="mt-6 px-4 pb-5">
+        <div className="mb-4 flex items-center gap-3">
+          <button
+            onClick={() => setSelectedCard(null)}
+            className="text-sm font-semibold text-[#34C4A4]"
+          >
+            ←
+          </button>
+          <h3 className="flex-1 truncate text-center text-lg font-bold">
+            {selectedCard.name}
+          </h3>
+          <span className="w-6" />
+        </div>
+
+        <div className="flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={selectedCard.image_url}
+            alt={selectedCard.name}
+            className="w-60 rounded-xl"
+          />
+        </div>
+
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-sm font-semibold text-[#8E8E93]">Preise</span>
+          <span className="rounded bg-[#E5484D]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E5484D]">
+            Live
+          </span>
+        </div>
+
+        <div className="mt-2 rounded-xl border border-[#232329] bg-[#141416] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-[#8E8E93]">Ø Preis</span>
+            <span className="text-xl font-bold">
+              {price > 0 ? fmtEur(price) : '—'}
+            </span>
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <span
+              className={`rounded px-2 py-1 text-xs font-semibold ${
+                down
+                  ? 'bg-[#E5484D]/15 text-[#E5484D]'
+                  : 'bg-[#34C48C]/15 text-[#34C48C]'
+              }`}
+            >
+              {down ? '↓' : '↑'} {down ? '-' : '+'}
+              {fmtEur(Math.abs(absChange))} ({change.toFixed(0)}%)
+            </span>
+            <span className="text-xs text-[#8E8E93]">letzte 30 Tage</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Karten-Ansicht eines Sets
   if (selected) {
     return (
@@ -100,7 +167,8 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
           cards.map((c) => (
             <div
               key={c.id}
-              className="mb-2 flex items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5"
+              onClick={() => setSelectedCard(c)}
+              className="mb-2 flex cursor-pointer items-center gap-3 rounded-xl border border-[#232329] bg-[#141416] px-3 py-2.5"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -121,7 +189,10 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
                 </div>
               </div>
               <button
-                onClick={() => onAdd(c)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd(c);
+                }}
                 aria-label="Zur Sammlung"
                 className="h-8 w-8 shrink-0 rounded-full bg-[#34C4A4] text-lg font-bold text-black"
               >
