@@ -121,6 +121,13 @@ export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void
             <span className="text-xs text-[#8E8E93]">letzte 30 Tage</span>
           </div>
         </div>
+
+        <button
+          onClick={() => onAdd(selectedCard)}
+          className="mt-4 w-full rounded-xl bg-[#34C4A4] py-3 text-base font-bold text-black"
+        >
+          Zur Sammlung hinzufügen
+        </button>
       </div>
     );
   }
