@@ -48,7 +48,7 @@ export default function CardTile({
         <div className="flex items-center justify-between gap-1">
           <div className="truncate text-sm font-semibold">{name}</div>
           {badge && (
-            <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+            <span className="shrink-0 rounded bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">
               {badge}
             </span>
           )}

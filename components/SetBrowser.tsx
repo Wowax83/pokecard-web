@@ -189,7 +189,7 @@ export default function SetBrowser({
                   {c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 </div>
                 {(collectionQuantities.get(c.id) || 0) > 0 && (
-                  <div className="mt-0.5 text-[10px] font-bold text-primary">
+                  <div className="mt-0.5 text-xs font-bold text-primary">
                     {collectionQuantities.get(c.id)}×
                   </div>
                 )}
