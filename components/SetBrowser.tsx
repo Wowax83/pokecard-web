@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CardSet, SearchResult } from '@/types';
-import { getSets, getSetCards } from '@/lib/api';
+import { getSets, getSetCards, fmtEur } from '@/lib/api';
 import CardDetail from '@/components/CardDetail';
 
 export default function SetBrowser({ onAdd }: { onAdd: (r: SearchResult) => void }) {
