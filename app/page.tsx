@@ -6,7 +6,6 @@ import {
   getCollection,
   addToCollection,
   deleteFromCollection,
-  searchCards,
 } from '@/lib/api';
 import PortfolioHeader from '@/components/PortfolioHeader';
 import CollectionList from '@/components/CollectionList';
@@ -57,17 +56,11 @@ export default function Home() {
     }
   }
 
-  async function handleScanResult(q: string) {
-    setSearchQuery(q);
+  async function handleScanResult(r: SearchResult) {
     try {
-      const results = await searchCards(q);
-      if (results.length > 0) {
-        await addToCollection(results[0]);
-        await reload();
-        setTab('collection');
-      } else {
-        setTab('home');
-      }
+      await addToCollection(r);
+      await reload();
+      setTab('collection');
     } catch (e) {
       console.error('Scan-Fehler:', e);
       setTab('home');

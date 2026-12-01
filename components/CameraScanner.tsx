@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SearchResult } from '@/types';
+import { scanCard } from '@/lib/api';
 
 export default function CameraScanner({
   onResult,
 }: {
-  onResult: (q: string) => void;
+  onResult: (r: SearchResult) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -45,37 +47,21 @@ export default function CameraScanner({
     canvas.height = video.videoHeight;
     canvas.getContext('2d')?.drawImage(video, 0, 0);
 
-    // Nur obere Hälfte (Kartenname steht oben) -> Nummer/Set unten ignorieren
-    const topH = Math.floor(canvas.height * 0.5);
-    const crop = document.createElement('canvas');
-    crop.width = canvas.width;
-    crop.height = topH;
-    crop
-      .getContext('2d')
-      ?.drawImage(canvas, 0, 0, canvas.width, topH, 0, 0, canvas.width, topH);
-
-    setStatus('Erkenne Text …');
+    setStatus('Erkenne Karte …');
     try {
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng+deu');
-      const { data } = await worker.recognize(crop);
-      await worker.terminate();
-      const text = (data.text || '').trim();
-      setStatus(`Erkannt: „${text.slice(0, 120)}“`);
-      const bestLine =
-        text
-          .split('\n')
-          .map((l) => l.trim())
-          .filter((l) => /[A-Za-zÄÖÜäöü]/.test(l))
-          .sort(
-            (a, b) =>
-              (b.match(/[A-Za-zÄÖÜäöü]/g) || []).length -
-              (a.match(/[A-Za-zÄÖÜäöü]/g) || []).length,
-          )[0] || text;
-      if (bestLine) onResult(bestLine);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.9),
+      );
+      if (!blob) {
+        setStatus('Fehler: Bild konnte nicht erstellt werden.');
+        return;
+      }
+      const result = await scanCard(blob);
+      setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
+      onResult(result);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setStatus(`OCR-Fehler: ${msg}`);
+      setStatus(`Fehler: ${msg}`);
     }
   }
 

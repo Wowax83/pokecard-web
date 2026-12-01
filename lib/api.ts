@@ -22,6 +22,21 @@ export const getCollection = () => fetchJson<Card[]>('/api/collection');
 export const searchCards = (q: string) =>
   fetchJson<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`);
 
+export async function scanCard(file: Blob): Promise<SearchResult> {
+  const fd = new FormData();
+  fd.append('file', file, 'scan.jpg');
+  const r = await fetch(`${API_URL}/api/scan`, {
+    method: 'POST',
+    body: fd,
+    cache: 'no-store',
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `Scan fehlgeschlagen (${r.status})`);
+  }
+  return r.json();
+}
+
 export const getSets = () => fetchJson<CardSet[]>('/api/sets');
 
 export const getSetCards = (setId: string) =>
