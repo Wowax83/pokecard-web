@@ -5,6 +5,7 @@ interface SparklineProps {
   width?: number | string;
   height?: number;
   className?: string;
+  animate?: boolean;
 }
 
 export default function Sparkline({
@@ -12,6 +13,7 @@ export default function Sparkline({
   width = '100%',
   height = 84,
   className,
+  animate = true,
 }: SparklineProps) {
   const vals = (points || []).filter((v) => v > 0);
   if (vals.length < 2) return null;
@@ -36,11 +38,23 @@ export default function Sparkline({
     getY(v),
   ]);
 
+  // Pfadlänge für die Draw-Animation
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  }
+
   const up = vals[n - 1] >= vals[0];
   const col = up ? '#34C48C' : '#E5484D';
   const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
   const fillD = `${pathD} L${pts[n - 1][0]},${H} L${pts[0][0]},${H} Z`;
   const gid = `spark-${up ? 'up' : 'down'}`;
+
+  const lineStyle = animate
+    ? { strokeDasharray: len, strokeDashoffset: len }
+    : undefined;
+  const lineClass = animate ? 'sparkline-line' : undefined;
+  const fillClass = animate ? 'sparkline-fill' : undefined;
 
   return (
     <svg
@@ -56,8 +70,8 @@ export default function Sparkline({
           <stop offset="1" stopColor={col} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {/* Gradient-Füllfläche */}
-      <path d={fillD} fill={`url(#${gid})`} />
+      {/* Gradient-Füllfläche (fadet nach der Linie ein) */}
+      <path d={fillD} fill={`url(#${gid})`} className={fillClass} />
       {/* Glow (weiche Ausstrahlung) */}
       <path
         d={pathD}
@@ -67,6 +81,8 @@ export default function Sparkline({
         strokeWidth="6"
         strokeLinecap="round"
         strokeLinejoin="round"
+        className={lineClass}
+        style={lineStyle}
       />
       {/* Haupt-Linie */}
       <path
@@ -76,6 +92,8 @@ export default function Sparkline({
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
+        className={lineClass}
+        style={lineStyle}
       />
     </svg>
   );
