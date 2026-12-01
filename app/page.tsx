@@ -69,18 +69,16 @@ export default function Home() {
     <div className="min-h-screen bg-black pb-20 text-white">
       {tab === 'home' && (
         <>
-          <PortfolioHeader cards={cards} />
-          <div className="px-5 pt-5 text-xs font-bold uppercase tracking-wider text-[#8E8E93]">
-            {cards.length
-              ? `${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'}`
-              : 'Karten'}
+          <div className="px-5 pt-10 text-center">
+            <h1 className="text-2xl font-bold">Karten suchen</h1>
+            <p className="mt-1 text-sm text-[#8E8E93]">
+              Namen eingeben und Treffer zur Sammlung hinzufügen
+            </p>
           </div>
-          <CollectionList
-            cards={cards}
-            sortMode={sortMode}
-            onSort={setSortMode}
-            withDelete={false}
-            onDelete={handleDelete}
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            onAdd={handleAdd}
           />
         </>
       )}
@@ -89,11 +87,7 @@ export default function Home() {
 
       {tab === 'collection' && (
         <>
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            onAdd={handleAdd}
-          />
+          <PortfolioHeader cards={cards} />
           <div className="px-5 pt-4 text-xs font-bold uppercase tracking-wider text-[#8E8E93]">
             {cards.length ? `Sammlung · ${cards.length} Karten` : 'Sammlung'}
           </div>
