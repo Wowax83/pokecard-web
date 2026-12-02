@@ -37,7 +37,10 @@ export default function PortfolioHeader({
     }
   }
 
-  const points = [avg30, avg7, total].filter((v) => v > 0);
+  const points =
+    activePill === '7D'
+      ? [avg7, total].filter((v) => v > 0)
+      : [avg30, avg7, total].filter((v) => v > 0);
 
   return (
     <header className="px-5 pt-12 pb-2 text-center">

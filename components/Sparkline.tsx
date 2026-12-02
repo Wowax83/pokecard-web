@@ -130,7 +130,7 @@ export default function Sparkline({
         <circle
           cx={pts[n - 1][0]}
           cy={pts[n - 1][1]}
-          r={4}
+          r={2.5}
           fill={col}
           className={fillClass}
         />
