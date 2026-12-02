@@ -167,3 +167,26 @@ export async function getMe(): Promise<AuthUser | null> {
 export function logout() {
   setToken(null);
 }
+
+// --- Historie (Tagespreise für Sparkline) ---
+export interface HistoryPoint {
+  date: string;
+  price_eur: number;
+  price_de: number;
+  price_en: number;
+}
+
+export interface PortfolioHistoryPoint {
+  date: string;
+  total_eur: number;
+  total_de: number;
+  total_en: number;
+}
+
+export async function getCardHistory(cardId: string, days = 30): Promise<HistoryPoint[]> {
+  return fetchJson<HistoryPoint[]>(`/api/history/daily/${cardId}?days=${days}`);
+}
+
+export async function getPortfolioHistory(days = 30): Promise<PortfolioHistoryPoint[]> {
+  return fetchJson<PortfolioHistoryPoint[]>(`/api/portfolio/history?days=${days}`);
+}

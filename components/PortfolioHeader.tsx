@@ -1,10 +1,12 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Card, TimeRange } from '@/types';
-import { fmtEur, effectiveValue } from '@/lib/api';
+import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
 import Sparkline from './Sparkline';
 
 const PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
+const DAYS: Record<TimeRange, number> = { '7D': 7, '1M': 30, '3M': 90, '6M': 180, All: 365 };
 
 export default function PortfolioHeader({
   cards,
@@ -37,10 +39,26 @@ export default function PortfolioHeader({
     }
   }
 
+  const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    getPortfolioHistory(DAYS[activePill])
+      .then((h) => {
+        if (!cancelled) setHistory(h);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activePill]);
+
+  const histPoints = history.map((h) => h.total_eur);
   const points =
-    activePill === '7D'
-      ? [avg7, total].filter((v) => v > 0)
-      : [avg30, avg7, total].filter((v) => v > 0);
+    histPoints.length >= 2
+      ? histPoints
+      : activePill === '7D'
+        ? [avg7, total].filter((v) => v > 0)
+        : [avg30, avg7, total].filter((v) => v > 0);
 
   return (
     <header className="px-5 pt-12 pb-2 text-center">
