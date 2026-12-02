@@ -37,12 +37,7 @@ export default function PortfolioHeader({
     }
   }
 
-  const points =
-    baseline > 0 && total > 0
-      ? [baseline, total]
-      : total > 0
-        ? [total, total]
-        : [];
+  const points = [avg30, avg7, total].filter((v) => v > 0);
 
   return (
     <header className="px-5 pt-12 pb-2 text-center">
@@ -54,6 +49,7 @@ export default function PortfolioHeader({
         <Sparkline
           points={points}
           height={84}
+          dot
           className="mx-auto mt-2 w-full max-w-[560px]"
         />
       )}

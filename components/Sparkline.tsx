@@ -6,6 +6,7 @@ interface SparklineProps {
   height?: number;
   className?: string;
   animate?: boolean;
+  dot?: boolean;
 }
 
 export default function Sparkline({
@@ -14,6 +15,7 @@ export default function Sparkline({
   height = 84,
   className,
   animate = true,
+  dot = false,
 }: SparklineProps) {
   const vals = (points || []).filter((v) => v > 0);
   if (vals.length < 2) return null;
@@ -123,6 +125,16 @@ export default function Sparkline({
         className={lineClass}
         style={lineStyle}
       />
+      {/* Endpunkt */}
+      {dot && (
+        <circle
+          cx={pts[n - 1][0]}
+          cy={pts[n - 1][1]}
+          r={4}
+          fill={col}
+          className={fillClass}
+        />
+      )}
     </svg>
   );
 }
