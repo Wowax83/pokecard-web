@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
-import { fmtEur, effectivePrice, imageUrl } from '@/lib/api';
+import { fmtEur, effectiveValue, imageUrl } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import CardTile, { type CardTileTrend } from '@/components/CardTile';
@@ -21,6 +21,7 @@ export default function CollectionList({
   withDelete,
   onDelete,
   onQuantityChange,
+  onLanguageChange,
   timeRange,
 }: {
   cards: Card[];
@@ -29,6 +30,7 @@ export default function CollectionList({
   withDelete: boolean;
   onDelete: (id: number) => void;
   onQuantityChange: (id: number, qty: number) => void;
+  onLanguageChange: (id: number, language: string) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -49,6 +51,11 @@ export default function CollectionList({
             setSelectedCard({ ...selectedCard, quantity: qty });
           }
         }}
+        language={selectedCard.language}
+        onLanguageChange={(lang) => {
+          onLanguageChange(selectedCard.id, lang);
+          setSelectedCard({ ...selectedCard, language: lang });
+        }}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
@@ -58,7 +65,7 @@ export default function CollectionList({
   }
 
   const sorted = [...cards].sort((a, b) => {
-    if (sortMode === 'value') return effectivePrice(b) - effectivePrice(a);
+    if (sortMode === 'value') return effectiveValue(b) - effectiveValue(a);
     if (sortMode === 'name') return (a.name || '').localeCompare(b.name || '');
     return b.id - a.id;
   });
@@ -72,7 +79,7 @@ export default function CollectionList({
   }
 
   const renderCard = (c: Card) => {
-    const p = effectivePrice(c);
+    const p = effectiveValue(c);
     const priceText = p > 0 ? fmtEur(p) : '—';
     const title = c.number
       ? `${cardName(c.name, c.name_en)} | ${c.number}`

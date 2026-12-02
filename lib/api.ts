@@ -7,6 +7,13 @@ export const fmtEur = (n: number) => '€' + n.toFixed(2);
 export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;
 
+// Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader)
+export const effectiveValue = (c: Card) => {
+  const base = effectivePrice(c);
+  if (c.language === 'EN') return c.price_en > 0 ? c.price_en : base;
+  return c.price_de > 0 ? c.price_de : base;
+};
+
 export const imageUrl = (cardId: string) => `${API_URL}/images/tcg/${cardId}`;
 
 export const setImageUrl = (setId: string) => `${API_URL}/api/sets/${setId}/image`;
@@ -106,6 +113,14 @@ export async function updateQuantity(id: number, quantity: number): Promise<void
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ quantity }),
+  });
+}
+
+export async function updateLanguage(id: number, language: string): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ language }),
   });
 }
 

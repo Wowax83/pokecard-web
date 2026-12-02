@@ -24,6 +24,8 @@ export default function CardDetail<T extends CardDetailData>({
   onDelete,
   quantity,
   onQuantityChange,
+  language,
+  onLanguageChange,
 }: {
   card: T;
   onBack: () => void;
@@ -31,6 +33,8 @@ export default function CardDetail<T extends CardDetailData>({
   onDelete?: () => void;
   quantity?: number;
   onQuantityChange?: (qty: number) => void;
+  language?: string;
+  onLanguageChange?: (lang: string) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -112,6 +116,30 @@ export default function CardDetail<T extends CardDetailData>({
               className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
             >
               +
+            </button>
+          </div>
+        </div>
+      )}
+
+      {onLanguageChange && (
+        <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+          <div className="text-sm font-semibold text-dim">{t('settings.cardLang')}</div>
+          <div className="mt-2 flex rounded-lg bg-surface-light p-1">
+            <button
+              onClick={() => onLanguageChange('DE')}
+              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                (language || 'DE') === 'DE' ? 'bg-primary text-background' : 'text-dim'
+              }`}
+            >
+              {t('settings.de')}
+            </button>
+            <button
+              onClick={() => onLanguageChange('EN')}
+              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                (language || 'DE') === 'EN' ? 'bg-primary text-background' : 'text-dim'
+              }`}
+            >
+              {t('settings.en')}
             </button>
           </div>
         </div>

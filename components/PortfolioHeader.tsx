@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, TimeRange } from '@/types';
-import { fmtEur, effectivePrice } from '@/lib/api';
+import { fmtEur, effectiveValue } from '@/lib/api';
 import Sparkline from './Sparkline';
 
 const PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
@@ -15,7 +15,7 @@ export default function PortfolioHeader({
   activePill: TimeRange;
   onTimeRangeChange: (t: TimeRange) => void;
 }) {
-  const total = cards.reduce((s, c) => s + effectivePrice(c) * (c.quantity || 1), 0);
+  const total = cards.reduce((s, c) => s + effectiveValue(c) * (c.quantity || 1), 0);
   const avg7 = cards.reduce((s, c) => s + c.avg7 * (c.quantity || 1), 0);
   const avg30 = cards.reduce((s, c) => s + c.avg30 * (c.quantity || 1), 0);
 

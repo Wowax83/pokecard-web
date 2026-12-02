@@ -13,6 +13,9 @@ export interface Card {
   grade: string;
   manual_price: number;
   quantity: number;
+  language?: string;
+  price_de?: number;
+  price_en?: number;
   added_at: string;
 }
 
@@ -27,6 +30,8 @@ export interface SearchResult {
   avg7: number;
   avg30: number;
   image_url: string;
+  price_de?: number;
+  price_en?: number;
 }
 
 export type SortMode = 'value' | 'name' | 'new';

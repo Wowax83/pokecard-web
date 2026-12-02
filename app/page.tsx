@@ -8,6 +8,7 @@ import {
   addToCollection,
   deleteFromCollection,
   updateQuantity,
+  updateLanguage,
   getMe,
   type AuthUser,
 } from '@/lib/api';
@@ -90,6 +91,15 @@ export default function Home() {
     }
   }
 
+  async function handleLanguageChange(id: number, language: string) {
+    try {
+      await updateLanguage(id, language);
+      await reload();
+    } catch (e) {
+      console.error('Sprache ändern fehlgeschlagen:', e);
+    }
+  }
+
   async function handleScanResult(r: SearchResult) {
     if (!user) {
       setNotice(t('login.first'));
@@ -165,6 +175,7 @@ export default function Home() {
             withDelete
             onDelete={handleDelete}
             onQuantityChange={handleQuantityChange}
+            onLanguageChange={handleLanguageChange}
             timeRange={timeRange}
           />
         </>
