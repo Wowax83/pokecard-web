@@ -38,15 +38,43 @@ export default function Sparkline({
     getY(v),
   ]);
 
-  // Pfadlänge für die Draw-Animation
+  // Catmull-Rom -> kubische Bezier für eine geschwungene Kurve
+  const controls: number[][] = []; // [c1x,c1y,c2x,c2y] pro Segment
+  let pathD = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    controls.push([c1x, c1y, c2x, c2y]);
+    pathD += ` C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
+  }
+
+  // Kurvenlänge approximieren (Bezier abtasten) für die Draw-Animation
   let len = 0;
-  for (let i = 1; i < pts.length; i++) {
-    len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const [c1x, c1y, c2x, c2y] = controls[i];
+    let px = p1[0];
+    let py = p1[1];
+    for (let s = 1; s <= 16; s++) {
+      const t = s / 16;
+      const mt = 1 - t;
+      const x = mt * mt * mt * p1[0] + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * p2[0];
+      const y = mt * mt * mt * p1[1] + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * p2[1];
+      len += Math.hypot(x - px, y - py);
+      px = x;
+      py = y;
+    }
   }
 
   const up = vals[n - 1] >= vals[0];
   const col = up ? 'var(--gain)' : 'var(--loss)';
-  const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
   const fillD = `${pathD} L${pts[n - 1][0]},${H} L${pts[0][0]},${H} Z`;
   const gid = `spark-${up ? 'up' : 'down'}`;
 
