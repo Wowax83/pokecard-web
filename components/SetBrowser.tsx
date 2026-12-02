@@ -114,7 +114,7 @@ export default function SetBrowser({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={selected.logo_url || selected.symbol}
-              alt={selected.name}
+              alt={cardName(selected.name, selected.name_en)}
               className="h-14 w-14 shrink-0 object-contain"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
@@ -122,7 +122,7 @@ export default function SetBrowser({
             />
           )}
           <div className="min-w-0">
-            <h3 className="truncate text-lg font-bold">{selected.name}</h3>
+            <h3 className="truncate text-lg font-bold">{cardName(selected.name, selected.name_en)}</h3>
             <div className="text-xs text-dim">
               {selected.set_code || '—'} · {selected.card_count} Karten
             </div>
@@ -254,7 +254,7 @@ export default function SetBrowser({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={s.logo_url || s.symbol}
-                      alt={s.name}
+                      alt={cardName(s.name, s.name_en)}
                       loading="lazy"
                       className="h-12 w-12 shrink-0 object-contain"
                       onError={(e) => {
@@ -263,7 +263,7 @@ export default function SetBrowser({
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-semibold">{s.name}</div>
+                    <div className="truncate text-[15px] font-semibold">{cardName(s.name, s.name_en)}</div>
                     <div className="text-[11px] text-dim">
                       {s.set_code || '—'} · {s.card_count} Karten
                     </div>

@@ -37,6 +37,7 @@ export type Tab = 'home' | 'scan' | 'collection' | 'settings';
 
 export interface CardSet {
   name: string;
+  name_en?: string;
   set_code: string | null;
   set_id: string;
   card_count: number;
