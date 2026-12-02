@@ -8,10 +8,10 @@ export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;
 
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader)
-export const effectiveValue = (c: Card) => {
+export const effectiveValue = (c: Card): number => {
   const base = effectivePrice(c);
-  if (c.language === 'EN') return c.price_en > 0 ? c.price_en : base;
-  return c.price_de > 0 ? c.price_de : base;
+  if (c.language === 'EN') return (c.price_en || 0) > 0 ? (c.price_en || 0) : base;
+  return (c.price_de || 0) > 0 ? (c.price_de || 0) : base;
 };
 
 export const imageUrl = (cardId: string) => `${API_URL}/images/tcg/${cardId}`;
