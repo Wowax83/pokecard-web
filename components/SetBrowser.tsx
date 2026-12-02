@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur } from '@/lib/api';
+import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import CardTile from '@/components/CardTile';
 import ViewToggle from '@/components/ViewToggle';
@@ -26,6 +27,7 @@ export default function SetBrowser({
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const { cardName } = useLanguage();
 
   const swipeBackToSets = useSwipeBack(() => {
     setSelected(null);
@@ -143,7 +145,7 @@ export default function SetBrowser({
             {cards.map((c) => (
               <CardTile
                 key={c.id}
-                name={c.name}
+                name={cardName(c.name, c.name_en)}
                 image_url={c.image_url}
                 priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 subtitle={c.number || undefined}
@@ -178,12 +180,12 @@ export default function SetBrowser({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={c.image_url}
-                alt={c.name}
+                alt={cardName(c.name, c.name_en)}
                 loading="lazy"
                 className="h-10 w-7 shrink-0 rounded bg-background object-contain"
               />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold">{c.name}</div>
+                <div className="truncate text-[15px] font-semibold">{cardName(c.name, c.name_en)}</div>
                 <div className="text-xs text-dim">
                   {c.number ? `${c.number} · ` : ''}
                   {c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}

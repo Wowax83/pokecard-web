@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { SearchResult } from '@/types';
 import { searchCards, fmtEur } from '@/lib/api';
+import { useLanguage } from '@/lib/i18n';
 
 export default function SearchBar({
   value,
@@ -15,6 +16,7 @@ export default function SearchBar({
 }) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const { cardName, t } = useLanguage();
 
   useEffect(() => {
     const query = value.trim();
@@ -40,7 +42,7 @@ export default function SearchBar({
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Karte suchen…"
+        placeholder={t('search.placeholder')}
         className="w-full rounded-xl border border-edge bg-surface-light px-3.5 py-3 text-[15px] text-foreground outline-none placeholder:text-dim"
       />
       {results.length > 0 && (
@@ -61,12 +63,12 @@ export default function SearchBar({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={r.image_url}
-                  alt={r.name}
+                  alt={cardName(r.name, r.name_en)}
                   loading="lazy"
                   className="h-16 w-12 rounded-md bg-background object-contain"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{r.name}</div>
+                  <div className="truncate text-sm font-semibold">{cardName(r.name, r.name_en)}</div>
                   <div className="text-xs text-dim">
                     {r.set_name}
                     {r.number ? ` · #${r.number}` : ''}

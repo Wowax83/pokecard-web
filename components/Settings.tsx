@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AuthUser, login, register, logout } from '@/lib/api';
+import { useLanguage } from '@/lib/i18n';
 
 type Theme = 'dark' | 'light';
 type AuthMode = 'login' | 'register';
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export default function Settings({ user, onLogin, onLogout }: Props) {
+  const { appLang, cardLang, setAppLang, setCardLang, t } = useLanguage();
   const [theme, setTheme] = useState<Theme>('dark');
   const [mode, setMode] = useState<AuthMode>('login');
   const [username, setUsername] = useState('');
@@ -138,6 +140,54 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             </form>
           </div>
         )}
+      </div>
+
+      <div className="mt-4 rounded-xl bg-surface p-4">
+        <div className="text-[15px] font-semibold">{t('settings.language')}</div>
+
+        <div className="mt-3">
+          <div className="text-xs font-semibold text-dim">{t('settings.appLang')}</div>
+          <div className="mt-1.5 flex rounded-lg bg-surface-light p-1">
+            <button
+              onClick={() => setAppLang('de')}
+              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                appLang === 'de' ? 'bg-primary text-background' : 'text-dim'
+              }`}
+            >
+              {t('settings.de')}
+            </button>
+            <button
+              onClick={() => setAppLang('en')}
+              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                appLang === 'en' ? 'bg-primary text-background' : 'text-dim'
+              }`}
+            >
+              {t('settings.en')}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <div className="text-xs font-semibold text-dim">{t('settings.cardLang')}</div>
+          <div className="mt-1.5 flex rounded-lg bg-surface-light p-1">
+            <button
+              onClick={() => setCardLang('de')}
+              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                cardLang === 'de' ? 'bg-primary text-background' : 'text-dim'
+              }`}
+            >
+              {t('settings.de')}
+            </button>
+            <button
+              onClick={() => setCardLang('en')}
+              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                cardLang === 'en' ? 'bg-primary text-background' : 'text-dim'
+              }`}
+            >
+              {t('settings.en')}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between rounded-xl bg-surface p-4">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, SearchResult, SortMode, Tab, TimeRange } from '@/types';
+import { useLanguage } from '@/lib/i18n';
 import {
   getCollection,
   addToCollection,
@@ -28,6 +29,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [notice, setNotice] = useState('');
+  const { t } = useLanguage();
 
   const reload = useCallback(async () => {
     try {
@@ -57,14 +59,14 @@ export default function Home() {
 
   async function handleAdd(r: SearchResult) {
     if (!user) {
-      setNotice('Bitte zuerst in den Einstellungen anmelden, um Karten zu speichern.');
+      setNotice(t('login.first'));
       setTab('settings');
       return;
     }
     try {
       await addToCollection(r);
       await reload();
-      setNotice('Karte zur Sammlung hinzugefügt');
+      setNotice(t('added'));
     } catch (e) {
       console.error('Hinzufügen fehlgeschlagen:', e);
     }
@@ -90,7 +92,7 @@ export default function Home() {
 
   async function handleScanResult(r: SearchResult) {
     if (!user) {
-      setNotice('Bitte zuerst in den Einstellungen anmelden, um Karten zu speichern.');
+      setNotice(t('login.first'));
       setTab('settings');
       return;
     }
@@ -107,7 +109,7 @@ export default function Home() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-dim">
-        Lade …
+        {t('loading')}
       </div>
     );
   }
@@ -124,9 +126,9 @@ export default function Home() {
           {!browsingSet && (
             <>
               <div className="px-5 pt-10 text-center">
-                <h1 className="text-2xl font-bold">Karten suchen</h1>
+                <h1 className="text-2xl font-bold">{t('home.title')}</h1>
                 <p className="mt-1 text-sm text-dim">
-                  Namen eingeben und Treffer zur Sammlung hinzufügen
+                  {t('home.subtitle')}
                 </p>
               </div>
               <SearchBar
@@ -154,7 +156,7 @@ export default function Home() {
             onTimeRangeChange={setTimeRange}
           />
           <div className="px-5 pt-4 text-xs font-bold uppercase tracking-wider text-dim">
-            {cards.length ? `Sammlung · ${cards.length} Karten` : 'Sammlung'}
+            {cards.length ? t('collection.count', { n: cards.length }) : t('collection.empty')}
           </div>
           <CollectionList
             cards={cards}

@@ -1,6 +1,7 @@
 export interface Card {
   id: number;
   name: string;
+  name_en?: string;
   set_name: string;
   number: string;
   price_eur: number;
@@ -18,6 +19,7 @@ export interface Card {
 export interface SearchResult {
   id: string;
   name: string;
+  name_en?: string;
   set_name: string;
   number: string;
   price_eur: number;

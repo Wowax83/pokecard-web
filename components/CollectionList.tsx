@@ -3,14 +3,15 @@
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
 import { fmtEur, effectivePrice, imageUrl } from '@/lib/api';
+import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import CardTile, { type CardTileTrend } from '@/components/CardTile';
 import ViewToggle from '@/components/ViewToggle';
 
-const SORTS: { id: SortMode; label: string }[] = [
-  { id: 'value', label: 'Wert' },
-  { id: 'name', label: 'Name' },
-  { id: 'new', label: 'Neu' },
+const SORTS: { id: SortMode; labelKey: string }[] = [
+  { id: 'value', labelKey: 'sort.value' },
+  { id: 'name', labelKey: 'sort.name' },
+  { id: 'new', labelKey: 'sort.new' },
 ];
 
 export default function CollectionList({
@@ -32,6 +33,7 @@ export default function CollectionList({
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const { cardName, t } = useLanguage();
 
   if (selectedCard) {
     return (
@@ -72,7 +74,9 @@ export default function CollectionList({
   const renderCard = (c: Card) => {
     const p = effectivePrice(c);
     const priceText = p > 0 ? fmtEur(p) : '—';
-    const title = c.number ? `${c.name} | ${c.number}` : c.name;
+    const title = c.number
+      ? `${cardName(c.name, c.name_en)} | ${c.number}`
+      : cardName(c.name, c.name_en);
     let trend: CardTileTrend | null = null;
     const base = timeRange === '7D' ? c.avg7 : c.avg30;
     if (base > 0 && p > 0) {
@@ -91,7 +95,7 @@ export default function CollectionList({
       {withDelete && (
         <div className="flex items-center justify-between gap-2 px-5 pt-2">
           <div className="flex gap-1.5">
-            {SORTS.map(({ id, label }) => (
+            {SORTS.map(({ id, labelKey }) => (
               <button
                 key={id}
                 onClick={() => onSort(id)}
@@ -101,7 +105,7 @@ export default function CollectionList({
                     : 'border-edge text-dim'
                 }`}
               >
-                {label}
+                {t(labelKey)}
               </button>
             ))}
           </div>
@@ -116,7 +120,7 @@ export default function CollectionList({
             return (
               <CardTile
                 key={c.id}
-                name={c.name}
+                name={cardName(c.name, c.name_en)}
                 image_url={c.image_url || (c.card_id ? imageUrl(c.card_id) : undefined)}
                 priceText={r.priceText}
                 trend={r.trend}
@@ -159,7 +163,7 @@ export default function CollectionList({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={c.image_url || imageUrl(c.card_id || '')}
-                    alt={c.name}
+                    alt={cardName(c.name, c.name_en)}
                     loading="lazy"
                     className="h-[64px] w-[46px] shrink-0 rounded-md bg-background object-contain shadow-md"
                   />

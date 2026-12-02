@@ -3,9 +3,11 @@
 import { fmtEur } from '@/lib/api';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
+import { useLanguage } from '@/lib/i18n';
 
 export interface CardDetailData {
   name: string;
+  name_en?: string;
   image_url: string;
   price_eur: number;
   price_usd: number;
@@ -31,6 +33,8 @@ export default function CardDetail<T extends CardDetailData>({
   onQuantityChange?: (qty: number) => void;
 }) {
   const swipe = useSwipeBack(onBack);
+  const { cardName, t } = useLanguage();
+  const displayName = cardName(card.name, card.name_en);
   const price = card.price_eur;
   const avg30 = card.avg30 || 0;
   const change = avg30 > 0 ? ((price - avg30) / avg30) * 100 : 0;
@@ -41,12 +45,12 @@ export default function CardDetail<T extends CardDetailData>({
     <div className="px-4 pb-5 pt-1" {...swipe}>
       <BackButton onClick={onBack} />
       <div className="mb-4">
-        <h3 className="truncate text-center text-lg font-bold">{card.name}</h3>
+        <h3 className="truncate text-center text-lg font-bold">{displayName}</h3>
       </div>
 
       <div className="flex justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={card.image_url} alt={card.name} className="w-60 rounded-xl" />
+        <img src={card.image_url} alt={displayName} className="w-60 rounded-xl" />
       </div>
 
       {(card.number || card.set_name || card.grade) && (
@@ -64,12 +68,12 @@ export default function CardDetail<T extends CardDetailData>({
 
       <div className="mt-2 rounded-xl border border-edge bg-surface p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-dim">Ø Preis</span>
+          <span className="text-sm text-dim">{t('detail.avg')}</span>
           <span className="text-xl font-bold">{price > 0 ? fmtEur(price) : '—'}</span>
         </div>
         {(quantity || 1) > 1 && (
           <div className="mt-3 flex items-center justify-between border-t border-edge pt-3">
-            <span className="text-sm text-dim">Gesamt ({quantity}×)</span>
+            <span className="text-sm text-dim">{t('detail.total', { n: quantity || 1 })}</span>
             <span className="text-lg font-bold">
               {price > 0 ? fmtEur(price * (quantity || 1)) : '—'}
             </span>
@@ -92,7 +96,7 @@ export default function CardDetail<T extends CardDetailData>({
 
       {onQuantityChange && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
-          <span className="text-sm font-semibold text-dim">Anzahl</span>
+          <span className="text-sm font-semibold text-dim">{t('detail.quantity')}</span>
           <div className="flex items-center gap-3">
             <button
               onClick={() => onQuantityChange((quantity || 1) - 1)}
@@ -118,7 +122,7 @@ export default function CardDetail<T extends CardDetailData>({
           onClick={() => onAdd(card)}
           className="mt-4 w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
         >
-          Zur Sammlung hinzufügen
+          {t('detail.add')}
         </button>
       )}
       {onDelete && (
@@ -126,7 +130,7 @@ export default function CardDetail<T extends CardDetailData>({
           onClick={onDelete}
           className="mt-3 w-full rounded-xl border border-loss/40 py-3 text-base font-bold text-loss"
         >
-          Aus Sammlung entfernen
+          {t('detail.delete')}
         </button>
       )}
     </div>
