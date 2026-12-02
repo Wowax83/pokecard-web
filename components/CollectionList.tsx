@@ -6,6 +6,7 @@ import { fmtEur, effectiveValue, imageUrl } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import CardTile, { type CardTileTrend } from '@/components/CardTile';
+import Sparkline from '@/components/Sparkline';
 import ViewToggle from '@/components/ViewToggle';
 
 const SORTS: { id: SortMode; labelKey: string }[] = [
@@ -94,7 +95,8 @@ export default function CollectionList({
       else trend = { cls: 'flat', text: '→ 0%' };
     }
     const details = [c.grade, c.set_name].filter(Boolean).join(' · ');
-    return { priceText, title, trend, details };
+    const spark = [c.avg30, c.avg7, p].filter((v) => v > 0);
+    return { priceText, title, trend, details, spark };
   };
 
   return (
@@ -131,6 +133,7 @@ export default function CollectionList({
                 image_url={c.image_url || (c.card_id ? imageUrl(c.card_id) : undefined)}
                 priceText={r.priceText}
                 trend={r.trend}
+                spark={r.spark}
                 subtitle={
                   [c.number, c.set_name].filter(Boolean).join(' · ') ||
                   c.grade ||
@@ -202,6 +205,11 @@ export default function CollectionList({
                   </div>
                   {r.details && (
                     <div className="mt-0.5 text-[11px] text-dim">{r.details}</div>
+                  )}
+                  {r.spark.length >= 2 && (
+                    <div className="mt-1.5">
+                      <Sparkline points={r.spark} width="100%" height={16} />
+                    </div>
                   )}
                 </div>
                 {withDelete && (

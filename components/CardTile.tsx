@@ -1,5 +1,7 @@
 'use client';
 
+import Sparkline from '@/components/Sparkline';
+
 export interface CardTileTrend {
   cls: 'up' | 'down' | 'flat';
   text: string;
@@ -12,6 +14,7 @@ export default function CardTile({
   trend,
   subtitle,
   badge,
+  spark,
   onClick,
   action,
 }: {
@@ -21,6 +24,7 @@ export default function CardTile({
   trend?: CardTileTrend | null;
   subtitle?: string;
   badge?: string;
+  spark?: number[];
   onClick: () => void;
   action?: React.ReactNode;
 }) {
@@ -72,6 +76,11 @@ export default function CardTile({
             </span>
           )}
         </div>
+        {spark && spark.length >= 2 && (
+          <div className="mt-1.5">
+            <Sparkline points={spark} width="100%" height={20} />
+          </div>
+        )}
         {action}
       </div>
     </div>
