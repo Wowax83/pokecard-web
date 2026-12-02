@@ -40,7 +40,7 @@ export default function CollectionList({
   if (selectedCard) {
     return (
       <CardDetail
-        card={selectedCard}
+        card={{ ...selectedCard, price_eur: effectiveValue(selectedCard) }}
         onBack={() => setSelectedCard(null)}
         quantity={selectedCard.quantity}
         onQuantityChange={(qty) => {
