@@ -94,7 +94,7 @@ export default function CollectionList({
       else if (pct < -1) trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
       else trend = { cls: 'flat', text: '→ 0%' };
     }
-    const details = [c.grade, c.set_name].filter(Boolean).join(' · ');
+    const details = c.set_name || '';
     const spark = [c.avg30, c.avg7, p].filter((v) => v > 0);
     return { priceText, title, trend, details, spark };
   };
@@ -203,8 +203,15 @@ export default function CollectionList({
                       </span>
                     )}
                   </div>
-                  {r.details && (
-                    <div className="mt-0.5 text-[11px] text-dim">{r.details}</div>
+                  {(r.details || c.grade) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-dim">
+                      {r.details && <span>{r.details}</span>}
+                      {c.grade && (
+                        <span className="rounded-md bg-surface-light px-2 py-0.5 font-semibold text-foreground">
+                          {c.grade}
+                        </span>
+                      )}
+                    </div>
                   )}
                   {r.spark.length >= 2 && (
                     <div className="mt-1.5">
