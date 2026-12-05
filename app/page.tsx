@@ -156,7 +156,7 @@ export default function Home() {
         </>
       )}
 
-      {tab === 'scan' && <CameraScanner onResult={handleScanResult} />}
+      {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
 
       {tab === 'collection' && (
         <>
