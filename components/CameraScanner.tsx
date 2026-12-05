@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { SearchResult } from '@/types';
 import { scanCard } from '@/lib/api';
-import { X, Image, Settings2, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, Image as ImageIcon, Zap, ChevronDown, ChevronRight } from 'lucide-react';
+
+const ZOOM_SCALE: Record<string, number> = {
+  '.6x': 0.6,
+  '1x': 1,
+  '2x': 2,
+  '3x': 3,
+};
 
 export default function CameraScanner({
   onResult,
@@ -14,7 +21,9 @@ export default function CameraScanner({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [running, setRunning] = useState(false);
+  const [torch, setTorch] = useState(false);
   const [status, setStatus] = useState('Keine gescannten Karten');
   const [zoom, setZoom] = useState('1x');
   const [count, setCount] = useState(0);
@@ -46,22 +55,9 @@ export default function CameraScanner({
     }
   }
 
-  async function snap() {
-    const video = videoRef.current;
-    if (!video) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d')?.drawImage(video, 0, 0);
+  async function recognize(blob: Blob) {
     setStatus('Erkenne Karte …');
     try {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.9),
-      );
-      if (!blob) {
-        setStatus('Fehler: Bild konnte nicht erstellt werden.');
-        return;
-      }
       const result = await scanCard(blob);
       setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
       setCount((c) => c + 1);
@@ -72,6 +68,34 @@ export default function CameraScanner({
     }
   }
 
+  async function snap() {
+    const video = videoRef.current;
+    if (!video) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.9),
+    );
+    if (!blob) {
+      setStatus('Fehler: Bild konnte nicht erstellt werden.');
+      return;
+    }
+    await recognize(blob);
+  }
+
+  async function toggleTorch() {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torch } as unknown as MediaTrackConstraintSet] });
+      setTorch(!torch);
+    } catch {
+      setStatus('Taschenlampe wird von diesem Gerät nicht unterstützt');
+    }
+  }
+
   return (
     <div className="relative h-screen w-full overflow-hidden bg-black">
       {/* Kamera */}
@@ -79,6 +103,10 @@ export default function CameraScanner({
         ref={videoRef}
         playsInline
         muted
+        style={{
+          transform: `scale(${ZOOM_SCALE[zoom] || 1})`,
+          transformOrigin: 'center',
+        }}
         className="absolute inset-0 h-full w-full object-cover"
       />
 
@@ -134,11 +162,32 @@ export default function CameraScanner({
       {/* Untere Leiste */}
       <div className="absolute inset-x-0 bottom-24 z-10 flex items-center justify-between px-4">
         <div className="flex gap-3">
-          <button className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-white">
-            <Image size={20} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) recognize(f);
+              e.target.value = '';
+            }}
+          />
+          <button
+            onClick={() => fileRef.current?.click()}
+            aria-label="Foto auswählen"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-white"
+          >
+            <ImageIcon size={20} />
           </button>
-          <button className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-white">
-            <Settings2 size={20} />
+          <button
+            onClick={toggleTorch}
+            aria-label="Taschenlampe"
+            className={`flex h-11 w-11 items-center justify-center rounded-full ${
+              torch ? 'bg-[#F5C518] text-black' : 'bg-black/40 text-white'
+            }`}
+          >
+            <Zap size={20} />
           </button>
         </div>
         <button
