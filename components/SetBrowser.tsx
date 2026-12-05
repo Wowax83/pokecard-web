@@ -238,17 +238,19 @@ export default function SetBrowser({
         ) : (
           grouped.map((g) => (
             <div key={g.name} className="mb-4">
-              <div className="mb-2 flex items-baseline justify-between px-1">
-                <h3 className="text-sm font-bold text-foreground">{g.name}</h3>
-                <span className="text-xs text-dim">
+              <div className="mb-1 flex items-baseline justify-between px-1">
+                <h3 className="text-xl font-bold text-foreground">{g.name}</h3>
+                <span className="text-sm text-dim">
                   Gesamt {g.items.reduce((n, s) => n + (s.card_count || 0), 0)}
                 </span>
               </div>
-              {g.items.map((s) => (
+              {g.items.map((s, idx) => (
                 <button
                   key={s.set_id}
                   onClick={() => openSet(s)}
-                  className="mb-2 flex w-full items-center gap-3 rounded-xl border border-edge bg-surface px-3 py-2.5 text-left"
+                  className={`flex w-full items-center gap-3 px-1 py-3 text-left ${
+                    idx < g.items.length - 1 ? 'border-b border-edge' : ''
+                  }`}
                 >
                   {(s.logo_url || s.symbol) && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -263,12 +265,16 @@ export default function SetBrowser({
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-semibold">{cardName(s.name, s.name_en)}</div>
-                    <div className="text-[11px] text-dim">
-                      {s.set_code || '—'} · {s.card_count} Karten
-                    </div>
+                    <div className="truncate text-base font-bold">{cardName(s.name, s.name_en)}</div>
                   </div>
-                  <span className="text-dim">›</span>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    {s.set_code && (
+                      <span className="rounded-md bg-surface-light px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                        {s.set_code}
+                      </span>
+                    )}
+                    <span className="text-xs text-dim">{s.card_count} Karten</span>
+                  </div>
                 </button>
               ))}
             </div>
