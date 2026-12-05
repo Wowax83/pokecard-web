@@ -67,12 +67,9 @@ export default function PortfolioHeader({
         {trendText}
       </div>
       {points.length >= 2 && (
-        <Sparkline
-          points={points}
-          height={84}
-          dot
-          className="mx-auto mt-2 w-full max-w-[560px]"
-        />
+        <div className="mx-auto mt-3 w-full max-w-[560px] border-t border-gain/40 pt-3">
+          <Sparkline points={points} height={84} dot className="w-full" />
+        </div>
       )}
       <div className="mt-4 flex justify-center gap-1.5">
         {PILLS.map((p) => (
@@ -80,7 +77,7 @@ export default function PortfolioHeader({
             key={p}
             onClick={() => onTimeRangeChange(p)}
             className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
-              activePill === p ? 'bg-foreground text-background' : 'bg-surface-light text-foreground'
+              activePill === p ? 'bg-surface-light text-foreground' : 'bg-surface text-dim'
             }`}
           >
             {p}

@@ -196,7 +196,7 @@ export default function CollectionList({
                     )}
                   </div>
                   <div className="mt-1 flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold">{r.title}</span>
+                    <span className="truncate text-sm text-dim">{r.title}</span>
                     {c.quantity > 1 && (
                       <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
                         {c.quantity}×
