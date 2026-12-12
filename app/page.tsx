@@ -120,14 +120,17 @@ export default function Home() {
     }
   }
 
-  async function handleScanResult(r: SearchResult) {
+  async function handleScanResult(
+    r: SearchResult,
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }
+  ) {
     if (!user) {
       setNotice(t('login.first'));
       setTab('settings');
       return;
     }
     try {
-      await addToCollection(r);
+      await addToCollection(r, opts);
       await reload();
       setTab('collection');
     } catch (e) {

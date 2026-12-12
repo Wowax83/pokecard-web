@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SearchResult } from '@/types';
 import { scanCard } from '@/lib/api';
+import AddCardSheet from '@/components/AddCardSheet';
 import { X, Image as ImageIcon, Zap, ChevronDown, ChevronRight } from 'lucide-react';
 
 const ZOOM_SCALE: Record<string, number> = {
@@ -16,7 +17,7 @@ export default function CameraScanner({
   onResult,
   onClose,
 }: {
-  onResult: (r: SearchResult) => void;
+  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }) => void;
   onClose?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -27,6 +28,7 @@ export default function CameraScanner({
   const [status, setStatus] = useState('Keine gescannten Karten');
   const [zoom, setZoom] = useState('1x');
   const [count, setCount] = useState(0);
+  const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
 
   useEffect(() => {
     start();
@@ -61,7 +63,7 @@ export default function CameraScanner({
       const result = await scanCard(blob);
       setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
       setCount((c) => c + 1);
-      onResult(result);
+      setPendingCard(result);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setStatus(`Fehler: ${msg}`);
@@ -198,6 +200,16 @@ export default function CameraScanner({
           <ChevronRight size={16} />
         </button>
       </div>
+      {pendingCard && (
+        <AddCardSheet
+          card={pendingCard}
+          onClose={() => setPendingCard(null)}
+          onConfirm={(opts) => {
+            onResult(pendingCard, opts);
+            setPendingCard(null);
+          }}
+        />
+      )}
     </div>
   );
 }
