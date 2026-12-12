@@ -1,6 +1,7 @@
 'use client';
 
 import { fmtEur } from '@/lib/api';
+import PriceChart from '@/components/PriceChart';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 import { useLanguage } from '@/lib/i18n';
@@ -27,6 +28,7 @@ export interface CardDetailData {
   grade?: string;
   language?: string;
   quantity?: number;
+  card_id?: string;
 }
 
 export default function CardDetail<T extends CardDetailData>({
@@ -133,6 +135,8 @@ export default function CardDetail<T extends CardDetailData>({
           <span className="text-xs text-dim">letzte 30 Tage</span>
         </div>
       </div>
+
+      {card.card_id && <PriceChart cardId={card.card_id} language={language} />}
 
       {onQuantityChange && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
