@@ -212,7 +212,7 @@ export default function SetBrowser({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onAdd(c);
+                  setPendingCard(c);
                 }}
                 aria-label="Zur Sammlung"
                 className="h-8 w-8 shrink-0 rounded-full bg-primary text-lg font-bold text-background"
