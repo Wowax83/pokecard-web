@@ -7,11 +7,27 @@ export const fmtEur = (n: number) => '€' + n.toFixed(2);
 export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;
 
-// Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader)
+// Kartenzustand → Preisfaktor (Cardmarket-Näherung). NM = Referenz (1.0).
+// Beeinflusst Sammlungs-Wert + Detailpreis; M = Mint, PO = Poor.
+export const CONDITION_FACTORS: Record<string, number> = {
+  M: 1.0,
+  NM: 1.0,
+  EX: 0.85,
+  GD: 0.7,
+  LP: 0.5,
+  PL: 0.3,
+  PO: 0.15,
+};
+
+// Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
+// multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
   const base = effectivePrice(c);
-  if (c.language === 'EN') return (c.price_en || 0) > 0 ? (c.price_en || 0) : base;
-  return (c.price_de || 0) > 0 ? (c.price_de || 0) : base;
+  let v = base;
+  if (c.language === 'EN') v = (c.price_en || 0) > 0 ? (c.price_en || 0) : base;
+  else v = (c.price_de || 0) > 0 ? (c.price_de || 0) : base;
+  const factor = CONDITION_FACTORS[c.condition || 'NM'] ?? 1.0;
+  return v * factor;
 };
 
 export const imageUrl = (cardId: string) => `${API_URL}/images/tcg/${cardId}`;
