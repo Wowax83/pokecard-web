@@ -15,7 +15,7 @@ export default function SetBrowser({
   onSelectionChange,
   collectionQuantities,
 }: {
-  onAdd: (r: SearchResult) => void;
+  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string }) => void;
   onSelectionChange?: (open: boolean) => void;
   collectionQuantities: Map<string, number>;
 }) {
@@ -27,6 +27,8 @@ export default function SetBrowser({
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [addLang, setAddLang] = useState('DE');
+  const [addCond, setAddCond] = useState('NM');
   const { cardName } = useLanguage();
 
   const swipeBackToSets = useSwipeBack(() => {
@@ -90,8 +92,12 @@ export default function SetBrowser({
       <CardDetail
         card={selectedCard}
         onBack={() => setSelectedCard(null)}
+        language={addLang}
+        onLanguageChange={setAddLang}
+        condition={addCond}
+        onConditionChange={setAddCond}
         onAdd={(c) => {
-          onAdd(c);
+          onAdd(c, { language: addLang, condition: addCond });
           setSelectedCard(null);
         }}
       />

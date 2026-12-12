@@ -9,6 +9,7 @@ import {
   deleteFromCollection,
   updateQuantity,
   updateLanguage,
+  updateCondition,
   getMe,
   type AuthUser,
 } from '@/lib/api';
@@ -58,14 +59,17 @@ export default function Home() {
     return m;
   }, [cards]);
 
-  async function handleAdd(r: SearchResult) {
+  async function handleAdd(
+    r: SearchResult,
+    opts?: { language?: string; condition?: string }
+  ) {
     if (!user) {
       setNotice(t('login.first'));
       setTab('settings');
       return;
     }
     try {
-      await addToCollection(r);
+      await addToCollection(r, opts);
       await reload();
       setNotice(t('added'));
     } catch (e) {
@@ -97,6 +101,15 @@ export default function Home() {
       await reload();
     } catch (e) {
       console.error('Sprache ändern fehlgeschlagen:', e);
+    }
+  }
+
+  async function handleConditionChange(id: number, condition: string) {
+    try {
+      await updateCondition(id, condition);
+      await reload();
+    } catch (e) {
+      console.error('Zustand ändern fehlgeschlagen:', e);
     }
   }
 
@@ -176,6 +189,7 @@ export default function Home() {
             onDelete={handleDelete}
             onQuantityChange={handleQuantityChange}
             onLanguageChange={handleLanguageChange}
+            onConditionChange={handleConditionChange}
             timeRange={timeRange}
           />
         </>

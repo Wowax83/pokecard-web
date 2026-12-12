@@ -86,7 +86,10 @@ export const getSets = () => fetchJson<CardSet[]>('/api/sets');
 export const getSetCards = (setId: string) =>
   fetchJson<SearchResult[]>(`/api/sets/${setId}/cards`);
 
-export async function addToCollection(card: SearchResult): Promise<void> {
+export async function addToCollection(
+  card: SearchResult,
+  opts?: { language?: string; condition?: string }
+): Promise<void> {
   await fetchJson('/api/collection', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -100,6 +103,8 @@ export async function addToCollection(card: SearchResult): Promise<void> {
       avg30: card.avg30,
       image_url: card.image_url,
       card_id: card.id,
+      language: opts?.language || 'DE',
+      condition: opts?.condition || 'NM',
     }),
   });
 }
@@ -121,6 +126,14 @@ export async function updateLanguage(id: number, language: string): Promise<void
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ language }),
+  });
+}
+
+export async function updateCondition(id: number, condition: string): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ condition }),
   });
 }
 

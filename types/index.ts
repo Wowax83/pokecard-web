@@ -14,6 +14,7 @@ export interface Card {
   manual_price: number;
   quantity: number;
   language?: string;
+  condition?: string;
   price_de?: number;
   price_en?: number;
   added_at: string;

@@ -23,6 +23,7 @@ export default function CollectionList({
   onDelete,
   onQuantityChange,
   onLanguageChange,
+  onConditionChange,
   timeRange,
 }: {
   cards: Card[];
@@ -32,6 +33,7 @@ export default function CollectionList({
   onDelete: (id: number) => void;
   onQuantityChange: (id: number, qty: number) => void;
   onLanguageChange: (id: number, language: string) => void;
+  onConditionChange: (id: number, condition: string) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -56,6 +58,11 @@ export default function CollectionList({
         onLanguageChange={(lang) => {
           onLanguageChange(selectedCard.id, lang);
           setSelectedCard({ ...selectedCard, language: lang });
+        }}
+        condition={selectedCard.condition}
+        onConditionChange={(cond) => {
+          onConditionChange(selectedCard.id, cond);
+          setSelectedCard({ ...selectedCard, condition: cond });
         }}
         onDelete={() => {
           onDelete(selectedCard.id);

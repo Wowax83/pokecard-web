@@ -5,6 +5,16 @@ import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 import { useLanguage } from '@/lib/i18n';
 
+const CONDITIONS = [
+  { code: 'M', label: 'Mint' },
+  { code: 'NM', label: 'Near Mint' },
+  { code: 'EX', label: 'Excellent' },
+  { code: 'GD', label: 'Good' },
+  { code: 'LP', label: 'Light Played' },
+  { code: 'PL', label: 'Played' },
+  { code: 'PO', label: 'Poor' },
+];
+
 export interface CardDetailData {
   name: string;
   name_en?: string;
@@ -26,6 +36,8 @@ export default function CardDetail<T extends CardDetailData>({
   onQuantityChange,
   language,
   onLanguageChange,
+  condition,
+  onConditionChange,
 }: {
   card: T;
   onBack: () => void;
@@ -35,6 +47,8 @@ export default function CardDetail<T extends CardDetailData>({
   onQuantityChange?: (qty: number) => void;
   language?: string;
   onLanguageChange?: (lang: string) => void;
+  condition?: string;
+  onConditionChange?: (cond: string) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -141,6 +155,28 @@ export default function CardDetail<T extends CardDetailData>({
             >
               {t('settings.en')}
             </button>
+          </div>
+        </div>
+      )}
+
+      {onConditionChange && (
+        <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+          <div className="text-sm font-semibold text-dim">{t('detail.condition')}</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {CONDITIONS.map(({ code, label }) => (
+              <button
+                key={code}
+                onClick={() => onConditionChange(code)}
+                title={label}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${
+                  (condition || 'NM') === code
+                    ? 'bg-primary text-background'
+                    : 'bg-surface-light text-dim'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
           </div>
         </div>
       )}
