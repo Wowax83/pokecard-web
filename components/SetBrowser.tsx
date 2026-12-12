@@ -5,6 +5,7 @@ import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
+import AddCardSheet from '@/components/AddCardSheet';
 import CardTile from '@/components/CardTile';
 import ViewToggle from '@/components/ViewToggle';
 import useSwipeBack from '@/lib/useSwipeBack';
@@ -27,8 +28,7 @@ export default function SetBrowser({
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
-  const [addLang, setAddLang] = useState('DE');
-  const [addCond, setAddCond] = useState('NM');
+  const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const { cardName } = useLanguage();
 
   const swipeBackToSets = useSwipeBack(() => {
@@ -89,25 +89,32 @@ export default function SetBrowser({
   // Karten-Detailansicht (beim Antippen einer Karte)
   if (selectedCard) {
     return (
-      <CardDetail
-        card={selectedCard}
-        onBack={() => setSelectedCard(null)}
-        language={addLang}
-        onLanguageChange={setAddLang}
-        condition={addCond}
-        onConditionChange={setAddCond}
-        onAdd={(c) => {
-          onAdd(c, { language: addLang, condition: addCond });
-          setSelectedCard(null);
-        }}
-      />
+      <>
+        <CardDetail
+          card={selectedCard}
+          onBack={() => setSelectedCard(null)}
+          onAdd={(c) => setPendingCard(c)}
+        />
+        {pendingCard && (
+          <AddCardSheet
+            card={pendingCard}
+            onClose={() => setPendingCard(null)}
+            onConfirm={(opts) => {
+              onAdd(pendingCard, opts);
+              setPendingCard(null);
+              setSelectedCard(null);
+            }}
+          />
+        )}
+      </>
     );
   }
 
   // Karten-Ansicht eines Sets
   if (selected) {
     return (
-      <div className="px-4 pb-5 pt-1" {...swipeBackToSets}>
+      <>
+        <div className="px-4 pb-5 pt-1" {...swipeBackToSets}>
         <BackButton
           onClick={() => {
             setSelected(null);
@@ -165,7 +172,7 @@ export default function SetBrowser({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      onAdd(c);
+                      setPendingCard(c);
                     }}
                     aria-label="Zur Sammlung"
                     className="mt-2 w-full rounded-full bg-primary py-1.5 text-sm font-bold text-background"
@@ -216,6 +223,17 @@ export default function SetBrowser({
           ))
         )}
       </div>
+      {pendingCard && (
+        <AddCardSheet
+          card={pendingCard}
+          onClose={() => setPendingCard(null)}
+          onConfirm={(opts) => {
+            onAdd(pendingCard, opts);
+            setPendingCard(null);
+          }}
+        />
+      )}
+      </>
     );
   }
 

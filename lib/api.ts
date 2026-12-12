@@ -104,7 +104,7 @@ export const getSetCards = (setId: string) =>
 
 export async function addToCollection(
   card: SearchResult,
-  opts?: { language?: string; condition?: string }
+  opts?: { language?: string; condition?: string; quantity?: number }
 ): Promise<void> {
   await fetchJson('/api/collection', {
     method: 'POST',
@@ -121,6 +121,7 @@ export async function addToCollection(
       card_id: card.id,
       language: opts?.language || 'DE',
       condition: opts?.condition || 'NM',
+      quantity: opts?.quantity || 1,
     }),
   });
 }
