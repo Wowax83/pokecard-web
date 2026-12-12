@@ -26,6 +26,7 @@ export default function Home() {
   const [cards, setCards] = useState<Card[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const [timeRange, setTimeRange] = useState<TimeRange>('1M');
+  const [wishlistFilter, setWishlistFilter] = useState<'all' | 'collection' | 'wishlist'>('all');
   const [browsingSet, setBrowsingSet] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -59,9 +60,15 @@ export default function Home() {
     return m;
   }, [cards]);
 
+  const filteredCards = useMemo(() => {
+    if (wishlistFilter === 'wishlist') return cards.filter((c) => !!c.wishlist);
+    if (wishlistFilter === 'collection') return cards.filter((c) => !c.wishlist);
+    return cards;
+  }, [cards, wishlistFilter]);
+
   async function handleAdd(
     r: SearchResult,
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }
   ) {
     if (!user) {
       setNotice(t('login.first'));
@@ -178,11 +185,24 @@ export default function Home() {
             activePill={timeRange}
             onTimeRangeChange={setTimeRange}
           />
-          <div className="px-5 pt-4 text-xs font-bold uppercase tracking-wider text-dim">
-            {cards.length ? t('collection.count', { n: cards.length }) : t('collection.empty')}
+          <div className="flex gap-1.5 px-5 pt-4">
+            {(['all', 'collection', 'wishlist'] as const).map((f) => (
+              <button
+                key={f}
+                onClick={() => setWishlistFilter(f)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  wishlistFilter === f ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+                }`}
+              >
+                {f === 'all' ? t('filter.all') : f === 'collection' ? t('filter.collection') : t('filter.wishlist')}
+              </button>
+            ))}
+          </div>
+          <div className="px-5 pt-2 text-xs font-bold uppercase tracking-wider text-dim">
+            {filteredCards.length ? t('collection.count', { n: filteredCards.length }) : t('collection.empty')}
           </div>
           <CollectionList
-            cards={cards}
+            cards={filteredCards}
             sortMode={sortMode}
             onSort={setSortMode}
             withDelete

@@ -15,6 +15,7 @@ export interface Card {
   quantity: number;
   language?: string;
   condition?: string;
+  wishlist?: number;
   price_de?: number;
   price_en?: number;
   added_at: string;

@@ -21,6 +21,7 @@ export interface AddCardOptions {
   condition: string;
   quantity: number;
   grade: string; // "PSA 10" oder "" (ungraded)
+  wishlist: boolean;
 }
 
 export default function AddCardSheet({
@@ -39,6 +40,7 @@ export default function AddCardSheet({
   const [graded, setGraded] = useState(false);
   const [company, setCompany] = useState('PSA');
   const [gradeNum, setGradeNum] = useState(10);
+  const [wishlist, setWishlist] = useState(false);
 
   const grade = graded ? `${company} ${gradeNum}` : '';
 
@@ -54,6 +56,26 @@ export default function AddCardSheet({
         <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-edge" />
         <div className="mb-4 truncate text-center text-lg font-bold">
           {cardName(card.name, card.name_en)}
+        </div>
+
+        {/* Sammlung/Wunschliste */}
+        <div className="mb-3 flex rounded-lg bg-surface-light p-1">
+          <button
+            onClick={() => setWishlist(false)}
+            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+              !wishlist ? 'bg-primary text-background' : 'text-dim'
+            }`}
+          >
+            {t('detail.collection')}
+          </button>
+          <button
+            onClick={() => setWishlist(true)}
+            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+              wishlist ? 'bg-primary text-background' : 'text-dim'
+            }`}
+          >
+            {t('detail.wishlist')}
+          </button>
         </div>
 
         {/* Gegradet-Toggle */}
@@ -188,7 +210,7 @@ export default function AddCardSheet({
 
         <button
           onClick={() =>
-            onConfirm({ language: lang, condition: cond, quantity: qty, grade })
+            onConfirm({ language: lang, condition: cond, quantity: qty, grade, wishlist })
           }
           className="w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
         >
