@@ -67,7 +67,7 @@ export default function PortfolioHeader({
         {trendText}
       </div>
       {points.length >= 2 && (
-        <div className="mx-auto mt-3 w-full max-w-[560px] border-t border-gain/40 pt-3">
+        <div className="mx-auto mt-3 w-full max-w-[560px] border-t border-edge pt-3">
           <Sparkline points={points} height={84} dot className="w-full" />
         </div>
       )}
@@ -77,7 +77,7 @@ export default function PortfolioHeader({
             key={p}
             onClick={() => onTimeRangeChange(p)}
             className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
-              activePill === p ? 'bg-surface-light text-foreground' : 'bg-surface text-dim'
+              activePill === p ? 'bg-surface-light text-foreground' : 'text-dim'
             }`}
           >
             {p}
