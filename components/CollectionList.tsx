@@ -192,6 +192,7 @@ export default function CollectionList({
             const total = group.reduce((n, c) => n + effectiveValue(c) * (c.quantity || 1), 0);
             const totalQty = group.reduce((n, c) => n + (c.quantity || 1), 0);
             const multi = group.length > 1;
+            const showBreakdown = multi || totalQty > 1;
             return (
               <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface">
                 <div
@@ -254,7 +255,7 @@ export default function CollectionList({
                     </button>
                   )}
                 </div>
-                {multi && (
+                {showBreakdown && (
                   <div className="border-t border-edge">
                     {group.map((c) => (
                       <div
