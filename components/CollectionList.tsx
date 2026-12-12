@@ -4,6 +4,12 @@ import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, imageUrl } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
+
+function langName(l?: string) {
+  if (l === 'EN') return 'Englisch';
+  if (l === 'DE') return 'Deutsch';
+  return l || '—';
+}
 import CardDetail from '@/components/CardDetail';
 import CardTile, { type CardTileTrend } from '@/components/CardTile';
 import Sparkline from '@/components/Sparkline';
@@ -184,6 +190,7 @@ export default function CollectionList({
             const main = group[0];
             const r = renderCard(main);
             const total = group.reduce((n, c) => n + effectiveValue(c) * (c.quantity || 1), 0);
+            const totalQty = group.reduce((n, c) => n + (c.quantity || 1), 0);
             const multi = group.length > 1;
             return (
               <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface">
@@ -219,9 +226,9 @@ export default function CollectionList({
                     </div>
                     <div className="mt-1 flex items-center gap-2">
                       <span className="truncate text-sm text-dim">{r.title}</span>
-                      {multi && (
+                      {totalQty > 1 && (
                         <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
-                          {group.length} Varianten
+                          {totalQty}×
                         </span>
                       )}
                     </div>
@@ -255,18 +262,15 @@ export default function CollectionList({
                         onClick={() => setSelectedCard(c)}
                         className="flex cursor-pointer items-center gap-3 px-3.5 py-2"
                       >
-                        <span className="w-10 shrink-0 text-center text-xs font-bold text-dim">
-                          {c.language || '—'}
-                        </span>
                         <span className="flex-1 truncate text-sm text-dim">
-                          {c.grade || 'Ungraded'}
+                          <span className="font-semibold text-foreground">
+                            {c.quantity > 1 ? `${c.quantity}× ` : ''}
+                          </span>
+                          {langName(c.language)} · {c.grade || 'ungraded'}
                         </span>
                         <span className="shrink-0 text-sm font-bold">
                           {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
                         </span>
-                        {c.quantity > 1 && (
-                          <span className="shrink-0 text-xs text-dim">{c.quantity}×</span>
-                        )}
                       </div>
                     ))}
                   </div>
