@@ -78,6 +78,18 @@ export default function CollectionList({
     return b.id - a.id;
   });
 
+  // Gleiche Karte (gleiche card_id) gruppieren: Hauptkarte + Varianten (Sprache/Grade)
+  const grouped = (() => {
+    const map = new Map<string, Card[]>();
+    for (const c of sorted) {
+      const key = c.card_id || `id-${c.id}`;
+      const arr = map.get(key) || [];
+      arr.push(c);
+      map.set(key, arr);
+    }
+    return Array.from(map.entries());
+  })();
+
   if (!cards.length) {
     return (
       <div className="px-5 py-10 text-center text-[15px] text-dim">
@@ -168,75 +180,96 @@ export default function CollectionList({
         </div>
       ) : (
         <div className="px-4 pb-5 pt-2">
-          {sorted.map((c) => {
-            const r = renderCard(c);
+          {grouped.map(([key, group]) => {
+            const main = group[0];
+            const r = renderCard(main);
+            const total = group.reduce((n, c) => n + effectiveValue(c) * (c.quantity || 1), 0);
+            const multi = group.length > 1;
             return (
-              <div
-                key={c.id}
-                onClick={() => setSelectedCard(c)}
-                className="mb-2.5 flex cursor-pointer items-center gap-3 rounded-2xl border border-edge bg-surface px-3.5 py-3"
-              >
-                {(c.image_url || c.card_id) && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={c.image_url || imageUrl(c.card_id || '')}
-                    alt={cardName(c.name, c.name_en)}
-                    loading="lazy"
-                    className="h-[64px] w-[46px] shrink-0 rounded-md bg-background object-contain shadow-md"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[17px] font-bold">{r.priceText}</span>
-                    {r.trend && (
-                      <span
-                        className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
-                          r.trend.cls === 'up'
-                            ? 'bg-gain/15 text-gain'
-                            : r.trend.cls === 'down'
-                              ? 'bg-loss/15 text-loss'
-                              : 'bg-surface-light text-dim'
-                        }`}
-                      >
-                        {r.trend.text}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="truncate text-sm text-dim">{r.title}</span>
-                    {c.quantity > 1 && (
-                      <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
-                        {c.quantity}×
-                      </span>
-                    )}
-                  </div>
-                  {(r.details || c.grade) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-dim">
-                      {r.details && <span>{r.details}</span>}
-                      {c.grade && (
-                        <span className="rounded-md bg-surface-light px-2 py-0.5 font-semibold text-foreground">
-                          {c.grade}
+              <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface">
+                <div
+                  onClick={() => setSelectedCard(main)}
+                  className="flex cursor-pointer items-center gap-3 px-3.5 py-3"
+                >
+                  {(main.image_url || main.card_id) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={main.image_url || imageUrl(main.card_id || '')}
+                      alt={cardName(main.name, main.name_en)}
+                      loading="lazy"
+                      className="h-[64px] w-[46px] shrink-0 rounded-md bg-background object-contain shadow-md"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[17px] font-bold">{total > 0 ? fmtEur(total) : '—'}</span>
+                      {r.trend && (
+                        <span
+                          className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                            r.trend.cls === 'up'
+                              ? 'bg-gain/15 text-gain'
+                              : r.trend.cls === 'down'
+                                ? 'bg-loss/15 text-loss'
+                                : 'bg-surface-light text-dim'
+                          }`}
+                        >
+                          {r.trend.text}
                         </span>
                       )}
                     </div>
-                  )}
-                  {r.spark.length >= 2 && (
-                    <div className="mt-1.5">
-                      <Sparkline points={r.spark} width="100%" height={16} />
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="truncate text-sm text-dim">{r.title}</span>
+                      {multi && (
+                        <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                          {group.length} Varianten
+                        </span>
+                      )}
                     </div>
+                    {r.details && (
+                      <div className="mt-1 text-[11px] text-dim">{r.details}</div>
+                    )}
+                    {r.spark.length >= 2 && (
+                      <div className="mt-1.5">
+                        <Sparkline points={r.spark} width="100%" height={16} />
+                      </div>
+                    )}
+                  </div>
+                  {withDelete && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(main.id);
+                      }}
+                      aria-label="Entfernen"
+                      className="px-1 text-lg text-dim"
+                    >
+                      ✕
+                    </button>
                   )}
                 </div>
-                {withDelete && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(c.id);
-                    }}
-                    aria-label="Entfernen"
-                    className="px-1 text-lg text-dim"
-                  >
-                    ✕
-                  </button>
+                {multi && (
+                  <div className="border-t border-edge">
+                    {group.map((c) => (
+                      <div
+                        key={c.id}
+                        onClick={() => setSelectedCard(c)}
+                        className="flex cursor-pointer items-center gap-3 px-3.5 py-2"
+                      >
+                        <span className="w-10 shrink-0 text-center text-xs font-bold text-dim">
+                          {c.language || '—'}
+                        </span>
+                        <span className="flex-1 truncate text-sm text-dim">
+                          {c.grade || 'Ungraded'}
+                        </span>
+                        <span className="shrink-0 text-sm font-bold">
+                          {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
+                        </span>
+                        {c.quantity > 1 && (
+                          <span className="shrink-0 text-xs text-dim">{c.quantity}×</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             );
