@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { SearchResult } from '@/types';
 import { searchCards, fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
+import AddCardSheet from '@/components/AddCardSheet';
 
 export default function SearchBar({
   value,
@@ -12,10 +13,11 @@ export default function SearchBar({
 }: {
   value: string;
   onChange: (v: string) => void;
-  onAdd: (r: SearchResult) => void;
+  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }) => void;
 }) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const { cardName, t } = useLanguage();
 
   useEffect(() => {
@@ -38,7 +40,8 @@ export default function SearchBar({
   }, [value]);
 
   return (
-    <div className="px-5 pt-4">
+    <>
+      <div className="px-5 pt-4">
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -53,7 +56,7 @@ export default function SearchBar({
               <button
                 key={r.id}
                 onClick={() => {
-                  onAdd(r);
+                  setPendingCard(r);
                   onChange('');
                   setResults([]);
                   setLoaded(false);
@@ -85,6 +88,17 @@ export default function SearchBar({
           Keine Treffer.
         </div>
       )}
-    </div>
+      </div>
+      {pendingCard && (
+        <AddCardSheet
+          card={pendingCard}
+          onClose={() => setPendingCard(null)}
+          onConfirm={(opts) => {
+            onAdd(pendingCard, opts);
+            setPendingCard(null);
+          }}
+        />
+      )}
+    </>
   );
 }
