@@ -22,6 +22,8 @@ export const CONDITION_FACTORS: Record<string, number> = {
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
+  // Gegradeter/manueller Preis ist die finale Referenz — kein Sprach-/Zustandsfaktor
+  if (c.manual_price > 0) return c.manual_price;
   const base = effectivePrice(c);
   let v = base;
   if (c.language === 'EN') v = (c.price_en || 0) > 0 ? (c.price_en || 0) : base;
