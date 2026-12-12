@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CardSet, SearchResult } from '@/types';
-import { getSets, getSetCards, fmtEur } from '@/lib/api';
+import { getSets, getSetCards, fmtEur, getSetCompletion } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import AddCardSheet from '@/components/AddCardSheet';
@@ -29,6 +29,7 @@ export default function SetBrowser({
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
+  const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
   const { cardName } = useLanguage();
 
   const swipeBackToSets = useSwipeBack(() => {
@@ -45,6 +46,16 @@ export default function SetBrowser({
       .then((data) => setSets(data))
       .catch(() => setSets([]))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    getSetCompletion()
+      .then((data) => {
+        const m = new Map<string, { total: number; owned: number }>();
+        for (const c of data) m.set(c.set_id, { total: c.total, owned: c.owned });
+        setCompletion(m);
+      })
+      .catch(() => {});
   }, []);
 
   const filtered = useMemo(() => {
@@ -268,7 +279,9 @@ export default function SetBrowser({
                   Gesamt {g.items.reduce((n, s) => n + (s.card_count || 0), 0)}
                 </span>
               </div>
-              {g.items.map((s, idx) => (
+              {g.items.map((s, idx) => {
+                const comp = completion.get(s.set_id);
+                return (
                 <button
                   key={s.set_id}
                   onClick={() => openSet(s)}
@@ -290,6 +303,14 @@ export default function SetBrowser({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-base font-bold">{cardName(s.name, s.name_en)}</div>
+                    {comp && comp.total > 0 && (
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-edge">
+                        <div
+                          className="h-full bg-primary"
+                          style={{ width: `${Math.min(100, (comp.owned / comp.total) * 100)}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
                     {s.set_code && (
@@ -297,10 +318,17 @@ export default function SetBrowser({
                         {s.set_code}
                       </span>
                     )}
-                    <span className="text-xs text-dim">{s.card_count} Karten</span>
+                    {comp && comp.total > 0 ? (
+                      <span className="text-xs text-dim">
+                        {comp.owned}/{comp.total} · {Math.round((comp.owned / comp.total) * 100)}%
+                      </span>
+                    ) : (
+                      <span className="text-xs text-dim">{s.card_count} Karten</span>
+                    )}
                   </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
           ))
         )}

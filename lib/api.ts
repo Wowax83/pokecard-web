@@ -229,3 +229,16 @@ export async function getCardHistory(cardId: string, days = 30): Promise<History
 export async function getPortfolioHistory(days = 30): Promise<PortfolioHistoryPoint[]> {
   return fetchJson<PortfolioHistoryPoint[]>(`/api/portfolio/history?days=${days}`);
 }
+
+export interface SetCompletion {
+  set_id: string;
+  name: string;
+  name_en: string;
+  set_code: string;
+  total: number;
+  owned: number;
+}
+
+export async function getSetCompletion(): Promise<SetCompletion[]> {
+  return fetchJson<SetCompletion[]>('/api/sets/completion');
+}
