@@ -25,6 +25,8 @@ export interface CardDetailData {
   number?: string;
   set_name?: string;
   grade?: string;
+  language?: string;
+  quantity?: number;
 }
 
 export default function CardDetail<T extends CardDetailData>({
@@ -38,6 +40,7 @@ export default function CardDetail<T extends CardDetailData>({
   onLanguageChange,
   condition,
   onConditionChange,
+  variants,
 }: {
   card: T;
   onBack: () => void;
@@ -49,6 +52,7 @@ export default function CardDetail<T extends CardDetailData>({
   onLanguageChange?: (lang: string) => void;
   condition?: string;
   onConditionChange?: (cond: string) => void;
+  variants?: CardDetailData[];
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -74,6 +78,24 @@ export default function CardDetail<T extends CardDetailData>({
       {(card.number || card.set_name || card.grade) && (
         <div className="mt-3 text-center text-xs text-dim">
           {[card.number, card.set_name, card.grade].filter(Boolean).join(' · ')}
+        </div>
+      )}
+
+      {variants && variants.length > 0 && (
+        <div className="mt-4 rounded-xl border border-edge bg-surface p-3">
+          <div className="mb-1 text-sm font-semibold text-dim">{t('detail.variants')}</div>
+          {variants.map((v, i) => (
+            <div key={i} className="flex items-center gap-3 border-t border-edge py-2">
+              <span className="flex-1 text-sm">
+                <span className="font-semibold text-foreground">
+                  {(v.quantity || 1) > 1 ? `${v.quantity}× ` : ''}
+                </span>
+                {v.language === 'EN' ? 'Englisch' : v.language === 'DE' ? 'Deutsch' : v.language || '—'} ·{' '}
+                {v.grade || 'ungraded'}
+              </span>
+              <span className="text-sm font-bold">{v.price_eur > 0 ? fmtEur(v.price_eur) : '—'}</span>
+            </div>
+          ))}
         </div>
       )}
 

@@ -47,9 +47,13 @@ export default function CollectionList({
   const { cardName, t } = useLanguage();
 
   if (selectedCard) {
+    const variants = cards
+      .filter((c) => c.card_id === selectedCard.card_id && c.id !== selectedCard.id)
+      .map((v) => ({ ...v, price_eur: effectiveValue(v) }));
     return (
       <CardDetail
         card={{ ...selectedCard, price_eur: effectiveValue(selectedCard) }}
+        variants={variants}
         onBack={() => setSelectedCard(null)}
         quantity={selectedCard.quantity}
         onQuantityChange={(qty) => {
