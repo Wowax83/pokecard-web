@@ -61,7 +61,7 @@ export default function Home() {
 
   async function handleAdd(
     r: SearchResult,
-    opts?: { language?: string; condition?: string }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string }
   ) {
     if (!user) {
       setNotice(t('login.first'));

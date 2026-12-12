@@ -104,7 +104,7 @@ export const getSetCards = (setId: string) =>
 
 export async function addToCollection(
   card: SearchResult,
-  opts?: { language?: string; condition?: string; quantity?: number }
+  opts?: { language?: string; condition?: string; quantity?: number; grade?: string }
 ): Promise<void> {
   await fetchJson('/api/collection', {
     method: 'POST',
@@ -122,6 +122,7 @@ export async function addToCollection(
       language: opts?.language || 'DE',
       condition: opts?.condition || 'NM',
       quantity: opts?.quantity || 1,
+      grade: opts?.grade || '',
     }),
   });
 }
@@ -151,6 +152,14 @@ export async function updateCondition(id: number, condition: string): Promise<vo
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ condition }),
+  });
+}
+
+export async function updateGrade(id: number, grade: string): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ grade }),
   });
 }
 

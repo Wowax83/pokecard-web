@@ -14,10 +14,13 @@ const CONDITIONS = [
   { code: 'PO', label: 'Poor' },
 ];
 
+const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE'];
+
 export interface AddCardOptions {
   language: string;
   condition: string;
   quantity: number;
+  grade: string; // "PSA 10" oder "" (ungraded)
 }
 
 export default function AddCardSheet({
@@ -33,6 +36,11 @@ export default function AddCardSheet({
   const [lang, setLang] = useState('DE');
   const [cond, setCond] = useState('NM');
   const [qty, setQty] = useState(1);
+  const [graded, setGraded] = useState(false);
+  const [company, setCompany] = useState('PSA');
+  const [gradeNum, setGradeNum] = useState(10);
+
+  const grade = graded ? `${company} ${gradeNum}` : '';
 
   return (
     <div
@@ -48,26 +56,90 @@ export default function AddCardSheet({
           {cardName(card.name, card.name_en)}
         </div>
 
-        {/* Zustand */}
-        <div className="mb-4">
-          <div className="text-sm font-semibold text-dim">{t('detail.condition')}</div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {CONDITIONS.map(({ code, label }) => (
-              <button
-                key={code}
-                onClick={() => setCond(code)}
-                title={label}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                  cond === code
-                    ? 'bg-primary text-background'
-                    : 'bg-surface-light text-dim'
-                }`}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
+        {/* Gegradet-Toggle */}
+        <div className="mb-3 flex rounded-lg bg-surface-light p-1">
+          <button
+            onClick={() => setGraded(false)}
+            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+              !graded ? 'bg-primary text-background' : 'text-dim'
+            }`}
+          >
+            {t('detail.ungraded')}
+          </button>
+          <button
+            onClick={() => setGraded(true)}
+            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+              graded ? 'bg-primary text-background' : 'text-dim'
+            }`}
+          >
+            {t('detail.graded')}
+          </button>
         </div>
+
+        {/* Zustand (nur wenn nicht gegradet) */}
+        {!graded && (
+          <div className="mb-4">
+            <div className="text-sm font-semibold text-dim">{t('detail.condition')}</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {CONDITIONS.map(({ code, label }) => (
+                <button
+                  key={code}
+                  onClick={() => setCond(code)}
+                  title={label}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+                    cond === code
+                      ? 'bg-primary text-background'
+                      : 'bg-surface-light text-dim'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Grading-Firma + Grade (wenn gegradet) */}
+        {graded && (
+          <div className="mb-4">
+            <div className="text-sm font-semibold text-dim">{t('detail.gradeCompany')}</div>
+            <div className="mt-2 flex gap-1.5">
+              {COMPANIES.map((comp) => (
+                <button
+                  key={comp}
+                  onClick={() => setCompany(comp)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold ${
+                    company === comp
+                      ? 'bg-primary text-background'
+                      : 'bg-surface-light text-dim'
+                  }`}
+                >
+                  {comp}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
+              <span className="text-sm font-semibold text-dim">{t('detail.gradeNumber')}</span>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setGradeNum((n) => Math.max(1, n - 1))}
+                  aria-label="Grade verringern"
+                  className="h-9 w-9 rounded-full border border-edge bg-surface-light text-lg font-bold text-foreground"
+                >
+                  −
+                </button>
+                <span className="w-10 text-center text-lg font-bold">{gradeNum}</span>
+                <button
+                  onClick={() => setGradeNum((n) => Math.min(10, n + 1))}
+                  aria-label="Grade erhöhen"
+                  className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Sprache */}
         <div className="mb-4">
@@ -115,7 +187,9 @@ export default function AddCardSheet({
         </div>
 
         <button
-          onClick={() => onConfirm({ language: lang, condition: cond, quantity: qty })}
+          onClick={() =>
+            onConfirm({ language: lang, condition: cond, quantity: qty, grade })
+          }
           className="w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
         >
           {t('detail.add')}
