@@ -1,0 +1,89 @@
+'use client';
+
+import { CardSet } from '@/types';
+
+const MONTHS_DE = [
+  'Jan.',
+  'Feb.',
+  'März',
+  'Apr.',
+  'Mai',
+  'Juni',
+  'Juli',
+  'Aug.',
+  'Sept.',
+  'Okt.',
+  'Nov.',
+  'Dez.',
+];
+
+function formatReleaseDate(date?: string | null): string {
+  if (!date) return '';
+  const m = date.match(/^(\d{4})-(\d{2})/);
+  if (!m) return date;
+  const month = parseInt(m[2], 10) - 1;
+  return `${MONTHS_DE[month] ?? m[2]} ${m[1]}`;
+}
+
+export default function SetTile({
+  set,
+  name,
+  completion,
+  onClick,
+}: {
+  set: CardSet;
+  name: string;
+  completion?: { total: number; owned: number };
+  onClick: () => void;
+}) {
+  const releaseDate = formatReleaseDate(set.release_date);
+  const hasLogo = !!(set.logo_url || set.symbol);
+
+  return (
+    <div
+      onClick={onClick}
+      className="cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface"
+    >
+      <div className="flex aspect-[4/3] items-center justify-center bg-background p-3">
+        {hasLogo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={set.logo_url || set.symbol}
+            alt={name}
+            loading="lazy"
+            className="h-full w-full object-contain"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-center text-xs text-dim">
+            {name}
+          </div>
+        )}
+      </div>
+      <div className="px-3 pb-3 pt-2">
+        <div className="truncate text-sm font-bold text-foreground">{name}</div>
+        <div className="mt-1.5 flex items-center gap-2">
+          {set.set_code && (
+            <span className="shrink-0 rounded bg-foreground px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-background">
+              {set.set_code}
+            </span>
+          )}
+          <span className="text-xs text-dim">{set.card_count} Karten</span>
+          {releaseDate && (
+            <span className="ml-auto shrink-0 text-xs text-dim">{releaseDate}</span>
+          )}
+        </div>
+        {completion && completion.total > 0 && (
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-edge">
+            <div
+              className="h-full bg-primary"
+              style={{ width: `${Math.min(100, (completion.owned / completion.total) * 100)}%` }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

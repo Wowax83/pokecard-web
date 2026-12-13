@@ -7,6 +7,7 @@ import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import AddCardSheet from '@/components/AddCardSheet';
 import CardTile from '@/components/CardTile';
+import SetTile from '@/components/SetTile';
 import ViewToggle from '@/components/ViewToggle';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
@@ -271,66 +272,36 @@ export default function SetBrowser({
             Keine Sets gefunden.
           </div>
         ) : (
-          grouped.map((g) => (
-            <div key={g.name} className="mb-4">
-              <div className="mb-1 flex items-baseline justify-between px-1">
-                <h3 className="text-xl font-bold text-foreground">{g.name}</h3>
-                <span className="text-sm text-dim">
-                  Gesamt {g.items.reduce((n, s) => n + (s.card_count || 0), 0)}
-                </span>
+          grouped.map((g) => {
+            const years = g.items
+              .map((s) => (s.release_date || '').slice(0, 4))
+              .filter((y) => /^\d{4}$/.test(y));
+            const minYear = years.length ? Math.min(...years.map((y) => Number(y))) : null;
+            return (
+              <div key={g.name} className="mb-5">
+                <div className="mb-2 px-1">
+                  <h3 className="text-lg font-bold text-foreground">{g.name}</h3>
+                  <div className="text-xs text-dim">
+                    {g.items.length} Erweiterungen{minYear ? ` · ${minYear} →` : ''}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {g.items.map((s) => {
+                    const comp = completion.get(s.set_id);
+                    return (
+                      <SetTile
+                        key={s.set_id}
+                        set={s}
+                        name={cardName(s.name, s.name_en)}
+                        completion={comp}
+                        onClick={() => openSet(s)}
+                      />
+                    );
+                  })}
+                </div>
               </div>
-              {g.items.map((s, idx) => {
-                const comp = completion.get(s.set_id);
-                return (
-                <button
-                  key={s.set_id}
-                  onClick={() => openSet(s)}
-                  className={`flex w-full items-center gap-3 px-1 py-3 text-left ${
-                    idx < g.items.length - 1 ? 'border-b border-edge' : ''
-                  }`}
-                >
-                  {(s.logo_url || s.symbol) && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={s.logo_url || s.symbol}
-                      alt={cardName(s.name, s.name_en)}
-                      loading="lazy"
-                      className="h-12 w-12 shrink-0 object-contain"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-base font-bold">{cardName(s.name, s.name_en)}</div>
-                    {comp && comp.total > 0 && (
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-edge">
-                        <div
-                          className="h-full bg-primary"
-                          style={{ width: `${Math.min(100, (comp.owned / comp.total) * 100)}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {s.set_code && (
-                      <span className="rounded-md bg-surface-light px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
-                        {s.set_code}
-                      </span>
-                    )}
-                    {comp && comp.total > 0 ? (
-                      <span className="text-xs text-dim">
-                        {comp.owned}/{comp.total} · {Math.round((comp.owned / comp.total) * 100)}%
-                      </span>
-                    ) : (
-                      <span className="text-xs text-dim">{s.card_count} Karten</span>
-                    )}
-                  </div>
-                </button>
-                );
-              })}
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
