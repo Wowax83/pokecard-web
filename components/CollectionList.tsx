@@ -11,7 +11,8 @@ function langName(l?: string) {
   return l || '—';
 }
 import CardDetail from '@/components/CardDetail';
-import CardTile, { type CardTileTrend } from '@/components/CardTile';
+import { type CardTileTrend } from '@/components/CardTile';
+import CollectionTile from '@/components/CollectionTile';
 import Sparkline from '@/components/Sparkline';
 import ViewToggle from '@/components/ViewToggle';
 
@@ -152,38 +153,19 @@ export default function CollectionList({
       )}
 
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-2 gap-3 px-4 pb-5 pt-3">
+        <div className="grid grid-cols-3 gap-2.5 px-4 pb-5 pt-3">
           {sorted.map((c) => {
             const r = renderCard(c);
             return (
-              <CardTile
+              <CollectionTile
                 key={c.id}
                 name={cardName(c.name, c.name_en)}
                 image_url={c.image_url || (c.card_id ? imageUrl(c.card_id) : undefined)}
+                language={c.language}
                 priceText={r.priceText}
-                trend={r.trend}
-                spark={r.spark}
-                subtitle={
-                  [c.number, c.set_name].filter(Boolean).join(' · ') ||
-                  c.grade ||
-                  undefined
-                }
                 badge={c.quantity > 1 ? `${c.quantity}×` : undefined}
                 onClick={() => setSelectedCard(c)}
-                action={
-                  withDelete ? (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(c.id);
-                      }}
-                      aria-label="Entfernen"
-                      className="mt-2 w-full rounded-full border border-loss/40 py-1.5 text-xs font-bold text-loss"
-                    >
-                      Entfernen
-                    </button>
-                  ) : undefined
-                }
+                onDelete={withDelete ? () => onDelete(c.id) : undefined}
               />
             );
           })}
