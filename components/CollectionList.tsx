@@ -44,7 +44,7 @@ export default function CollectionList({
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const { cardName, t } = useLanguage();
 
   if (selectedCard) {
