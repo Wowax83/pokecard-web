@@ -18,6 +18,7 @@ export interface Card {
   wishlist?: number;
   price_de?: number;
   price_en?: number;
+  ebay_sold?: number;
   added_at: string;
 }
 
@@ -35,6 +36,7 @@ export interface SearchResult {
   price_de?: number;
   price_en?: number;
   rarity?: string;
+  ebay_sold?: number;
 }
 
 export type SortMode = 'value' | 'name' | 'new';
