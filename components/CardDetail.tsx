@@ -1,6 +1,6 @@
 'use client';
 
-import { fmtEur } from '@/lib/api';
+import { fmtEur, gradeMultiplier } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
@@ -122,7 +122,9 @@ export default function CardDetail<T extends CardDetailData>({
         {(card.ebay_sold || 0) > 0 && (
           <div className="mt-3 flex items-center justify-between border-t border-edge pt-3">
             <span className="text-sm text-dim">eBay Last sold</span>
-            <span className="text-lg font-bold">{fmtEur(card.ebay_sold || 0)}</span>
+            <span className="text-lg font-bold">
+              {fmtEur((card.ebay_sold || 0) * gradeMultiplier(card.grade))}
+            </span>
           </div>
         )}
         {totalQty > 1 && (

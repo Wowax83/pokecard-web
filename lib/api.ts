@@ -19,6 +19,25 @@ export const CONDITION_FACTORS: Record<string, number> = {
   PO: 0.15,
 };
 
+// Grade-Multiplikator (PSA/BGS/CGC). PokeWallet/TCGDex liefern keine Graded-Preise,
+// daher grobe Schätzwerte auf den ungraded-Basistrend (PSA 10 ×3.0 … PSA 1 ×0.2).
+export const gradeMultiplier = (grade?: string): number => {
+  if (!grade) return 1.0;
+  const m = grade.match(/(\d+)/);
+  if (!m) return 1.0;
+  const g = parseInt(m[1], 10);
+  if (g >= 10) return 3.0;
+  if (g === 9) return 1.8;
+  if (g === 8) return 1.4;
+  if (g === 7) return 1.1;
+  if (g === 6) return 0.9;
+  if (g === 5) return 0.7;
+  if (g === 4) return 0.5;
+  if (g === 3) return 0.4;
+  if (g === 2) return 0.3;
+  return 0.2;
+};
+
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
@@ -28,6 +47,8 @@ export const effectiveValue = (c: Card): number => {
   let v = base;
   if (c.language === 'EN') v = (c.price_en || 0) > 0 ? (c.price_en || 0) : base;
   else v = (c.price_de || 0) > 0 ? (c.price_de || 0) : base;
+  // Gegradet: Grade-Multiplikator ersetzt den Zustands-Faktor (PSA 10 = ×3.0)
+  if (c.grade) return v * gradeMultiplier(c.grade);
   const factor = CONDITION_FACTORS[c.condition || 'NM'] ?? 1.0;
   return v * factor;
 };
