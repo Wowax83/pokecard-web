@@ -22,6 +22,9 @@ export const CONDITION_FACTORS: Record<string, number> = {
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
+  // eBay 'Last sold' (echter Verkaufspreis) hat immer Vorrang
+  const ebay = c.ebay_sold || 0;
+  if (ebay > 0) return ebay;
   // Gegradeter/manueller Preis ist die finale Referenz — kein Sprach-/Zustandsfaktor
   if (c.manual_price > 0) return c.manual_price;
   const base = effectivePrice(c);

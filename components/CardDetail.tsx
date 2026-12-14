@@ -119,12 +119,6 @@ export default function CardDetail<T extends CardDetailData>({
           <span className="text-sm text-dim">{t('detail.avg')}</span>
           <span className="text-xl font-bold">{price > 0 ? fmtEur(price) : '—'}</span>
         </div>
-        {(card.ebay_sold || 0) > 0 && (
-          <div className="mt-3 flex items-center justify-between border-t border-edge pt-3">
-            <span className="text-sm text-dim">eBay Last sold</span>
-            <span className="text-lg font-bold">{fmtEur(card.ebay_sold || 0)}</span>
-          </div>
-        )}
         {totalQty > 1 && (
           <div className="mt-3 flex items-center justify-between border-t border-edge pt-3">
             <span className="text-sm text-dim">{t('detail.total', { n: totalQty })}</span>
