@@ -124,7 +124,9 @@ export default function CollectionList({
       else if (pct < -1) trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
       else trend = { cls: 'flat', text: '→ 0%' };
     }
-    const variant = [c.grade, c.language, c.condition].filter(Boolean).join(' · ');
+    const variant = c.grade
+      ? [c.grade, c.language].filter(Boolean).join(' · ')
+      : [c.language, c.condition].filter(Boolean).join(' · ');
     const details = variant ? (c.set_name ? `${variant} · ${c.set_name}` : variant) : c.set_name || '';
     const spark = [c.avg30, c.avg7, p].filter((v) => v > 0);
     return { priceText, title, trend, details, spark };
