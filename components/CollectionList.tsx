@@ -89,11 +89,11 @@ export default function CollectionList({
     return b.id - a.id;
   });
 
-  // Gleiche Karte (gleiche card_id) gruppieren: Hauptkarte + Varianten (Sprache/Grade)
+  // Jede Variante (Sprache/Zustand/Grade) separat anzeigen — nur exakt gleiche Karten bündeln
   const grouped = (() => {
     const map = new Map<string, Card[]>();
     for (const c of sorted) {
-      const key = c.card_id || `id-${c.id}`;
+      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}`;
       const arr = map.get(key) || [];
       arr.push(c);
       map.set(key, arr);
@@ -124,7 +124,8 @@ export default function CollectionList({
       else if (pct < -1) trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
       else trend = { cls: 'flat', text: '→ 0%' };
     }
-    const details = c.set_name || '';
+    const variant = [c.grade, c.language, c.condition].filter(Boolean).join(' · ');
+    const details = variant ? (c.set_name ? `${variant} · ${c.set_name}` : variant) : c.set_name || '';
     const spark = [c.avg30, c.avg7, p].filter((v) => v > 0);
     return { priceText, title, trend, details, spark };
   };
@@ -180,7 +181,7 @@ export default function CollectionList({
             const total = group.reduce((n, c) => n + effectiveValue(c) * (c.quantity || 1), 0);
             const totalQty = group.reduce((n, c) => n + (c.quantity || 1), 0);
             const multi = group.length > 1;
-            const showBreakdown = multi || totalQty > 1;
+            const showBreakdown = multi;
             return (
               <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface">
                 <div
