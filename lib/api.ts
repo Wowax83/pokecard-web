@@ -22,17 +22,22 @@ export const CONDITION_FACTORS: Record<string, number> = {
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
-  // eBay 'Last sold' (echter Verkaufspreis) hat immer Vorrang
-  const ebay = c.ebay_sold || 0;
-  if (ebay > 0) return ebay;
-  // Gegradeter/manueller Preis ist die finale Referenz — kein Sprach-/Zustandsfaktor
+  // Manueller Preis ist die finale Referenz
   if (c.manual_price > 0) return c.manual_price;
+  // Marktpreis (sprachspezifisch, sonst TCGdex) mit Zustands-Faktor
   const base = effectivePrice(c);
-  let v = base;
-  if (c.language === 'EN') v = (c.price_en || 0) > 0 ? (c.price_en || 0) : base;
-  else v = (c.price_de || 0) > 0 ? (c.price_de || 0) : base;
+  const priceDe = c.price_de || 0;
+  const priceEn = c.price_en || 0;
+  let market = base;
+  if (c.language === 'EN') market = priceEn > 0 ? priceEn : base;
+  else market = priceDe > 0 ? priceDe : base;
   const factor = CONDITION_FACTORS[c.condition || 'NM'] ?? 1.0;
-  return v * factor;
+  market = market * factor;
+  // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
+  // liegt (dann hat die Suche günstigere Varianten gemischt — z.B. "Lugia" 30th vs Crystal).
+  const ebay = c.ebay_sold || 0;
+  if (ebay > 0 && !(market > 0 && ebay * 3 < market)) return ebay;
+  return market;
 };
 
 export const imageUrl = (cardId: string) => `${API_URL}/images/tcg/${cardId}`;
