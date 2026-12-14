@@ -64,6 +64,11 @@ export default function CardDetail<T extends CardDetailData>({
   const change = avg30 > 0 ? ((price - avg30) / avg30) * 100 : 0;
   const absChange = avg30 > 0 ? price - avg30 : 0;
   const down = change < 0;
+  const variantQty = (variants || []).reduce((n, v) => n + (v.quantity || 1), 0);
+  const totalQty = (quantity || 1) + variantQty;
+  const totalValue =
+    price * (quantity || 1) +
+    (variants || []).reduce((n, v) => n + (v.price_eur || 0) * (v.quantity || 1), 0);
 
   return (
     <div className="px-4 pb-5 pt-1" {...swipe}>
@@ -113,11 +118,11 @@ export default function CardDetail<T extends CardDetailData>({
           <span className="text-sm text-dim">{t('detail.avg')}</span>
           <span className="text-xl font-bold">{price > 0 ? fmtEur(price) : '—'}</span>
         </div>
-        {(quantity || 1) > 1 && (
+        {totalQty > 1 && (
           <div className="mt-3 flex items-center justify-between border-t border-edge pt-3">
-            <span className="text-sm text-dim">{t('detail.total', { n: quantity || 1 })}</span>
+            <span className="text-sm text-dim">{t('detail.total', { n: totalQty })}</span>
             <span className="text-lg font-bold">
-              {price > 0 ? fmtEur(price * (quantity || 1)) : '—'}
+              {totalValue > 0 ? fmtEur(totalValue) : '—'}
             </span>
           </div>
         )}
