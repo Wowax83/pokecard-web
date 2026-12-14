@@ -1,0 +1,82 @@
+'use client';
+
+// Raritäts-Kategorie (deutsche Raritäten → Symbol + Label für die Legende)
+export function rarityTier(r?: string): { icon: string; label: string } {
+  const v = (r || '').toLowerCase();
+  if (v.includes('common') || v === 'keine' || v === '') return { icon: '●', label: 'Häufig' };
+  if (v.includes('uncommon')) return { icon: '◆', label: 'Ungewöhnlich' };
+  if (v.includes('doppelselten')) return { icon: '★★', label: 'Doppelt selten' };
+  if (v.includes('hyper') || v.includes('ultra') || v.includes('mega')) return { icon: '★★★', label: 'Hyper selten' };
+  return { icon: '★', label: 'Selten' };
+}
+
+export default function SetCardTile({
+  name,
+  image_url,
+  number,
+  priceText,
+  owned,
+  quantity,
+  onClick,
+  onAdd,
+}: {
+  name: string;
+  image_url?: string;
+  number?: string;
+  priceText: string;
+  owned: boolean;
+  quantity?: number;
+  onClick: () => void;
+  onAdd?: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className="cursor-pointer overflow-hidden rounded-xl border border-edge bg-surface"
+    >
+      <div className="relative flex aspect-[3/4] items-center justify-center bg-background p-1.5">
+        {image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={image_url}
+            alt={name}
+            loading="lazy"
+            className={`h-full w-full rounded-md object-contain ${
+              owned ? '' : 'opacity-50 grayscale'
+            }`}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-center text-[11px] text-dim">
+            {name}
+          </div>
+        )}
+        {number && (
+          <span className="absolute bottom-1 left-1 rounded bg-background/85 px-1 py-0.5 text-[10px] font-bold text-foreground">
+            {number}
+          </span>
+        )}
+        {!!quantity && quantity > 0 && (
+          <span className="absolute left-1 top-1 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+            {quantity}×
+          </span>
+        )}
+        {onAdd && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onAdd();
+            }}
+            aria-label="Zur Sammlung"
+            className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm font-bold text-background"
+          >
+            +
+          </button>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+        <span className="truncate text-xs font-semibold">{name}</span>
+        <span className="shrink-0 text-xs font-bold">{priceText}</span>
+      </div>
+    </div>
+  );
+}

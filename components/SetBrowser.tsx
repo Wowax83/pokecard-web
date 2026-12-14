@@ -6,7 +6,7 @@ import { getSets, getSetCards, fmtEur, getSetCompletion } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import AddCardSheet from '@/components/AddCardSheet';
-import CardTile from '@/components/CardTile';
+import SetCardTile, { rarityTier } from '@/components/SetCardTile';
 import SetTile from '@/components/SetTile';
 import ViewToggle from '@/components/ViewToggle';
 import useSwipeBack from '@/lib/useSwipeBack';
@@ -28,7 +28,7 @@ export default function SetBrowser({
   const [cards, setCards] = useState<SearchResult[]>([]);
   const [cardsLoading, setCardsLoading] = useState(false);
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
   const { cardName } = useLanguage();
@@ -88,6 +88,19 @@ export default function SetBrowser({
     });
     return entries.map(([name, items]) => ({ name, items }));
   }, [filtered]);
+
+  // Seltenheit-Legende: Raritäts-Kategorien → Anzahl + Gesamtwert
+  const rarityLegend = useMemo(() => {
+    const map = new Map<string, { icon: string; label: string; count: number; total: number }>();
+    for (const c of cards) {
+      const tier = rarityTier(c.rarity);
+      if (!map.has(tier.icon)) map.set(tier.icon, { ...tier, count: 0, total: 0 });
+      const e = map.get(tier.icon)!;
+      e.count += 1;
+      e.total += c.price_eur || 0;
+    }
+    return Array.from(map.values()).sort((a, b) => a.icon.length - b.icon.length);
+  }, [cards]);
 
   function openSet(s: CardSet) {
     setSelected(s);
@@ -153,6 +166,20 @@ export default function SetBrowser({
             </div>
           </div>
         </div>
+        {!cardsLoading && rarityLegend.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {rarityLegend.map((e) => (
+              <span
+                key={e.icon}
+                className="flex items-center gap-1 rounded-full border border-edge bg-surface px-2 py-1 text-[11px]"
+              >
+                <span className="text-primary">{e.icon}</span>
+                <span className="text-dim">{e.count}</span>
+                <span className="font-bold text-foreground">{e.total > 0 ? fmtEur(e.total) : '—'}</span>
+              </span>
+            ))}
+          </div>
+        )}
         {!cardsLoading && cards.length > 0 && (
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs text-dim">{cards.length} Karten</span>
@@ -166,34 +193,23 @@ export default function SetBrowser({
             Keine Karten gefunden.
           </div>
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 gap-3">
-            {cards.map((c) => (
-              <CardTile
-                key={c.id}
-                name={cardName(c.name, c.name_en)}
-                image_url={c.image_url}
-                priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
-                subtitle={c.number || undefined}
-                badge={
-                  (collectionQuantities.get(c.id) || 0) > 0
-                    ? `${collectionQuantities.get(c.id)}×`
-                    : undefined
-                }
-                onClick={() => setSelectedCard(c)}
-                action={
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingCard(c);
-                    }}
-                    aria-label="Zur Sammlung"
-                    className="mt-2 w-full rounded-full bg-primary py-1.5 text-sm font-bold text-background"
-                  >
-                    +
-                  </button>
-                }
-              />
-            ))}
+          <div className="grid grid-cols-3 gap-2.5">
+            {cards.map((c) => {
+              const owned = (collectionQuantities.get(c.id) || 0) > 0;
+              return (
+                <SetCardTile
+                  key={c.id}
+                  name={cardName(c.name, c.name_en)}
+                  image_url={c.image_url}
+                  number={c.number || undefined}
+                  priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
+                  owned={owned}
+                  quantity={collectionQuantities.get(c.id) || 0}
+                  onClick={() => setSelectedCard(c)}
+                  onAdd={() => setPendingCard(c)}
+                />
+              );
+            })}
           </div>
         ) : (
           cards.map((c) => (

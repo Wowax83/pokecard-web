@@ -164,6 +164,8 @@ export default function CollectionList({
                 language={c.language}
                 priceText={r.priceText}
                 badge={c.quantity > 1 ? `${c.quantity}×` : undefined}
+                grade={c.grade || undefined}
+                condition={c.condition || undefined}
                 onClick={() => setSelectedCard(c)}
                 onDelete={withDelete ? () => onDelete(c.id) : undefined}
               />

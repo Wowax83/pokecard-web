@@ -12,6 +12,8 @@ export default function CollectionTile({
   language,
   priceText,
   badge,
+  grade,
+  condition,
   onClick,
   onDelete,
 }: {
@@ -20,6 +22,8 @@ export default function CollectionTile({
   language?: string;
   priceText: string;
   badge?: string;
+  grade?: string;
+  condition?: string;
   onClick: () => void;
   onDelete?: () => void;
 }) {
@@ -64,8 +68,17 @@ export default function CollectionTile({
       <div className="px-2 pb-2 pt-1.5">
         <div className="truncate text-xs font-semibold text-foreground">{name}</div>
         <div className="mt-0.5 flex items-center justify-between gap-1">
-          <span className="text-xs leading-none">{flag}</span>
-          <span className="truncate text-xs font-bold text-foreground">{priceText}</span>
+          <span className="flex min-w-0 items-center gap-1 text-xs leading-none">
+            <span>{flag}</span>
+            {grade ? (
+              <span className="truncate rounded bg-primary/15 px-1 py-0.5 text-[10px] font-bold text-primary">
+                {grade}
+              </span>
+            ) : condition ? (
+              <span className="truncate text-[10px] text-dim">{condition}</span>
+            ) : null}
+          </span>
+          <span className="shrink-0 truncate text-xs font-bold text-foreground">{priceText}</span>
         </div>
       </div>
     </div>

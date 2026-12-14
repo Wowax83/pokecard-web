@@ -34,6 +34,7 @@ export interface SearchResult {
   image_url: string;
   price_de?: number;
   price_en?: number;
+  rarity?: string;
 }
 
 export type SortMode = 'value' | 'name' | 'new';
