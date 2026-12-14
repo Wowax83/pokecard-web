@@ -190,7 +190,16 @@ export default function CardDetail<T extends CardDetailData>({
         </div>
       )}
 
-      {onConditionChange && (
+      {card.grade && (
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3">
+          <span className="text-sm font-semibold text-dim">Grade</span>
+          <span className="rounded bg-primary/15 px-2 py-1 text-sm font-bold text-primary">
+            {card.grade}
+          </span>
+        </div>
+      )}
+
+      {onConditionChange && !card.grade && (
         <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
           <div className="text-sm font-semibold text-dim">{t('detail.condition')}</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
