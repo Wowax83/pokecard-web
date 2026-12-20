@@ -31,7 +31,7 @@ export default function CollectionTile({
   return (
     <div
       onClick={onClick}
-      className="relative cursor-pointer overflow-hidden rounded-xl border border-edge bg-surface"
+      className="relative cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface"
     >
       <div className="flex aspect-[3/4] items-center justify-center bg-background p-1.5">
         {image_url ? (
@@ -53,6 +53,12 @@ export default function CollectionTile({
           {badge}
         </span>
       )}
+      {priceText && priceText !== '—' && (
+        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-bold text-foreground backdrop-blur-sm">
+          {flag && <span className="text-[10px] leading-none">{flag}</span>}
+          {priceText}
+        </span>
+      )}
       {onDelete && (
         <button
           onClick={(e) => {
@@ -67,18 +73,14 @@ export default function CollectionTile({
       )}
       <div className="px-2 pb-2 pt-1.5">
         <div className="truncate text-xs font-semibold text-foreground">{name}</div>
-        <div className="mt-0.5 flex items-center justify-between gap-1">
-          <span className="flex min-w-0 items-center gap-1 text-xs leading-none">
-            <span>{flag}</span>
-            {grade ? (
-              <span className="truncate rounded bg-primary/15 px-1 py-0.5 text-[10px] font-bold text-primary">
-                {grade}
-              </span>
-            ) : condition ? (
-              <span className="truncate text-[10px] text-dim">{condition}</span>
-            ) : null}
-          </span>
-          <span className="shrink-0 truncate text-xs font-bold text-foreground">{priceText}</span>
+        <div className="mt-0.5 flex min-h-[14px] items-center gap-1 text-xs leading-none">
+          {grade ? (
+            <span className="truncate rounded bg-primary/15 px-1 py-0.5 text-[10px] font-bold text-primary">
+              {grade}
+            </span>
+          ) : condition ? (
+            <span className="truncate text-[10px] text-dim">{condition}</span>
+          ) : null}
         </div>
       </div>
     </div>

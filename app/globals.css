@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --background: #000000;
+  --background: #0d1117;
   --foreground: #ffffff;
-  --surface: #141416;
-  --surface-light: #1c1c1f;
-  --edge: #232329;
+  --surface: #161b22;
+  --surface-light: #1f2731;
+  --edge: #2a323d;
   --primary: #34c4a4;
-  --dim: #8e8e93;
+  --dim: #9aa4b2;
   --gain: #34c48c;
   --loss: #e5484d;
 }

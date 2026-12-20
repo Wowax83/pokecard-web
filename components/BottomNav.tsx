@@ -20,7 +20,7 @@ export default function BottomNav({
 }) {
   const { t } = useLanguage();
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-10 flex border-t border-edge bg-surface">
+    <nav className="fixed bottom-0 left-0 right-0 z-10 flex border-t border-edge bg-surface/90 backdrop-blur-md">
       {TABS.map(({ id, labelKey, Icon }) => (
         <button
           key={id}

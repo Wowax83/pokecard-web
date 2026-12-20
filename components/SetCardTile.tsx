@@ -32,7 +32,7 @@ export default function SetCardTile({
   return (
     <div
       onClick={onClick}
-      className="cursor-pointer overflow-hidden rounded-xl border border-edge bg-surface"
+      className="cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface"
     >
       <div className="relative flex aspect-[3/4] items-center justify-center bg-background p-1.5">
         {image_url ? (
@@ -51,8 +51,13 @@ export default function SetCardTile({
           </div>
         )}
         {number && (
-          <span className="absolute bottom-1 left-1 rounded bg-background/85 px-1 py-0.5 text-[10px] font-bold text-foreground">
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-bold text-foreground backdrop-blur-sm">
             {number}
+          </span>
+        )}
+        {priceText && priceText !== '—' && (
+          <span className="absolute bottom-1.5 right-1.5 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-bold text-foreground backdrop-blur-sm">
+            {priceText}
           </span>
         )}
         {!!quantity && quantity > 0 && (
@@ -73,9 +78,8 @@ export default function SetCardTile({
           </button>
         )}
       </div>
-      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-        <span className="truncate text-xs font-semibold">{name}</span>
-        <span className="shrink-0 text-xs font-bold">{priceText}</span>
+      <div className="px-2 py-1.5">
+        <span className="block truncate text-xs font-semibold">{name}</span>
       </div>
     </div>
   );

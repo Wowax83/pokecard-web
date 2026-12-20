@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur, getSetCompletion } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -272,12 +273,18 @@ export default function SetBrowser({
         <h2 className="text-sm font-bold uppercase tracking-wider text-dim">
           Sets durchsuchen
         </h2>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Set suchen (Name oder Code)…"
-          className="mt-2 w-full rounded-xl border border-edge bg-surface px-4 py-2.5 text-[15px] text-foreground placeholder:text-dim outline-none focus:border-primary"
-        />
+        <div className="relative mt-2">
+          <Search
+            size={17}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim"
+          />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Set suchen (Name oder Code)…"
+            className="w-full rounded-full border border-edge bg-surface py-2.5 pl-10 pr-4 text-[15px] text-foreground placeholder:text-dim outline-none focus:border-primary"
+          />
+        </div>
       </div>
 
       <div className="mt-3 px-4 pb-5">

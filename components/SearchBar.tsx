@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Search } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { searchCards, fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -42,12 +43,18 @@ export default function SearchBar({
   return (
     <>
       <div className="px-5 pt-4">
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={t('search.placeholder')}
-        className="w-full rounded-xl border border-edge bg-surface-light px-3.5 py-3 text-[15px] text-foreground outline-none placeholder:text-dim"
-      />
+      <div className="relative">
+        <Search
+          size={17}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim"
+        />
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={t('search.placeholder')}
+          className="w-full rounded-full border border-edge bg-surface-light py-3 pl-10 pr-4 text-[15px] text-foreground outline-none placeholder:text-dim"
+        />
+      </div>
       {results.length > 0 && (
         <div className="mt-2">
           {results.map((r) => {
