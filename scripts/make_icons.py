@@ -99,50 +99,61 @@ def compose():
     layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
-    cx, cy = S // 2, int(S * 0.395)
+    cx, cy = S // 2, S // 2
+    MINT = (168, 247, 224, 255)
+    WHITE = (255, 255, 255, 255)
 
-    # Scan-Rahmen (weiche, runde Eck-Klammern)
-    scan_frame(d, cx, cy, half=int(S * 0.20), w=30, length=120, fill=(255, 255, 255, 230))
-
-    # „P“ mit sehr weichem Ambient-Schatten
-    f_p = ImageFont.truetype(FONT_BOLD, 560)
-    bb = d.textbbox((0, 0), "P", font=f_p)
-    pw, ph = bb[2] - bb[0], bb[3] - bb[1]
-    px = cx - pw / 2 - bb[0]
-    py = cy - ph / 2 - bb[1]
+    # „PS“ oben links: P weiß, S im Mint-Ton der Wortmarke
+    f_ps = ImageFont.truetype(FONT_BOLD, int(S * 0.30))
+    pad_x, pad_y = int(S * 0.075), int(S * 0.075)
+    bb = d.textbbox((0, 0), "PS", font=f_ps)
+    px = pad_x - bb[0]
+    py = pad_y - bb[1]
 
     shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
-    sd.text((px, py + 16), "P", font=f_p, fill=(0, 0, 0, 70))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(60))
+    sd.text((px, py + 16), "PS", font=f_ps, fill=(0, 0, 0, 70))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(55))
     img = Image.alpha_composite(img, shadow)
 
-    d.text((px, py), "P", font=f_p, fill=(255, 255, 255, 255))
+    wP = d.textlength("P", font=f_ps)
+    d.text((px, py), "P", font=f_ps, fill=WHITE)
+    d.text((px + wP, py), "S", font=f_ps, fill=MINT)
 
-    # Mint-Punkt mit Glow (Scan-Fokus)
-    dot_r = 44
-    dot_cx, dot_cy = cx + int(S * 0.085), cy + int(S * 0.095)
-    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([dot_cx - dot_r * 2.2, dot_cy - dot_r * 2.2, dot_cx + dot_r * 2.2, dot_cy + dot_r * 2.2],
-               fill=(120, 255, 220, 150))
-    glow = glow.filter(ImageFilter.GaussianBlur(70))
-    img = Image.alpha_composite(img, glow)
+    # Wortmarke „PokéScan“ schräg von links unten nach rechts oben
+    angle = 38  # Grad gegen die Waagerechte
+    target = int(S * 0.88)  # Länge entlang der Diagonalen
+    tr = max(4, int(S * 0.006))
+    lo, hi = 40, 600
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        fnt = ImageFont.truetype(FONT_BOLD, mid)
+        if sum(d.textlength(c, font=fnt) for c in "PokéScan") + tr * 7 <= target:
+            lo = mid
+        else:
+            hi = mid - 1
+    f_w = ImageFont.truetype(FONT_BOLD, lo)
+    widths = [d.textlength(c, font=f_w) for c in "PokéScan"]
+    total = sum(widths) + tr * 7
+    asc, desc = f_w.getmetrics()
+    th = asc + desc + 60
+    txt = Image.new("RGBA", (int(total) + 80, th), (0, 0, 0, 0))
+    td = ImageDraw.Draw(txt)
+    cur = 40.0
+    for i, ch in enumerate("PokéScan"):
+        td.text((cur, 30), ch, font=f_w, fill=MINT if i >= 4 else WHITE)
+        cur += widths[i] + tr
 
-    d.ellipse([dot_cx - dot_r, dot_cy - dot_r, dot_cx + dot_r, dot_cy + dot_r], fill=(52, 196, 164, 255))
-    d.ellipse([dot_cx - dot_r, dot_cy - dot_r, dot_cx + dot_r, dot_cy + dot_r], outline=(255, 255, 255, 235), width=14)
+    # weicher Schatten + Drehung
+    sh = Image.new("RGBA", txt.size, (0, 0, 0, 0))
+    sh.paste((0, 0, 0, 80), (0, 0), txt.split()[3])
+    sh = sh.filter(ImageFilter.GaussianBlur(16))
+    rot_sh = sh.rotate(angle, resample=Image.BICUBIC, expand=True)
+    rot = txt.rotate(angle, resample=Image.BICUBIC, expand=True)
 
-    # Wortmarke „PokéScan“
-    f_w = ImageFont.truetype(FONT_BOLD, 188)
-    y_word = int(S * 0.725)
-    # gesamt zentrieren: beide Teile zusammen messen
-    tr = 4
-    w1 = sum(d.textlength(c, font=f_w) for c in "Poké") + tr * 3
-    w2 = sum(d.textlength(c, font=f_w) for c in "Scan") + tr * 3
-    total = w1 + w2
-    x_start = cx - total / 2
-    spaced_text(d, "Poké", f_w, x_start, y_word, (255, 255, 255, 255), tracking=tr, anchor_mid=False)
-    spaced_text(d, "Scan", f_w, x_start + w1, y_word, (168, 247, 224, 255), tracking=tr, anchor_mid=False)
+    pos = (cx - rot.width // 2, cy - rot.height // 2)
+    img.paste(rot_sh, (pos[0], pos[1] + 14), rot_sh)
+    img.paste(rot, pos, rot)
 
     out = Image.alpha_composite(img, layer)
     return out.convert("RGB")
