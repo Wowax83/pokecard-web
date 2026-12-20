@@ -24,6 +24,7 @@ export default function CameraScanner({
   const streamRef = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const probeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [running, setRunning] = useState(false);
   const [torch, setTorch] = useState(false);
   const [status, setStatus] = useState('Karte in den Rahmen halten');
@@ -53,19 +54,40 @@ export default function CameraScanner({
       let canvas = probeCanvasRef.current;
       if (!canvas) {
         canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 84;
+        canvas.width = 96;
+        canvas.height = 128;
         probeCanvasRef.current = canvas;
       }
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      // mittlerer Bildbereich (entspricht ungefähr dem Rahmen)
+      // Rahmen-Rechteck (CSS-Pixel) in Video-Pixel umrechnen (object-cover berücksichtigen)
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      const sx = vw * 0.16;
-      const sy = vh * 0.2;
-      const sw = vw * 0.68;
-      const sh = vh * 0.5;
+      const cw = video.clientWidth;
+      const ch = video.clientHeight;
+      const fr = frameRef.current?.getBoundingClientRect();
+      let sx: number;
+      let sy: number;
+      let sw: number;
+      let sh: number;
+      if (fr && cw && ch) {
+        const scale = Math.max(cw / vw, ch / vh);
+        const offX = (cw - vw * scale) / 2;
+        const offY = (ch - vh * scale) / 2;
+        sx = (fr.left - offX) / scale;
+        sy = (fr.top - offY) / scale;
+        sw = fr.width / scale;
+        sh = fr.height / scale;
+      } else {
+        sx = vw * 0.1;
+        sy = vh * 0.2;
+        sw = vw * 0.8;
+        sh = vh * 0.5;
+      }
+      sx = Math.max(0, Math.min(vw - 1, sx));
+      sy = Math.max(0, Math.min(vh - 1, sy));
+      sw = Math.max(8, Math.min(vw - sx, sw));
+      sh = Math.max(8, Math.min(vh - sy, sh));
       try {
         ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
       } catch {
@@ -101,27 +123,66 @@ export default function CameraScanner({
       }
       const lapMean = lapSum / n;
       const lapVar = lapSq / n - lapMean * lapMean;
-      const isReady = lapVar > 110 && std > 26 && mean > 55;
+      const isReady = lapVar > 130 && std > 26 && mean > 50;
       setReady(isReady);
     }, 350);
     return () => window.clearInterval(timer);
   }, [running]);
 
+  async function applyBestFocus() {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const caps = track.getCapabilities?.() as (MediaTrackCapabilities & { focusMode?: string[] }) | undefined;
+    try {
+      if (caps?.focusMode?.includes('continuous')) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as unknown as MediaTrackConstraintSet] });
+      }
+    } catch {
+      /* Fokus-Modi nicht unterstützt */
+    }
+  }
+
   async function start() {
     try {
+      // höhere Auflösung + Autofokus, sonst ist das Kamerabild weich
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          // @ts-expect-error non-standard constraint (Chrome Android)
+          focusMode: 'continuous',
+        },
       });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+      await applyBestFocus();
       setRunning(true);
       setStatus('Karte in den Rahmen halten');
     } catch (e) {
       const name = e instanceof Error ? e.name : 'unbekannt';
       setStatus(`Kamera nicht verfügbar (${name})`);
+    }
+  }
+
+  // Tippen aufs Bild: Einzel-Autofokus auslösen (falls unterstützt), danach wieder kontinuierlich
+  async function focusHere() {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const caps = track.getCapabilities?.() as (MediaTrackCapabilities & { focusMode?: string[] }) | undefined;
+    try {
+      if (caps?.focusMode?.includes('single-shot')) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'single-shot' } as unknown as MediaTrackConstraintSet] });
+        window.setTimeout(() => {
+          applyBestFocus();
+        }, 1200);
+      }
+    } catch {
+      /* ignorieren */
     }
   }
 
@@ -144,13 +205,25 @@ export default function CameraScanner({
   async function snap() {
     const video = videoRef.current;
     if (!video) return;
+    // vor dem Auslösen scharf stellen (Einzel-Autofokus), falls das Gerät es kann
+    const track = streamRef.current?.getVideoTracks()[0];
+    const caps = track?.getCapabilities?.() as (MediaTrackCapabilities & { focusMode?: string[] }) | undefined;
+    if (track && caps?.focusMode?.includes('single-shot')) {
+      try {
+        await track.applyConstraints({ advanced: [{ focusMode: 'single-shot' } as unknown as MediaTrackConstraintSet] });
+        await new Promise((r) => window.setTimeout(r, 450));
+      } catch {
+        /* ignorieren */
+      }
+    }
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d')?.drawImage(video, 0, 0);
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.9),
+      canvas.toBlob(resolve, 'image/jpeg', 0.92),
     );
+    applyBestFocus();
     if (!blob) {
       setStatus('Fehler: Bild konnte nicht erstellt werden.');
       return;
@@ -178,6 +251,7 @@ export default function CameraScanner({
       {/* Kamera */}
       <video
         ref={videoRef}
+        onClick={focusHere}
         playsInline
         muted
         style={{
@@ -240,7 +314,8 @@ export default function CameraScanner({
 
       {/* Scan-Rahmen: 4 L-Ecken; zieht sich leicht zusammen wenn die Karte passt */}
       <div
-        className={`pointer-events-none absolute left-1/2 top-[43%] aspect-[63/88] w-[72%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 ease-out ${
+        ref={frameRef}
+        className={`pointer-events-none absolute left-1/2 top-[42%] aspect-[63/88] w-[88%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 ease-out ${
           ready ? 'scale-[0.94]' : 'scale-100'
         }`}
       >
