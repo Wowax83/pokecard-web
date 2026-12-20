@@ -23,8 +23,9 @@ export default function CameraScanner({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const probeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const probingRef = useRef(false);
+  const lastProbeRef = useRef(0);
   const [running, setRunning] = useState(false);
   const [torch, setTorch] = useState(false);
   const [status, setStatus] = useState('Karte in den Rahmen halten');
@@ -44,90 +45,70 @@ export default function CameraScanner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // "Karte richtig im Bild?" – grobe Schärfe-/Kontrastprüfung im Rahmenbereich.
-  // Wenn sie passt, zieht sich der Rahmen leicht zusammen (CSS-Transition auf `ready`).
+  // Automatischer Scan: alle ~1,5 s einen verkleinerten Ausschnitt aus dem Rahmen an
+  // /api/scan schicken. Treffer → Rahmen zieht sich zusammen (ready) und der Vorschlag
+  // mit Bild öffnet sich. (Vorherige Schärfe-Heuristik war auf texturiertem Hintergrund
+  // unzuverlässig — jetzt entscheidet die echte Erkennung.)
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setInterval(async () => {
+      if (probingRef.current || busy || pendingCard) return;
+      if (Date.now() - lastProbeRef.current < 1400) return;
       const video = videoRef.current;
       if (!video || video.readyState < 2 || !video.videoWidth) return;
-      let canvas = probeCanvasRef.current;
-      if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.width = 96;
-        canvas.height = 128;
-        probeCanvasRef.current = canvas;
+      lastProbeRef.current = Date.now();
+      probingRef.current = true;
+      try {
+        const blob = await grabBlob(720, 0.82, true);
+        if (!blob) return;
+        const result = await scanCard(blob);
+        setReady(true);
+        setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
+        setCount((c) => c + 1);
+        setPendingCard(result);
+      } catch {
+        setReady(false);
+      } finally {
+        probingRef.current = false;
       }
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      // Rahmen-Rechteck (CSS-Pixel) in Video-Pixel umrechnen (object-cover berücksichtigen)
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [running, busy, pendingCard]);
+
+  function grabBlob(maxWidth: number, quality: number, cropToFrame: boolean): Promise<Blob | null> {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return Promise.resolve(null);
+    const canvas = document.createElement('canvas');
+    let sx = 0;
+    let sy = 0;
+    let sw = video.videoWidth;
+    let sh = video.videoHeight;
+    if (cropToFrame) {
+      const fr = frameRef.current?.getBoundingClientRect();
       const cw = video.clientWidth;
       const ch = video.clientHeight;
-      const fr = frameRef.current?.getBoundingClientRect();
-      let sx: number;
-      let sy: number;
-      let sw: number;
-      let sh: number;
       if (fr && cw && ch) {
-        const scale = Math.max(cw / vw, ch / vh);
-        const offX = (cw - vw * scale) / 2;
-        const offY = (ch - vh * scale) / 2;
-        sx = (fr.left - offX) / scale;
-        sy = (fr.top - offY) / scale;
-        sw = fr.width / scale;
-        sh = fr.height / scale;
-      } else {
-        sx = vw * 0.1;
-        sy = vh * 0.2;
-        sw = vw * 0.8;
-        sh = vh * 0.5;
+        const scale = Math.max(cw / video.videoWidth, ch / video.videoHeight);
+        const offX = (cw - video.videoWidth * scale) / 2;
+        const offY = (ch - video.videoHeight * scale) / 2;
+        const vx = (fr.left - offX) / scale;
+        const vy = (fr.top - offY) / scale;
+        const vw = fr.width / scale;
+        const vh = fr.height / scale;
+        const padx = vw * 0.06;
+        const pady = vh * 0.06;
+        sx = Math.max(0, vx - padx);
+        sy = Math.max(0, vy - pady);
+        sw = Math.max(8, Math.min(video.videoWidth - sx, vw + 2 * padx));
+        sh = Math.max(8, Math.min(video.videoHeight - sy, vh + 2 * pady));
       }
-      sx = Math.max(0, Math.min(vw - 1, sx));
-      sy = Math.max(0, Math.min(vh - 1, sy));
-      sw = Math.max(8, Math.min(vw - sx, sw));
-      sh = Math.max(8, Math.min(vh - sy, sh));
-      try {
-        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-      } catch {
-        return;
-      }
-      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const w = canvas.width;
-      const h = canvas.height;
-      const gray = new Float32Array(w * h);
-      let sum = 0;
-      for (let i = 0; i < w * h; i++) {
-        const g = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
-        gray[i] = g;
-        sum += g;
-      }
-      const mean = sum / (w * h);
-      let variance = 0;
-      for (let i = 0; i < w * h; i++) variance += (gray[i] - mean) ** 2;
-      variance /= w * h;
-      const std = Math.sqrt(variance);
-      // Laplacian-Varianz (Schärfe)
-      let lapSum = 0;
-      let lapSq = 0;
-      let n = 0;
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const i = y * w + x;
-          const lap = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w];
-          lapSum += lap;
-          lapSq += lap * lap;
-          n++;
-        }
-      }
-      const lapMean = lapSum / n;
-      const lapVar = lapSq / n - lapMean * lapMean;
-      const isReady = lapVar > 130 && std > 26 && mean > 50;
-      setReady(isReady);
-    }, 350);
-    return () => window.clearInterval(timer);
-  }, [running]);
+    }
+    const ratio = Math.min(1, maxWidth / sw);
+    canvas.width = Math.max(1, Math.round(sw * ratio));
+    canvas.height = Math.max(1, Math.round(sh * ratio));
+    canvas.getContext('2d')?.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+  }
 
   async function applyBestFocus() {
     const track = streamRef.current?.getVideoTracks()[0];
@@ -216,13 +197,7 @@ export default function CameraScanner({
         /* ignorieren */
       }
     }
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d')?.drawImage(video, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.92),
-    );
+    const blob = await grabBlob(1920, 0.92, false);
     applyBestFocus();
     if (!blob) {
       setStatus('Fehler: Bild konnte nicht erstellt werden.');
@@ -289,9 +264,9 @@ export default function CameraScanner({
 
       {showHelp && (
         <div className="absolute right-4 top-16 z-20 w-64 rounded-2xl bg-black/60 p-4 text-[12px] leading-relaxed text-white ring-1 ring-white/10 backdrop-blur">
-          Karte mittig in den Rahmen halten, sodass sie ihn gut ausfüllt. Wird sie als
-          scharf und vollständig erkannt, zieht sich der Rahmen etwas zusammen und wird
-          türkis. Dann mit dem weißen Knopf auslösen.
+          Karte mittig in den Rahmen halten, sodass sie ihn gut ausfüllt. Die App erkennt
+          sie automatisch: Der Rahmen zieht sich kurz zusammen und wird türkis, dann öffnet
+          sich der Vorschlag mit Bild. Der weiße Knopf geht auch manuell.
         </div>
       )}
 
@@ -424,10 +399,16 @@ export default function CameraScanner({
       {pendingCard && (
         <AddCardSheet
           card={pendingCard}
-          onClose={() => setPendingCard(null)}
+          onClose={() => {
+            setPendingCard(null);
+            setReady(false);
+            lastProbeRef.current = Date.now();
+          }}
           onConfirm={(opts) => {
             onResult(pendingCard, opts);
             setPendingCard(null);
+            setReady(false);
+            lastProbeRef.current = Date.now();
           }}
         />
       )}

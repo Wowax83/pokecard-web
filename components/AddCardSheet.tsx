@@ -74,6 +74,7 @@ export default function AddCardSheet({
 }) {
   const { t, cardName } = useLanguage();
   const hints = card.scan_hints || {};
+  const [imgOk, setImgOk] = useState(true);
   const hintGrade = parseHintGrade(hints.grade);
   const [lang, setLang] = useState(
     hints.language === 'EN' ? 'EN' : hints.language && hints.language !== 'DE' ? hints.language : 'DE',
@@ -121,15 +122,29 @@ export default function AddCardSheet({
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge" />
 
-        {/* Header: Titel + Kartenname + Schließen */}
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        {/* Header: Bild + Titel + Kartenname + Schließen */}
+        <div className="mb-5 flex items-start gap-3">
+          {card.image_url && imgOk && (
+            <img
+              src={card.image_url}
+              alt={card.name}
+              onError={() => setImgOk(false)}
+              className="h-24 w-[74px] shrink-0 rounded-lg border border-edge bg-surface object-cover"
+            />
+          )}
+          <div className="min-w-0 flex-1">
             <div className="text-[18px] font-bold leading-tight">
               {wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
             </div>
-            <div className="mt-0.5 truncate text-sm text-dim">
+            <div className="mt-0.5 truncate text-sm font-semibold text-foreground">
               {cardName(card.name, card.name_en)}
             </div>
+            {(card.set_name || card.number) && (
+              <div className="truncate text-[12px] text-dim">
+                {card.set_name}
+                {card.number ? ` · #${card.number}` : ''}
+              </div>
+            )}
             {hintParts.length > 0 && (
               <div className="mt-1 text-[11px] font-semibold text-primary">
                 Erkannt: {hintParts.join(' · ')}
