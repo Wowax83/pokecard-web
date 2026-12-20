@@ -38,6 +38,21 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
+const EXTRA_LANGS: Record<string, { code: string; flag: string; label: string }> = {
+  ja: { code: 'JP', flag: '🇯🇵', label: 'Japanisch' },
+  ko: { code: 'KR', flag: '🇰🇷', label: 'Koreanisch' },
+  'zh-cn': { code: 'CN', flag: '🇨🇳', label: 'Chinesisch' },
+  'zh-tw': { code: 'TW', flag: '🇹🇼', label: 'Taiwanesisch' },
+};
+const LANG_LABEL: Record<string, string> = {
+  DE: 'Deutsch',
+  EN: 'Englisch',
+  JP: 'Japanisch',
+  KR: 'Koreanisch',
+  CN: 'Chinesisch',
+  TW: 'Taiwanesisch',
+};
+
 function parseHintGrade(g?: string): { company: string; num: number } | null {
   if (!g) return null;
   const parts = g.trim().split(/\s+/);
@@ -60,7 +75,10 @@ export default function AddCardSheet({
   const { t, cardName } = useLanguage();
   const hints = card.scan_hints || {};
   const hintGrade = parseHintGrade(hints.grade);
-  const [lang, setLang] = useState(hints.language === 'EN' ? 'EN' : 'DE');
+  const [lang, setLang] = useState(
+    hints.language === 'EN' ? 'EN' : hints.language && hints.language !== 'DE' ? hints.language : 'DE',
+  );
+  const extraLang = card.lang ? EXTRA_LANGS[card.lang] : undefined;
   const [cond, setCond] = useState('NM');
   const [qty, setQty] = useState(1);
   const [graded, setGraded] = useState(!!hintGrade);
@@ -72,7 +90,7 @@ export default function AddCardSheet({
   const editionPossible = !!card.edition_possible;
   const [edition, setEdition] = useState(hints.first_edition && editionPossible ? '1st' : 'unlimited');
   const hintParts = [
-    hints.language ? (hints.language === 'EN' ? 'Englisch' : 'Deutsch') : '',
+    hints.language ? LANG_LABEL[hints.language] || hints.language : '',
     hints.first_edition ? t('detail.firstEdition') : '',
     hints.grade ? hints.grade.replace('.', ',') : '',
   ].filter(Boolean);
@@ -204,6 +222,18 @@ export default function AddCardSheet({
             >
               🇬🇧 {t('settings.en')}
             </button>
+            {extraLang && (
+              <button
+                onClick={() => setLang(extraLang.code)}
+                className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                  lang === extraLang.code
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-edge bg-surface text-dim'
+                }`}
+              >
+                {extraLang.flag} {extraLang.label}
+              </button>
+            )}
           </div>
         </div>
 

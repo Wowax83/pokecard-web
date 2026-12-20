@@ -41,6 +41,7 @@ export interface SearchResult {
   rarity?: string;
   ebay_sold?: number;
   edition_possible?: boolean;
+  lang?: string;
   scan_hints?: {
     language?: string | null;
     grade?: string;
