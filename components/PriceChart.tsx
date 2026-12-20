@@ -19,7 +19,15 @@ function axisFmt(v: number) {
   return `${Math.round(v)} €`;
 }
 
-export default function PriceChart({ cardId, language }: { cardId: string; language?: string }) {
+export default function PriceChart({
+  cardId,
+  language,
+  value,
+}: {
+  cardId: string;
+  language?: string;
+  value?: number;
+}) {
   const [range, setRange] = useState<RangeId>('1M');
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const { t } = useLanguage();
@@ -37,7 +45,7 @@ export default function PriceChart({ cardId, language }: { cardId: string; langu
     };
   }, [cardId, range]);
 
-  const vals = history
+  const rawVals = history
     .map((h) => {
       if (language === 'EN' && h.price_en > 0) return h.price_en;
       if (language === 'DE' && h.price_de > 0) return h.price_de;
@@ -45,7 +53,14 @@ export default function PriceChart({ cardId, language }: { cardId: string; langu
     })
     .filter((v) => v > 0);
 
-  if (vals.length < 2) return null;
+  if (rawVals.length < 2) return null;
+
+  // Auf den aktuell angezeigten Kartenwert skalieren (kann durch Zustand/Sprache/
+  // manuellen Graded-Preis vom reinen Marktpreis abweichen) — sonst zeigt der Chart
+  // einen anderen Preis als die Detailansicht.
+  const lastRaw = rawVals[rawVals.length - 1];
+  const scale = value && value > 0 && lastRaw > 0 ? value / lastRaw : 1;
+  const vals = rawVals.map((v) => v * scale);
 
   const current = vals[vals.length - 1];
   const first = vals[0];
@@ -109,7 +124,7 @@ export default function PriceChart({ cardId, language }: { cardId: string; langu
     <div className="mt-4 overflow-hidden rounded-2xl border border-edge bg-surface p-3">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-foreground">{t('detail.priceHistory')}</span>
-        <span className="text-xs">🇩🇪</span>
+        <span className="text-xs">{language === 'EN' ? '🇬🇧' : '🇩🇪'}</span>
       </div>
 
       <div className="mt-2">
@@ -131,8 +146,8 @@ export default function PriceChart({ cardId, language }: { cardId: string; langu
 
         {ticks.map((tv, i) => (
           <g key={i}>
-            <line x1={padL} y1={y(tv)} x2={W - padR} y2={y(tv)} stroke="#232329" strokeWidth={1} />
-            <text x={padL - 5} y={y(tv) + 3} textAnchor="end" fontSize={9} fill="#8e8e93">
+            <line x1={padL} y1={y(tv)} x2={W - padR} y2={y(tv)} stroke="var(--edge)" strokeWidth={1} />
+            <text x={padL - 5} y={y(tv) + 3} textAnchor="end" fontSize={9} fill="var(--dim)">
               {axisFmt(tv)}
             </text>
           </g>
@@ -178,7 +193,7 @@ export default function PriceChart({ cardId, language }: { cardId: string; langu
             y={H - 8}
             textAnchor={idx === 0 ? 'start' : idx === dates.length - 1 ? 'end' : 'middle'}
             fontSize={9}
-            fill="#8e8e93"
+            fill="var(--dim)"
           >
             {fmtDate(dates[idx])}
           </text>

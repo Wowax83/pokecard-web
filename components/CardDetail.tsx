@@ -155,7 +155,7 @@ export default function CardDetail<T extends CardDetailData>({
         </div>
       </div>
 
-      {card.card_id && <PriceChart cardId={card.card_id} language={language} />}
+      {card.card_id && <PriceChart cardId={card.card_id} language={language} value={card.price_eur} />}
 
       {onQuantityChange && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">

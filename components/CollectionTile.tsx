@@ -31,7 +31,7 @@ export default function CollectionTile({
   return (
     <div
       onClick={onClick}
-      className="relative cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface"
+      className="relative cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface transition duration-150 hover:border-primary/40 active:scale-[0.98]"
     >
       <div className="flex aspect-[3/4] items-center justify-center bg-background p-1.5">
         {image_url ? (

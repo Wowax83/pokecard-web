@@ -195,10 +195,10 @@ export default function CollectionList({
             const multi = group.length > 1;
             const showBreakdown = multi;
             return (
-              <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface">
+              <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface transition hover:border-primary/30">
                 <div
                   onClick={() => setSelectedCard(main)}
-                  className="flex cursor-pointer items-center gap-3 px-3.5 py-3"
+                  className="flex cursor-pointer items-center gap-3 px-3.5 py-3 transition active:bg-surface-light/40"
                 >
                   {(main.image_url || main.card_id) && (
                     // eslint-disable-next-line @next/next/no-img-element

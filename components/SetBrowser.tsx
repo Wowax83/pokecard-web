@@ -217,7 +217,7 @@ export default function SetBrowser({
             <div
               key={c.id}
               onClick={() => setSelectedCard(c)}
-              className="mb-2 flex cursor-pointer items-center gap-3 rounded-xl border border-edge bg-surface px-3 py-2.5"
+              className="mb-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-edge bg-surface px-3 py-2.5 transition hover:border-primary/40 active:scale-[0.99]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

@@ -148,9 +148,13 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 text-foreground">
+    <div className="relative min-h-screen bg-background pb-28 text-foreground">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
+      />
       {notice && (
-        <div className="fixed inset-x-4 bottom-20 z-50 rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-background shadow-lg">
+        <div className="fixed inset-x-6 bottom-24 z-50 rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-background shadow-xl">
           {notice}
         </div>
       )}
@@ -158,11 +162,9 @@ export default function Home() {
         <>
           {!browsingSet && (
             <>
-              <div className="px-5 pt-10 text-center">
-                <h1 className="text-2xl font-bold">{t('home.title')}</h1>
-                <p className="mt-1 text-sm text-dim">
-                  {t('home.subtitle')}
-                </p>
+              <div className="px-5 pt-9 text-center">
+                <h1 className="text-[26px] font-extrabold tracking-tight">{t('home.title')}</h1>
+                <p className="mt-1 text-sm text-dim">{t('home.subtitle')}</p>
               </div>
               <SearchBar
                 value={searchQuery}

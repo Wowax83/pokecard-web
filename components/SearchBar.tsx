@@ -68,7 +68,7 @@ export default function SearchBar({
                   setResults([]);
                   setLoaded(false);
                 }}
-                className="mb-2 flex w-full items-center gap-3 rounded-2xl border border-edge bg-surface p-2.5 text-left"
+                className="mb-2 flex w-full items-center gap-3 rounded-2xl border border-edge bg-surface p-2.5 text-left transition hover:border-primary/40 active:scale-[0.99]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
