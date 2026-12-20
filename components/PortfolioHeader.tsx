@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Card, TimeRange } from '@/types';
 import {
   fmtEur,
@@ -9,10 +10,146 @@ import {
   type PortfolioHistoryPoint,
 } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
-import Sparkline from './Sparkline';
 
 const PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
 const DAYS: Record<TimeRange, number> = { '7D': 7, '1M': 30, '3M': 90, '6M': 180, All: 365 };
+const HIDE_KEY = 'pokecard_hideTotal';
+
+function fmtShort(v: number) {
+  if (v >= 10000) return `${Math.round(v / 1000)}k €`;
+  if (v >= 1000) return `${(v / 1000).toFixed(1)}k €`;
+  if (v >= 100) return `${Math.round(v)} €`;
+  return `${v.toFixed(2)} €`;
+}
+
+function fmtDay(d: string) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+}
+
+function PortfolioChart({
+  points,
+  dates,
+  hidden,
+}: {
+  points: number[];
+  dates: string[];
+  hidden: boolean;
+}) {
+  const W = 320;
+  const H = 132;
+  const padL = hidden ? 8 : 44;
+  const padR = 10;
+  const padT = 14;
+  const padB = 24;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  const n = points.length;
+  const first = points[0];
+  const last = points[n - 1];
+  const up = last >= first;
+  const col = up ? 'var(--gain)' : 'var(--loss)';
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const spread = max - min;
+  const yMin = spread > 0 ? min - spread * 0.18 : min * 0.98;
+  const yMax = spread > 0 ? max + spread * 0.18 : max * 1.02 || min + 1;
+
+  const x = (i: number) => padL + (innerW * i) / (n - 1);
+  const y = (v: number) => padT + innerH - ((v - yMin) / (yMax - yMin || 1)) * innerH;
+
+  const pts = points.map((v, i) => [x(i), y(v)] as [number, number]);
+
+  // Geglättete Kurve (Catmull-Rom → kubische Bézier)
+  let pathD = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    pathD += ` C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  const baseY = padT + innerH;
+  const areaD = `${pathD} L${pts[n - 1][0]},${baseY} L${pts[0][0]},${baseY} Z`;
+
+  const ticks = [yMax, (yMin + yMax) / 2, yMin];
+  const gid = up ? 'pf-up' : 'pf-down';
+  const lastPt = pts[n - 1];
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full overflow-visible">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={col} stopOpacity="0.30" />
+          <stop offset="100%" stopColor={col} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {/* dezente Rasterlinien + Y-Beschriftung */}
+      {ticks.map((tv, i) => (
+        <g key={i}>
+          <line
+            x1={padL}
+            y1={y(tv)}
+            x2={W - padR}
+            y2={y(tv)}
+            stroke="var(--edge)"
+            strokeWidth={1}
+            strokeDasharray={i === 1 ? '2 4' : undefined}
+            opacity={i === 1 ? 0.6 : 1}
+          />
+          {!hidden && (
+            <text
+              x={padL - 8}
+              y={y(tv) + 3.5}
+              textAnchor="end"
+              fontSize={10}
+              fill="var(--dim)"
+            >
+              {fmtShort(tv)}
+            </text>
+          )}
+        </g>
+      ))}
+
+      {/* Fläche + Linie */}
+      <path d={areaD} fill={`url(#${gid})`} />
+      <path
+        d={pathD}
+        fill="none"
+        stroke={col}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Endpunkt */}
+      <circle cx={lastPt[0]} cy={lastPt[1]} r={6} fill={col} opacity={0.18} />
+      <circle cx={lastPt[0]} cy={lastPt[1]} r={3.2} fill={col} />
+      <circle cx={lastPt[0]} cy={lastPt[1]} r={1.3} fill="var(--surface)" />
+
+      {/* X-Beschriftung: Start / Mitte / Ende */}
+      {[0, Math.floor((n - 1) / 2), n - 1].map((idx, k) => (
+        <text
+          key={idx}
+          x={x(idx)}
+          y={H - 6}
+          textAnchor={k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}
+          fontSize={10}
+          fill="var(--dim)"
+        >
+          {dates[idx] ? fmtDay(dates[idx]) : ''}
+        </text>
+      ))}
+    </svg>
+  );
+}
 
 export default function PortfolioHeader({
   cards,
@@ -29,6 +166,24 @@ export default function PortfolioHeader({
   const avg30 = cards.reduce((s, c) => s + c.avg30 * (c.quantity || 1), 0);
   const baseline = activePill === '7D' ? avg7 : avg30;
 
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    try {
+      setHidden(localStorage.getItem(HIDE_KEY) === '1');
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const toggleHidden = () => {
+    const next = !hidden;
+    setHidden(next);
+    try {
+      localStorage.setItem(HIDE_KEY, next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  };
+
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   useEffect(() => {
     let cancelled = false;
@@ -42,13 +197,16 @@ export default function PortfolioHeader({
     };
   }, [activePill, cards.length]);
 
-  const histPoints = history.map((h) => h.total_eur).filter((v) => v > 0);
+  const hist = history.filter((h) => h.total_eur > 0);
+  const histPoints = hist.map((h) => h.total_eur);
+  const histDates = hist.map((h) => h.date);
   const points =
     histPoints.length >= 2
       ? histPoints
       : activePill === '7D'
         ? [avg7, total].filter((v) => v > 0)
         : [avg30, avg7, total].filter((v) => v > 0);
+  const dates = histPoints.length >= 2 ? histDates : points.map(() => '');
 
   // Trend aus der echten Historie des gewählten Zeitraums; avg7/avg30 nur als Fallback
   let abs = 0;
@@ -72,16 +230,25 @@ export default function PortfolioHeader({
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-dim">
             {t('portfolio.total')}
           </span>
-          <span className="rounded-full bg-surface-light px-2 py-0.5 text-[11px] font-bold text-dim">
-            {activePill}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-full bg-surface-light px-2 py-0.5 text-[11px] font-bold text-dim">
+              {activePill}
+            </span>
+            <button
+              onClick={toggleHidden}
+              aria-label={hidden ? t('portfolio.show') : t('portfolio.hide')}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-light text-dim transition-colors hover:text-foreground"
+            >
+              {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
         </div>
 
         <div className="mt-1.5 text-[38px] font-extrabold leading-none tracking-tight tabular-nums">
-          {fmtEur(total)}
+          {hidden ? '€ ••••••' : fmtEur(total)}
         </div>
 
-        {hasTrend && (
+        {hasTrend && !hidden && (
           <div className="mt-2.5 flex items-center gap-2">
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
@@ -94,9 +261,11 @@ export default function PortfolioHeader({
           </div>
         )}
 
-        {points.length >= 2 && (
-          <div className="mt-4">
-            <Sparkline points={points} height={92} dot className="w-full" />
+        {points.length >= 2 ? (
+          <PortfolioChart points={points} dates={dates} hidden={hidden} />
+        ) : (
+          <div className="mt-4 rounded-2xl border border-dashed border-edge py-6 text-center text-xs text-dim">
+            {t('portfolio.noHistory')}
           </div>
         )}
 

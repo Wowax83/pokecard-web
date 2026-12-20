@@ -109,6 +109,7 @@ export default function Sparkline({
         stroke={col}
         strokeOpacity="0.22"
         strokeWidth="6"
+        vectorEffect="non-scaling-stroke"
         strokeLinecap="round"
         strokeLinejoin="round"
         className={lineClass}
@@ -119,7 +120,8 @@ export default function Sparkline({
         d={pathD}
         fill="none"
         stroke={col}
-        strokeWidth="2.5"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
         strokeLinecap="round"
         strokeLinejoin="round"
         className={lineClass}
