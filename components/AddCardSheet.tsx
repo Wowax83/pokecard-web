@@ -17,6 +17,8 @@ const CONDITIONS = [
 ];
 
 const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE', 'GSG', 'AOG'];
+// Halbe Noten nur bei Firmen, die sie vergeben (PSA bewertet nur ganzzahlig 1–10)
+const HALF_GRADE_COMPANIES = ['BGS', 'CGC', 'ACE', 'GSG', 'AOG'];
 
 export interface AddCardOptions {
   language: string;
@@ -51,14 +53,18 @@ export default function AddCardSheet({
   const [qty, setQty] = useState(1);
   const [graded, setGraded] = useState(false);
   const [company, setCompany] = useState('PSA');
-  const [gradeNum, setGradeNum] = useState(10);
+  const [gradeNum, setGradeNum] = useState<number>(10); // halbe Noten (9.5) erlaubt
   const [wishlist, setWishlist] = useState(false);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>('market');
   const [manualPrice, setManualPrice] = useState('');
   const editionPossible = !!card.edition_possible;
   const [edition, setEdition] = useState('unlimited');
 
-  const grade = graded ? `${company} ${gradeNum}` : '';
+  const step = HALF_GRADE_COMPANIES.includes(company) ? 0.5 : 1;
+  const changeGrade = (dir: 1 | -1) =>
+    setGradeNum((n) => Math.min(10, Math.max(1, Math.round((n + dir * step) * 2) / 2)));
+  const gradeNumStr = gradeNum % 1 === 0 ? String(gradeNum) : gradeNum.toFixed(1);
+  const grade = graded ? `${company} ${gradeNumStr}` : '';
   // Marktwert in der gewählten Sprache (Flagge im Tile), Fallback price_eur
   const marketPrice =
     lang === 'EN' && (card.price_en || 0) > 0
@@ -235,7 +241,12 @@ export default function AddCardSheet({
                 {COMPANIES.map((comp) => (
                   <button
                     key={comp}
-                    onClick={() => setCompany(comp)}
+                    onClick={() => {
+                      setCompany(comp);
+                      if (!HALF_GRADE_COMPANIES.includes(comp)) {
+                        setGradeNum((n) => Math.round(n));
+                      }
+                    }}
                     className={`rounded-full border py-2 text-xs font-bold transition-colors ${
                       company === comp
                         ? 'border-primary bg-primary/10 text-foreground'
@@ -250,15 +261,17 @@ export default function AddCardSheet({
                 <span className="text-sm font-semibold text-dim">{t('detail.gradeNumber')}</span>
                 <div className="flex items-center gap-3">
                   <button
-                    onClick={() => setGradeNum((n) => Math.max(1, n - 1))}
+                    onClick={() => changeGrade(-1)}
                     aria-label="Grade verringern"
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-foreground"
                   >
                     <Minus size={16} />
                   </button>
-                  <span className="w-9 text-center text-lg font-bold tabular-nums">{gradeNum}</span>
+                  <span className="w-11 text-center text-lg font-bold tabular-nums">
+                    {gradeNum % 1 === 0 ? gradeNum : gradeNum.toFixed(1).replace('.', ',')}
+                  </span>
                   <button
-                    onClick={() => setGradeNum((n) => Math.min(10, n + 1))}
+                    onClick={() => changeGrade(1)}
                     aria-label="Grade erhöhen"
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-background"
                   >
