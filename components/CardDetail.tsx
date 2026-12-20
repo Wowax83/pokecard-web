@@ -27,6 +27,7 @@ export interface CardDetailData {
   set_name?: string;
   grade?: string;
   language?: string;
+  edition?: string;
   quantity?: number;
   card_id?: string;
   ebay_sold?: number;
@@ -83,9 +84,20 @@ export default function CardDetail<T extends CardDetailData>({
         <img src={card.image_url} alt={displayName} className="w-60 rounded-xl" />
       </div>
 
-      {(card.number || card.set_name || card.grade) && (
+      {(card.number || card.set_name || card.grade || card.edition) && (
         <div className="mt-3 text-center text-xs text-dim">
-          {[card.number, card.set_name, card.grade].filter(Boolean).join(' · ')}
+          {[
+            card.number,
+            card.set_name,
+            card.edition === '1st'
+              ? t('detail.firstEdition')
+              : card.edition === 'unlimited'
+              ? t('detail.unlimited')
+              : '',
+            card.grade,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </div>
       )}
 
@@ -100,6 +112,7 @@ export default function CardDetail<T extends CardDetailData>({
                 </span>
                 {v.language === 'EN' ? 'Englisch' : v.language === 'DE' ? 'Deutsch' : v.language || '—'} ·{' '}
                 {v.grade || 'ungraded'}
+                {v.edition === '1st' ? ` · ${t('detail.firstEdition')}` : ''}
               </span>
               <span className="text-sm font-bold">{v.price_eur > 0 ? fmtEur(v.price_eur) : '—'}</span>
             </div>

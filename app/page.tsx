@@ -68,7 +68,7 @@ export default function Home() {
 
   async function handleAdd(
     r: SearchResult,
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string }
   ) {
     if (!user) {
       setNotice(t('login.first'));
@@ -122,7 +122,7 @@ export default function Home() {
 
   async function handleScanResult(
     r: SearchResult,
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string }
   ) {
     if (!user) {
       setNotice(t('login.first'));

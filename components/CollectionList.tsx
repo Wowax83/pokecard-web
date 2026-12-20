@@ -10,6 +10,12 @@ function langName(l?: string) {
   if (l === 'DE') return 'Deutsch';
   return l || '—';
 }
+
+function editionName(e?: string) {
+  if (e === '1st') return '1. Edition';
+  if (e === 'unlimited') return 'Unlimitiert';
+  return '';
+}
 import CardDetail from '@/components/CardDetail';
 import { type CardTileTrend } from '@/components/CardTile';
 import CollectionTile from '@/components/CollectionTile';
@@ -93,7 +99,7 @@ export default function CollectionList({
   const grouped = (() => {
     const map = new Map<string, Card[]>();
     for (const c of sorted) {
-      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}`;
+      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}|${c.edition || ''}`;
       const arr = map.get(key) || [];
       arr.push(c);
       map.set(key, arr);
@@ -124,9 +130,13 @@ export default function CollectionList({
       else if (pct < -1) trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
       else trend = { cls: 'flat', text: '→ 0%' };
     }
-    const variant = c.grade
-      ? [c.grade, c.language].filter(Boolean).join(' · ')
-      : [c.language, c.condition].filter(Boolean).join(' · ');
+    const variant = (c.grade
+      ? [c.grade, c.language]
+      : [c.language, c.condition]
+    )
+      .concat(c.edition === '1st' ? ['1. Edition'] : [])
+      .filter(Boolean)
+      .join(' · ');
     const details = variant ? (c.set_name ? `${variant} · ${c.set_name}` : variant) : c.set_name || '';
     const spark = [c.avg30, c.avg7, p].filter((v) => v > 0);
     return { priceText, title, trend, details, spark };
@@ -259,6 +269,7 @@ export default function CollectionList({
                             {c.quantity > 1 ? `${c.quantity}× ` : ''}
                           </span>
                           {langName(c.language)} · {c.grade || 'ungraded'}
+                          {c.edition ? ` · ${editionName(c.edition)}` : ''}
                         </span>
                         <span className="shrink-0 text-sm font-bold">
                           {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}

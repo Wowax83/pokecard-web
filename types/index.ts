@@ -19,6 +19,8 @@ export interface Card {
   price_de?: number;
   price_en?: number;
   ebay_sold?: number;
+  edition?: string;
+  edition_possible?: boolean;
   added_at: string;
 }
 
@@ -37,6 +39,7 @@ export interface SearchResult {
   price_en?: number;
   rarity?: string;
   ebay_sold?: number;
+  edition_possible?: boolean;
 }
 
 export type SortMode = 'value' | 'name' | 'new';

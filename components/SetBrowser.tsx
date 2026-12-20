@@ -17,7 +17,7 @@ export default function SetBrowser({
   onSelectionChange,
   collectionQuantities,
 }: {
-  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean }) => void;
+  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string }) => void;
   onSelectionChange?: (open: boolean) => void;
   collectionQuantities: Map<string, number>;
 }) {

@@ -21,6 +21,7 @@ export interface AddCardOptions {
   condition: string;
   quantity: number;
   grade: string; // "PSA 10" oder "" (ungraded)
+  edition: string; // "1st" | "unlimited" | "" (Set ohne 1st-Edition-Auflage)
   wishlist: boolean;
 }
 
@@ -41,6 +42,8 @@ export default function AddCardSheet({
   const [company, setCompany] = useState('PSA');
   const [gradeNum, setGradeNum] = useState(10);
   const [wishlist, setWishlist] = useState(false);
+  const editionPossible = !!card.edition_possible;
+  const [edition, setEdition] = useState('unlimited');
 
   const grade = graded ? `${company} ${gradeNum}` : '';
 
@@ -186,6 +189,31 @@ export default function AddCardSheet({
           </div>
         </div>
 
+        {/* Edition (nur WotC-/e-Card-Ära: 1st Edition vs. Unlimited) */}
+        {editionPossible && (
+          <div className="mb-4">
+            <div className="text-sm font-semibold text-dim">{t('detail.edition')}</div>
+            <div className="mt-2 flex rounded-lg bg-surface-light p-1">
+              <button
+                onClick={() => setEdition('unlimited')}
+                className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                  edition === 'unlimited' ? 'bg-primary text-background' : 'text-dim'
+                }`}
+              >
+                {t('detail.unlimited')}
+              </button>
+              <button
+                onClick={() => setEdition('1st')}
+                className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                  edition === '1st' ? 'bg-primary text-background' : 'text-dim'
+                }`}
+              >
+                {t('detail.firstEdition')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Menge */}
         <div className="mb-5 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
           <span className="text-sm font-semibold text-dim">{t('detail.quantity')}</span>
@@ -210,7 +238,14 @@ export default function AddCardSheet({
 
         <button
           onClick={() =>
-            onConfirm({ language: lang, condition: cond, quantity: qty, grade, wishlist })
+            onConfirm({
+              language: lang,
+              condition: cond,
+              quantity: qty,
+              grade,
+              edition: editionPossible ? edition : '',
+              wishlist,
+            })
           }
           className="w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
         >
