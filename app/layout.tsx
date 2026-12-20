@@ -17,6 +17,12 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "PokéScan",
   description: "Pokémon-Karten Sammlung & Preis-Tracker",
+  applicationName: "PokéScan",
+  appleWebApp: {
+    capable: true,
+    title: "PokéScan",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
@@ -24,6 +30,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#0d1117",
 };
 
 export default function RootLayout({
@@ -34,6 +41,7 @@ export default function RootLayout({
   return (
     <html lang="de">
       <head>
+        <meta name="mobile-web-app-capable" content="yes" />
         <script
           dangerouslySetInnerHTML={{
             __html:
