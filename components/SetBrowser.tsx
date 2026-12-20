@@ -86,6 +86,7 @@ export default function SetBrowser({
 
   const LANG_FILTERS: { id: string; label: string; flag: string }[] = [
     { id: 'de', label: 'DE', flag: '🇩🇪' },
+    { id: 'en', label: 'EN', flag: '🇬🇧' },
     { id: 'ja', label: 'JP', flag: '🇯🇵' },
     { id: 'ko', label: 'KR', flag: '🇰🇷' },
     { id: 'zh-cn', label: 'CN', flag: '🇨🇳' },
