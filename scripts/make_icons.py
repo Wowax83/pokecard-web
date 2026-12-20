@@ -103,17 +103,12 @@ def compose():
     MINT = (168, 247, 224, 255)
     WHITE = (255, 255, 255, 255)
 
-    # „PS“ oben links im Scan-Rahmen: P weiß, S im Mint-Ton der Wortmarke
+    # „PS“ oben links: P weiß, S im Mint-Ton der Wortmarke
     f_ps = ImageFont.truetype(FONT_BOLD, int(S * 0.19))
-    frame_pad = int(S * 0.04)
-    pad_x, pad_y = int(S * 0.105), int(S * 0.105)
+    pad_x, pad_y = int(S * 0.135), int(S * 0.125)
     bb = d.textbbox((0, 0), "PS", font=f_ps)
     px = pad_x - bb[0]
     py = pad_y - bb[1]
-    block_w, block_h = bb[2] - bb[0], bb[3] - bb[1]
-    fcx = px + bb[0] + block_w / 2
-    fcy = py + bb[1] + block_h / 2
-    hw, hh = block_w / 2 + frame_pad, block_h / 2 + frame_pad
 
     shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
@@ -121,10 +116,13 @@ def compose():
     shadow = shadow.filter(ImageFilter.GaussianBlur(50))
     img = Image.alpha_composite(img, shadow)
 
-    scan_frame(d, fcx, fcy, hw, hh, w=26, length=int(min(hw, hh) * 0.5), fill=(255, 255, 255, 225))
     wP = d.textlength("P", font=f_ps)
     d.text((px, py), "P", font=f_ps, fill=WHITE)
     d.text((px + wP, py), "S", font=f_ps, fill=MINT)
+
+    # Scan-Rahmen um das GESAMTE Motiv (4 abgerundete Eck-Klammern wie im ersten Entwurf)
+    scan_frame(d, cx, cy, int(S * 0.43), int(S * 0.43), w=30, length=int(S * 0.075),
+               fill=(255, 255, 255, 235))
 
     # Wortmarke „PokéScan“ schräg von links unten nach rechts oben
     angle = 38  # Grad gegen die Waagerechte
