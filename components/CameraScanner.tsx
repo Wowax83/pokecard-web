@@ -66,9 +66,9 @@ export default function CameraScanner({
         const now = Date.now();
         const conf = result.confidence ?? 0;
         const prev = lastAutoMatchRef.current;
-        // Unsichere Treffer (< 0.9) müssen sich kurz bestätigen (2× gleiche Karte),
+        // Unsichere Treffer (< 0.85) müssen sich kurz bestätigen (2× gleiche Karte),
         // damit zufällige Fehltreffer (Boden/Textur) nicht den Vorschlag öffnen.
-        const confirmed = conf >= 0.9 || (!!prev && prev.id === result.id && now - prev.at < 4000);
+        const confirmed = conf >= 0.85 || (!!prev && prev.id === result.id && now - prev.at < 8000);
         lastAutoMatchRef.current = { id: result.id, at: now };
         if (confirmed) {
           lastAutoMatchRef.current = null;
