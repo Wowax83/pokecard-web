@@ -10,6 +10,12 @@ export function rarityTier(r?: string): { icon: string; label: string } {
   return { icon: '★', label: 'Selten' };
 }
 
+function parseGrade(g: string): { company: string; grade: string } {
+  const parts = (g || '').trim().split(/\s+/);
+  if (parts.length <= 1) return { company: parts[0] || '', grade: '' };
+  return { company: parts[0], grade: parts.slice(1).join(' ').replace('.', ',') };
+}
+
 export default function SetCardTile({
   name,
   image_url,
@@ -17,6 +23,7 @@ export default function SetCardTile({
   priceText,
   owned,
   quantity,
+  grades,
   onClick,
   onAdd,
 }: {
@@ -26,6 +33,7 @@ export default function SetCardTile({
   priceText: string;
   owned: boolean;
   quantity?: number;
+  grades?: string[];
   onClick: () => void;
   onAdd?: () => void;
 }) {
@@ -60,11 +68,34 @@ export default function SetCardTile({
             {priceText}
           </span>
         )}
-        {!!quantity && quantity > 0 && (
-          <span className="absolute left-1 top-1 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
-            {quantity}×
-          </span>
-        )}
+        {/* oben links: Grading-Kürzel + Note (klein) und Anzahl der Karten */}
+        {(!!quantity && quantity > 0) || (grades && grades.length > 0) ? (
+          <div className="absolute left-1 top-1 flex flex-col items-start gap-1">
+            {(grades || []).slice(0, 2).map((g, i) => {
+              const pg = parseGrade(g);
+              return (
+                <span
+                  key={i}
+                  className="rounded-md bg-background/85 px-1.5 py-0.5 text-center leading-none backdrop-blur-sm"
+                >
+                  <span className="block text-[8px] font-bold uppercase tracking-wide text-primary">
+                    {pg.company}
+                  </span>
+                  {pg.grade && (
+                    <span className="mt-0.5 block text-[10px] font-bold text-foreground">
+                      {pg.grade}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+            {!!quantity && quantity > 0 && (
+              <span className="rounded-md bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
+                {quantity}×
+              </span>
+            )}
+          </div>
+        ) : null}
         {onAdd && (
           <button
             onClick={(e) => {

@@ -54,9 +54,16 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  const collectionQuantities = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const c of cards) m.set(c.card_id, c.quantity || 1);
+  // Besitz-Info je Karte: Anzahl über ALLE Varianten summiert (ohne Wunschliste) + vorhandene Grades
+  const collectionInfo = useMemo(() => {
+    const m = new Map<string, { qty: number; grades: string[] }>();
+    for (const c of cards) {
+      if (c.wishlist || !c.card_id) continue;
+      const cur = m.get(c.card_id) || { qty: 0, grades: [] };
+      cur.qty += c.quantity || 1;
+      if (c.grade && !cur.grades.includes(c.grade)) cur.grades.push(c.grade);
+      m.set(c.card_id, cur);
+    }
     return m;
   }, [cards]);
 
@@ -176,7 +183,7 @@ export default function Home() {
           <SetBrowser
             onAdd={handleAdd}
             onSelectionChange={setBrowsingSet}
-            collectionQuantities={collectionQuantities}
+            collectionInfo={collectionInfo}
           />
         </>
       )}

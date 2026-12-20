@@ -16,11 +16,11 @@ import BackButton from '@/components/BackButton';
 export default function SetBrowser({
   onAdd,
   onSelectionChange,
-  collectionQuantities,
+  collectionInfo,
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
-  collectionQuantities: Map<string, number>;
+  collectionInfo: Map<string, { qty: number; grades: string[] }>;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -196,7 +196,8 @@ export default function SetBrowser({
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-3 gap-2.5">
             {cards.map((c) => {
-              const owned = (collectionQuantities.get(c.id) || 0) > 0;
+              const info = collectionInfo.get(c.id);
+              const owned = (info?.qty || 0) > 0;
               return (
                 <SetCardTile
                   key={c.id}
@@ -205,7 +206,8 @@ export default function SetBrowser({
                   number={c.number || undefined}
                   priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                   owned={owned}
-                  quantity={collectionQuantities.get(c.id) || 0}
+                  quantity={info?.qty || 0}
+                  grades={info?.grades || []}
                   onClick={() => setSelectedCard(c)}
                   onAdd={() => setPendingCard(c)}
                 />
@@ -232,9 +234,11 @@ export default function SetBrowser({
                   {c.number ? `${c.number} · ` : ''}
                   {c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                 </div>
-                {(collectionQuantities.get(c.id) || 0) > 0 && (
+                {(collectionInfo.get(c.id)?.qty || 0) > 0 && (
                   <div className="mt-0.5 text-xs font-bold text-primary">
-                    {collectionQuantities.get(c.id)}×
+                    {collectionInfo.get(c.id)?.qty}×{(collectionInfo.get(c.id)?.grades || []).length > 0
+                      ? ` · ${collectionInfo.get(c.id)?.grades.join(', ')}`
+                      : ''}
                   </div>
                 )}
               </div>
