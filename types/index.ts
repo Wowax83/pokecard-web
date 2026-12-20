@@ -46,6 +46,7 @@ export interface SearchResult {
   scan_hints?: {
     language?: string | null;
     grade?: string;
+    grade_company?: string;
     first_edition?: boolean;
     variants?: Record<string, { present: boolean; confidence: number }>;
   };

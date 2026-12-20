@@ -76,14 +76,16 @@ export default function AddCardSheet({
   const hints = card.scan_hints || {};
   const [imgOk, setImgOk] = useState(true);
   const hintGrade = parseHintGrade(hints.grade);
+  const hintCompany =
+    hints.grade_company && COMPANIES.includes(hints.grade_company) ? hints.grade_company : undefined;
   const [lang, setLang] = useState(
     hints.language === 'EN' ? 'EN' : hints.language && hints.language !== 'DE' ? hints.language : 'DE',
   );
   const extraLang = card.lang ? EXTRA_LANGS[card.lang] : undefined;
   const [cond, setCond] = useState('NM');
   const [qty, setQty] = useState(1);
-  const [graded, setGraded] = useState(!!hintGrade);
-  const [company, setCompany] = useState(hintGrade?.company || 'PSA');
+  const [graded, setGraded] = useState(!!(hintGrade || hintCompany));
+  const [company, setCompany] = useState(hintGrade?.company || hintCompany || 'PSA');
   const [gradeNum, setGradeNum] = useState<number>(hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
   const [wishlist, setWishlist] = useState(false);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>('market');
@@ -93,7 +95,11 @@ export default function AddCardSheet({
   const hintParts = [
     hints.language ? LANG_LABEL[hints.language] || hints.language : '',
     hints.first_edition ? t('detail.firstEdition') : '',
-    hints.grade ? hints.grade.replace('.', ',') : '',
+    hints.grade
+      ? hints.grade.replace('.', ',')
+      : hintCompany
+        ? `${hintCompany} (Note?)`
+        : '',
   ].filter(Boolean);
 
   const step = HALF_GRADE_COMPANIES.includes(company) ? 0.5 : 1;
