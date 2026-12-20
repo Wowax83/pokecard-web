@@ -16,7 +16,7 @@ const CONDITIONS = [
   { code: 'PO', label: 'Poor', color: '#e5484d' },
 ];
 
-const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE'];
+const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE', 'GSG', 'AOG'];
 
 export interface AddCardOptions {
   language: string;
@@ -231,12 +231,12 @@ export default function AddCardSheet({
           </div>
           {graded && (
             <>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-2">
                 {COMPANIES.map((comp) => (
                   <button
                     key={comp}
                     onClick={() => setCompany(comp)}
-                    className={`flex-1 rounded-full border py-2 text-xs font-bold transition-colors ${
+                    className={`rounded-full border py-2 text-xs font-bold transition-colors ${
                       company === comp
                         ? 'border-primary bg-primary/10 text-foreground'
                         : 'border-edge bg-surface text-dim'
