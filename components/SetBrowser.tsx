@@ -34,6 +34,7 @@ export default function SetBrowser({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
+  const [langFilter, setLangFilter] = useState<string>('de');
   const { cardName } = useLanguage();
 
   const swipeBackToSets = useSwipeBack(() => {
@@ -73,14 +74,24 @@ export default function SetBrowser({
   }, []);
 
   const filtered = useMemo(() => {
+    const byLang = sets.filter((s) => langFilter === 'all' || (s.lang || 'de') === langFilter);
     const q = query.trim().toLowerCase();
-    if (!q) return sets;
-    return sets.filter(
+    if (!q) return byLang;
+    return byLang.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
         (s.set_code || '').toLowerCase().includes(q),
     );
-  }, [sets, query]);
+  }, [sets, query, langFilter]);
+
+  const LANG_FILTERS: { id: string; label: string; flag: string }[] = [
+    { id: 'de', label: 'DE', flag: '🇩🇪' },
+    { id: 'ja', label: 'JP', flag: '🇯🇵' },
+    { id: 'ko', label: 'KR', flag: '🇰🇷' },
+    { id: 'zh-cn', label: 'CN', flag: '🇨🇳' },
+    { id: 'zh-tw', label: 'TW', flag: '🇹🇼' },
+    { id: 'all', label: 'Alle', flag: '' },
+  ];
 
   // Sets nach Serie gruppieren; Serien chronologisch (neueste zuerst)
   const grouped = useMemo(() => {
@@ -175,6 +186,9 @@ export default function SetBrowser({
           <div className="min-w-0">
             <h3 className="truncate text-lg font-bold">{cardName(selected.name, selected.name_en)}</h3>
             <div className="text-xs text-dim">
+              {(selected.lang || 'de') !== 'de'
+                ? `${LANG_FILTERS.find((l) => l.id === selected.lang)?.flag || ''} `
+                : ''}
               {selected.set_code || '—'} · {selected.card_count} Karten
             </div>
           </div>
@@ -289,6 +303,21 @@ export default function SetBrowser({
         <h2 className="text-sm font-bold uppercase tracking-wider text-dim">
           Sets durchsuchen
         </h2>
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+          {LANG_FILTERS.map((lf) => (
+            <button
+              key={lf.id}
+              onClick={() => setLangFilter(lf.id)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                langFilter === lf.id
+                  ? 'bg-primary text-background'
+                  : 'border border-edge bg-surface text-dim'
+              }`}
+            >
+              {lf.flag ? `${lf.flag} ${lf.label}` : lf.label}
+            </button>
+          ))}
+        </div>
         <div className="relative mt-2">
           <Search
             size={17}

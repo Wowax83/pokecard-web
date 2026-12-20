@@ -69,4 +69,5 @@ export interface CardSet {
   symbol?: string;
   serie?: string;
   serie_name?: string;
+  lang?: string;
 }

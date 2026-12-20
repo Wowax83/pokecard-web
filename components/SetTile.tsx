@@ -44,7 +44,12 @@ export default function SetTile({
       onClick={onClick}
       className="cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface transition duration-150 hover:border-primary/40 active:scale-[0.98]"
     >
-      <div className="flex aspect-[4/3] items-center justify-center bg-background p-3">
+      <div className="relative flex aspect-[4/3] items-center justify-center bg-background p-3">
+        {set.lang && set.lang !== 'de' && (
+          <span className="absolute left-2 top-2 rounded-full bg-background/85 px-1.5 py-0.5 text-[10px] font-bold text-foreground backdrop-blur-sm">
+            {set.lang === 'ja' ? '🇯🇵' : set.lang === 'ko' ? '🇰🇷' : set.lang === 'zh-cn' ? '🇨🇳' : set.lang === 'zh-tw' ? '🇹🇼' : set.lang}
+          </span>
+        )}
         {hasLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
