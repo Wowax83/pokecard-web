@@ -36,7 +36,10 @@ export const effectiveValue = (c: Card): number => {
   // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
   // liegt (dann hat die Suche günstigere Varianten gemischt — z.B. "Lugia" 30th vs Crystal).
   const ebay = c.ebay_sold || 0;
-  if (ebay > 0 && !(market > 0 && ebay * 3 < market)) return ebay;
+  // eBay nur übernehmen, wenn plausibel: weder >3× unter noch >3× über dem Marktpreis
+  // (schützt vor falsch zugeordneten eBay-Treffern, z. B. 168 € statt 0,29 €)
+  const implausible = market > 0 && (ebay * 3 < market || ebay > market * 3);
+  if (ebay > 0 && !implausible) return ebay;
   return market;
 };
 
