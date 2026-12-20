@@ -32,6 +32,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [notice, setNotice] = useState('');
+  const [homeResetKey, setHomeResetKey] = useState(0);
   const { t } = useLanguage();
 
   const reload = useCallback(async () => {
@@ -184,6 +185,7 @@ export default function Home() {
             onAdd={handleAdd}
             onSelectionChange={setBrowsingSet}
             collectionInfo={collectionInfo}
+            resetKey={homeResetKey}
           />
         </>
       )}
@@ -242,7 +244,18 @@ export default function Home() {
         />
       )}
 
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav
+        active={tab}
+        onChange={(next) => {
+          if (next === 'home') {
+            // auch wenn Home schon aktiv ist: zurück zur Startseite + nach oben scrollen
+            setHomeResetKey((k) => k + 1);
+            setSearchQuery('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          setTab(next);
+        }}
+      />
     </div>
   );
 }

@@ -17,10 +17,12 @@ export default function SetBrowser({
   onAdd,
   onSelectionChange,
   collectionInfo,
+  resetKey,
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
   collectionInfo: Map<string, { qty: number; grades: string[] }>;
+  resetKey?: number;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -42,6 +44,16 @@ export default function SetBrowser({
   useEffect(() => {
     onSelectionChange?.(selected !== null || selectedCard !== null);
   }, [selected, selectedCard, onSelectionChange]);
+
+  // Home-Tab erneut gedrückt → zurück zur Startseite (Set-Liste, kein offenes Set/Detail/Sheet)
+  useEffect(() => {
+    if (!resetKey) return;
+    setSelected(null);
+    setCards([]);
+    setSelectedCard(null);
+    setPendingCard(null);
+    setQuery('');
+  }, [resetKey]);
 
   useEffect(() => {
     getSets()
