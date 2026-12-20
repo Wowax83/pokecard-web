@@ -59,7 +59,7 @@ export default function CameraScanner({
       lastProbeRef.current = Date.now();
       probingRef.current = true;
       try {
-        const blob = await grabBlob(720, 0.82, true);
+        const blob = await grabBlob(1400, 0.85, true);
         if (!blob) return;
         const result = await scanCard(blob);
         setReady(true);
@@ -95,8 +95,8 @@ export default function CameraScanner({
         const vy = (fr.top - offY) / scale;
         const vw = fr.width / scale;
         const vh = fr.height / scale;
-        const padx = vw * 0.06;
-        const pady = vh * 0.06;
+        const padx = vw * 0.1;
+        const pady = vh * 0.1;
         sx = Math.max(0, vx - padx);
         sy = Math.max(0, vy - pady);
         sw = Math.max(8, Math.min(video.videoWidth - sx, vw + 2 * padx));
@@ -402,13 +402,13 @@ export default function CameraScanner({
           onClose={() => {
             setPendingCard(null);
             setReady(false);
-            lastProbeRef.current = Date.now();
+            lastProbeRef.current = Date.now() + 1500;
           }}
           onConfirm={(opts) => {
             onResult(pendingCard, opts);
             setPendingCard(null);
             setReady(false);
-            lastProbeRef.current = Date.now();
+            lastProbeRef.current = Date.now() + 1500;
           }}
         />
       )}
