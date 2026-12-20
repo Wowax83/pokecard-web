@@ -104,8 +104,8 @@ def compose():
     WHITE = (255, 255, 255, 255)
 
     # „PS“ oben links: P weiß, S im Mint-Ton der Wortmarke
-    f_ps = ImageFont.truetype(FONT_BOLD, int(S * 0.19))
-    pad_x, pad_y = int(S * 0.135), int(S * 0.125)
+    f_ps = ImageFont.truetype(FONT_BOLD, int(S * 0.13))
+    pad_x, pad_y = int(S * 0.115), int(S * 0.115)
     bb = d.textbbox((0, 0), "PS", font=f_ps)
     px = pad_x - bb[0]
     py = pad_y - bb[1]
