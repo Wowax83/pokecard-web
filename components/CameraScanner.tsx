@@ -108,7 +108,7 @@ export default function CameraScanner({
         const vw = fr.width / scale;
         const vh = fr.height / scale;
         const padx = vw * 0.1;
-        const padTop = vh * 0.3; // Slab-Label sitzt oft über dem Rahmen
+        const padTop = vh * 0.42; // Slab-Label sitzt oft über dem Rahmen
         const padBottom = vh * 0.1;
         sx = Math.max(0, vx - padx);
         sy = Math.max(0, vy - padTop);
@@ -277,9 +277,10 @@ export default function CameraScanner({
 
       {showHelp && (
         <div className="absolute right-4 top-16 z-20 w-64 rounded-2xl bg-black/60 p-4 text-[12px] leading-relaxed text-white ring-1 ring-white/10 backdrop-blur">
-          Karte mittig in den Rahmen halten, sodass sie ihn gut ausfüllt. Die App erkennt
-          sie automatisch: Der Rahmen zieht sich kurz zusammen und wird türkis, dann öffnet
-          sich der Vorschlag mit Bild. Der weiße Knopf geht auch manuell.
+          Karte mittig in den Rahmen halten, sodass sie ihn gut ausfüllt. Bei gegradeten Karten
+          darf das Slab-Label über dem Rahmen liegen (wird mitgelesen). Die App erkennt
+          automatisch: Rahmen zieht sich kurz zusammen, dann öffnet sich der Vorschlag mit Bild.
+          Der weiße Knopf geht auch manuell.
         </div>
       )}
 
