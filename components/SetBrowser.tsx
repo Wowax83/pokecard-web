@@ -172,10 +172,10 @@ export default function SetBrowser({
             {rarityLegend.map((e) => (
               <span
                 key={e.icon}
-                className="flex items-center gap-1 rounded-full border border-edge bg-surface px-2 py-1 text-[11px]"
+                className="flex items-center gap-1.5 rounded-full border border-primary/45 bg-primary/15 px-2.5 py-1 text-[11px] shadow-[0_0_12px_-4px_var(--primary)]"
               >
-                <span className="text-primary">{e.icon}</span>
-                <span className="text-dim">{e.count}</span>
+                <span className="text-xs font-bold text-primary">{e.icon}</span>
+                <span className="font-bold text-primary">{e.count}</span>
                 <span className="font-bold text-foreground">{e.total > 0 ? fmtEur(e.total) : '—'}</span>
               </span>
             ))}
