@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Card, TimeRange } from '@/types';
 import {
@@ -82,8 +82,57 @@ function PortfolioChart({
   const gid = up ? 'pf-up' : 'pf-down';
   const lastPt = pts[n - 1];
 
+  // Scrubbing: Punkt per Ziehen/Tippen entlang der Kurve auswählen
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const activeIdx = active != null && active >= 0 && active < n ? active : null;
+
+  const pickAt = (clientX: number) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const r = svg.getBoundingClientRect();
+    if (!r.width) return;
+    const sx = ((clientX - r.left) / r.width) * W;
+    const t = (sx - padL) / innerW;
+    const i = Math.max(0, Math.min(n - 1, Math.round(t * (n - 1))));
+    setActive(i);
+  };
+
+  const aPt = activeIdx != null ? pts[activeIdx] : null;
+  const aVal = activeIdx != null ? points[activeIdx] : 0;
+  const aDate = activeIdx != null ? dates[activeIdx] : '';
+  const aUp = activeIdx != null && activeIdx > 0 ? aVal >= points[0] : true;
+  const aCol = activeIdx != null && activeIdx > 0 ? (aUp ? 'var(--gain)' : 'var(--loss)') : col;
+
+  const tipText =
+    activeIdx != null
+      ? `${aDate ? fmtDay(aDate) + ' · ' : ''}${hidden ? '€ ••••' : fmtEur(aVal)}`
+      : '';
+  const tipW = hidden ? 82 : 118;
+  const tipX =
+    aPt != null ? Math.max(padL + 2, Math.min(W - padR - tipW, aPt[0] - tipW / 2)) : 0;
+  const tipY = aPt != null ? (aPt[1] < padT + 30 ? aPt[1] + 14 : aPt[1] - 34) : 0;
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full overflow-visible">
+    <svg
+      ref={svgRef}
+      viewBox={`0 0 ${W} ${H}`}
+      className="mt-3 w-full touch-pan-y select-none overflow-visible"
+      onPointerDown={(e) => {
+        pickAt(e.clientX);
+      }}
+      onPointerMove={(e) => {
+        if (active != null) pickAt(e.clientX);
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType === 'mouse') {
+          // Maus: Auswahl behalten, bis die Fläche verlassen wird
+        }
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') setActive(null);
+      }}
+    >
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={col} stopOpacity="0.30" />
@@ -129,10 +178,55 @@ function PortfolioChart({
         strokeLinejoin="round"
       />
 
-      {/* Endpunkt */}
-      <circle cx={lastPt[0]} cy={lastPt[1]} r={6} fill={col} opacity={0.18} />
-      <circle cx={lastPt[0]} cy={lastPt[1]} r={3.2} fill={col} />
-      <circle cx={lastPt[0]} cy={lastPt[1]} r={1.3} fill="var(--surface)" />
+      {/* Aktiver Punkt (Crosshair) */}
+      {activeIdx != null && aPt && (
+        <>
+          <line
+            x1={aPt[0]}
+            y1={padT}
+            x2={aPt[0]}
+            y2={baseY}
+            stroke={aCol}
+            strokeOpacity={0.5}
+            strokeWidth={1}
+            strokeDasharray="3 3"
+          />
+          <circle cx={aPt[0]} cy={aPt[1]} r={7} fill={aCol} opacity={0.2} />
+          <circle cx={aPt[0]} cy={aPt[1]} r={3.6} fill={aCol} />
+          <circle cx={aPt[0]} cy={aPt[1]} r={1.5} fill="var(--surface)" />
+          <g pointerEvents="none">
+            <rect
+              x={tipX}
+              y={tipY}
+              width={tipW}
+              height={20}
+              rx={7}
+              fill="var(--surface-light)"
+              stroke="var(--edge)"
+              strokeWidth={0.8}
+            />
+            <text
+              x={tipX + tipW / 2}
+              y={tipY + 13.5}
+              textAnchor="middle"
+              fontSize={9.5}
+              fontWeight={700}
+              fill="var(--foreground)"
+            >
+              {tipText}
+            </text>
+          </g>
+        </>
+      )}
+
+      {/* Endpunkt (nur wenn kein Punkt ausgewählt) */}
+      {activeIdx == null && (
+        <>
+          <circle cx={lastPt[0]} cy={lastPt[1]} r={6} fill={col} opacity={0.18} />
+          <circle cx={lastPt[0]} cy={lastPt[1]} r={3.2} fill={col} />
+          <circle cx={lastPt[0]} cy={lastPt[1]} r={1.3} fill="var(--surface)" />
+        </>
+      )}
 
       {/* X-Beschriftung: Start / Mitte / Ende */}
       {[0, Math.floor((n - 1) / 2), n - 1].map((idx, k) => (

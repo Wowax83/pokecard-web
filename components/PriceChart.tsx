@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCardHistory, fmtEur, type HistoryPoint } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 
@@ -31,6 +31,8 @@ export default function PriceChart({
   const [range, setRange] = useState<RangeId>('1M');
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const { t } = useLanguage();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [active, setActive] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,8 +119,26 @@ export default function PriceChart({
   };
   const xLabels = [0, Math.floor((dates.length - 1) / 2), dates.length - 1];
 
-  const curY = y(current);
-  const last = pts[pts.length - 1];
+  // Scrubbing: Punkt per Ziehen/Tippen entlang der Kurve auswählen
+  const activeIdx = active != null && active >= 0 && active < vals.length ? active : null;
+  const pickAt = (clientX: number) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const r = svg.getBoundingClientRect();
+    if (!r.width) return;
+    const sx = ((clientX - r.left) / r.width) * W;
+    const t = (sx - padL) / innerW;
+    setActive(Math.max(0, Math.min(vals.length - 1, Math.round(t * (vals.length - 1)))));
+  };
+
+  const sel = activeIdx ?? vals.length - 1;
+  const selPt = pts[sel];
+  const selVal = vals[sel];
+  const selY = y(selVal);
+  const selLabel = activeIdx != null && dates[sel] ? `${fmtDate(dates[sel])} · ${fmtEur(selVal)}` : fmtEur(selVal);
+  const pillW = activeIdx != null ? 128 : 68;
+  const pillX = Math.max(padL + 2, Math.min(W - padR - pillW, selPt[0] - pillW / 2));
+  const pillY = selPt[1] < padT + 30 ? selPt[1] + 12 : selPt[1] - 28;
 
   return (
     <div className="mt-4 overflow-hidden rounded-2xl border border-edge bg-surface p-3">
@@ -136,7 +156,18 @@ export default function PriceChart({
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full">
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-2 w-full touch-pan-y select-none"
+        onPointerDown={(e) => pickAt(e.clientX)}
+        onPointerMove={(e) => {
+          if (active != null) pickAt(e.clientX);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') setActive(null);
+        }}
+      >
         <defs>
           <linearGradient id="pcFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#34c48c" stopOpacity="0.28" />
@@ -153,11 +184,24 @@ export default function PriceChart({
           </g>
         ))}
 
+        {activeIdx != null && (
+          <line
+            x1={selPt[0]}
+            y1={padT}
+            x2={selPt[0]}
+            y2={padT + innerH}
+            stroke="var(--foreground)"
+            strokeOpacity={0.35}
+            strokeWidth={1}
+            strokeDasharray="3 3"
+          />
+        )}
+
         <line
           x1={padL}
-          y1={curY}
+          y1={selY}
           x2={W - padR}
-          y2={curY}
+          y2={selY}
           stroke="#f5a623"
           strokeWidth={1}
           strokeDasharray="4 4"
@@ -166,24 +210,17 @@ export default function PriceChart({
         <path d={areaD} fill="url(#pcFill)" />
         <path d={pathD} fill="none" stroke="#34c48c" strokeWidth={2} strokeLinecap="round" />
 
-        <circle cx={last[0]} cy={last[1]} r={4} fill="#f5a623" />
-        <rect
-          x={last[0] - 34}
-          y={last[1] - 28}
-          width={68}
-          height={18}
-          rx={9}
-          fill="#f5a623"
-        />
+        <circle cx={selPt[0]} cy={selPt[1]} r={4} fill="#f5a623" />
+        <rect x={pillX} y={pillY} width={pillW} height={18} rx={9} fill="#f5a623" />
         <text
-          x={last[0]}
-          y={last[1] - 15}
+          x={pillX + pillW / 2}
+          y={pillY + 13}
           textAnchor="middle"
           fontSize={10}
           fontWeight={700}
           fill="#1a1a1a"
         >
-          {fmtEur(current)}
+          {selLabel}
         </text>
 
         {xLabels.map((idx) => (
