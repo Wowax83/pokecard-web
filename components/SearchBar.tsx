@@ -14,7 +14,7 @@ export default function SearchBar({
 }: {
   value: string;
   onChange: (v: string) => void;
-  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string }) => void;
+  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
 }) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loaded, setLoaded] = useState(false);

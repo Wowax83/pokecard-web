@@ -28,6 +28,7 @@ export interface CardDetailData {
   grade?: string;
   language?: string;
   edition?: string;
+  purchase_price?: number;
   quantity?: number;
   card_id?: string;
   ebay_sold?: number;
@@ -98,6 +99,12 @@ export default function CardDetail<T extends CardDetailData>({
           ]
             .filter(Boolean)
             .join(' · ')}
+        </div>
+      )}
+
+      {(card.purchase_price || 0) > 0 && (
+        <div className="mt-1 text-center text-xs text-dim">
+          {t('detail.purchasePrice')}: {fmtEur(card.purchase_price || 0)}
         </div>
       )}
 

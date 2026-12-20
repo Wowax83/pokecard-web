@@ -1,17 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { X, Minus, Plus } from 'lucide-react';
 import { SearchResult } from '@/types';
+import { fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 
 const CONDITIONS = [
-  { code: 'M', label: 'Mint' },
-  { code: 'NM', label: 'Near Mint' },
-  { code: 'EX', label: 'Excellent' },
-  { code: 'GD', label: 'Good' },
-  { code: 'LP', label: 'Light Played' },
-  { code: 'PL', label: 'Played' },
-  { code: 'PO', label: 'Poor' },
+  { code: 'M', label: 'Mint', color: '#34c48c' },
+  { code: 'NM', label: 'Near Mint', color: '#34c4a4' },
+  { code: 'EX', label: 'Excellent', color: '#5ac8fa' },
+  { code: 'GD', label: 'Good', color: '#d4b33a' },
+  { code: 'LP', label: 'Light Played', color: '#e0903c' },
+  { code: 'PL', label: 'Played', color: '#e07a45' },
+  { code: 'PO', label: 'Poor', color: '#e5484d' },
 ];
 
 const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE'];
@@ -22,7 +24,16 @@ export interface AddCardOptions {
   quantity: number;
   grade: string; // "PSA 10" oder "" (ungraded)
   edition: string; // "1st" | "unlimited" | "" (Set ohne 1st-Edition-Auflage)
+  purchasePrice: number; // 0 = kein Einkaufspreis erfasst
   wishlist: boolean;
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-dim">
+      {children}
+    </div>
+  );
 }
 
 export default function AddCardSheet({
@@ -42,170 +53,73 @@ export default function AddCardSheet({
   const [company, setCompany] = useState('PSA');
   const [gradeNum, setGradeNum] = useState(10);
   const [wishlist, setWishlist] = useState(false);
+  const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>('market');
+  const [manualPrice, setManualPrice] = useState('');
   const editionPossible = !!card.edition_possible;
   const [edition, setEdition] = useState('unlimited');
 
   const grade = graded ? `${company} ${gradeNum}` : '';
+  // Marktwert in der gewählten Sprache (Flagge im Tile), Fallback price_eur
+  const marketPrice =
+    lang === 'EN' && (card.price_en || 0) > 0
+      ? card.price_en || 0
+      : lang === 'DE' && (card.price_de || 0) > 0
+        ? card.price_de || 0
+        : card.price_eur || 0;
+  const parsedManual = parseFloat(manualPrice.replace(',', '.')) || 0;
+  const purchasePrice = purchaseMode === 'manual' && parsedManual > 0 ? parsedManual : 0;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl bg-background px-5 pb-8 pt-5"
+        className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-edge" />
-        <div className="mb-4 truncate text-center text-lg font-bold">
-          {cardName(card.name, card.name_en)}
-        </div>
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge" />
 
-        {/* Sammlung/Wunschliste */}
-        <div className="mb-3 flex rounded-lg bg-surface-light p-1">
-          <button
-            onClick={() => setWishlist(false)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-              !wishlist ? 'bg-primary text-background' : 'text-dim'
-            }`}
-          >
-            {t('detail.collection')}
-          </button>
-          <button
-            onClick={() => setWishlist(true)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-              wishlist ? 'bg-primary text-background' : 'text-dim'
-            }`}
-          >
-            {t('detail.wishlist')}
-          </button>
-        </div>
-
-        {/* Gegradet-Toggle */}
-        <div className="mb-3 flex rounded-lg bg-surface-light p-1">
-          <button
-            onClick={() => setGraded(false)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-              !graded ? 'bg-primary text-background' : 'text-dim'
-            }`}
-          >
-            {t('detail.ungraded')}
-          </button>
-          <button
-            onClick={() => setGraded(true)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-              graded ? 'bg-primary text-background' : 'text-dim'
-            }`}
-          >
-            {t('detail.graded')}
-          </button>
-        </div>
-
-        {/* Zustand (nur wenn nicht gegradet) */}
-        {!graded && (
-          <div className="mb-4">
-            <div className="text-sm font-semibold text-dim">{t('detail.condition')}</div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {CONDITIONS.map(({ code, label }) => (
-                <button
-                  key={code}
-                  onClick={() => setCond(code)}
-                  title={label}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                    cond === code
-                      ? 'bg-primary text-background'
-                      : 'bg-surface-light text-dim'
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
+        {/* Header: Titel + Kartenname + Schließen */}
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[18px] font-bold leading-tight">
+              {wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
+            </div>
+            <div className="mt-0.5 truncate text-sm text-dim">
+              {cardName(card.name, card.name_en)}
             </div>
           </div>
-        )}
-
-        {/* Grading-Firma + Grade (wenn gegradet) */}
-        {graded && (
-          <div className="mb-4">
-            <div className="text-sm font-semibold text-dim">{t('detail.gradeCompany')}</div>
-            <div className="mt-2 flex gap-1.5">
-              {COMPANIES.map((comp) => (
-                <button
-                  key={comp}
-                  onClick={() => setCompany(comp)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-bold ${
-                    company === comp
-                      ? 'bg-primary text-background'
-                      : 'bg-surface-light text-dim'
-                  }`}
-                >
-                  {comp}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
-              <span className="text-sm font-semibold text-dim">{t('detail.gradeNumber')}</span>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setGradeNum((n) => Math.max(1, n - 1))}
-                  aria-label="Grade verringern"
-                  className="h-9 w-9 rounded-full border border-edge bg-surface-light text-lg font-bold text-foreground"
-                >
-                  −
-                </button>
-                <span className="w-10 text-center text-lg font-bold">{gradeNum}</span>
-                <button
-                  onClick={() => setGradeNum((n) => Math.min(10, n + 1))}
-                  aria-label="Grade erhöhen"
-                  className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Sprache */}
-        <div className="mb-4">
-          <div className="text-sm font-semibold text-dim">{t('settings.cardLang')}</div>
-          <div className="mt-2 flex rounded-lg bg-surface-light p-1">
-            <button
-              onClick={() => setLang('DE')}
-              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                lang === 'DE' ? 'bg-primary text-background' : 'text-dim'
-              }`}
-            >
-              {t('settings.de')}
-            </button>
-            <button
-              onClick={() => setLang('EN')}
-              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                lang === 'EN' ? 'bg-primary text-background' : 'text-dim'
-              }`}
-            >
-              {t('settings.en')}
-            </button>
-          </div>
+          <button
+            onClick={onClose}
+            aria-label="Schließen"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-light text-dim transition-colors hover:text-foreground"
+          >
+            <X size={17} />
+          </button>
         </div>
 
-        {/* Edition (nur WotC-/e-Card-Ära: 1st Edition vs. Unlimited) */}
+        {/* VERSION (1. Edition / Unlimitiert) — nur bei WotC-/e-Card-Sets */}
         {editionPossible && (
-          <div className="mb-4">
-            <div className="text-sm font-semibold text-dim">{t('detail.edition')}</div>
-            <div className="mt-2 flex rounded-lg bg-surface-light p-1">
+          <div className="mb-5">
+            <Label>{t('add.version')}</Label>
+            <div className="flex gap-2">
               <button
                 onClick={() => setEdition('unlimited')}
-                className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                  edition === 'unlimited' ? 'bg-primary text-background' : 'text-dim'
+                className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                  edition === 'unlimited'
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-edge bg-surface text-dim'
                 }`}
               >
                 {t('detail.unlimited')}
               </button>
               <button
                 onClick={() => setEdition('1st')}
-                className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                  edition === '1st' ? 'bg-primary text-background' : 'text-dim'
+                className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                  edition === '1st'
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-edge bg-surface text-dim'
                 }`}
               >
                 {t('detail.firstEdition')}
@@ -214,26 +128,208 @@ export default function AddCardSheet({
           </div>
         )}
 
-        {/* Menge */}
-        <div className="mb-5 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
-          <span className="text-sm font-semibold text-dim">{t('detail.quantity')}</span>
-          <div className="flex items-center gap-3">
+        {/* ANZAHL */}
+        <div className="mb-5">
+          <Label>{t('add.quantity')}</Label>
+          <div className="flex items-center justify-center gap-3">
             <button
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               aria-label="Anzahl verringern"
-              className="h-9 w-9 rounded-full border border-edge bg-surface-light text-lg font-bold text-foreground"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-light text-foreground transition active:scale-95"
             >
-              −
+              <Minus size={18} />
             </button>
-            <span className="w-8 text-center text-lg font-bold">{qty}×</span>
+            <div className="flex h-11 w-20 items-center justify-center rounded-full bg-surface text-lg font-bold tabular-nums">
+              {qty}
+            </div>
             <button
               onClick={() => setQty((q) => q + 1)}
               aria-label="Anzahl erhöhen"
-              className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-light text-foreground transition active:scale-95"
             >
-              +
+              <Plus size={18} />
             </button>
           </div>
+        </div>
+
+        {/* SPRACHE */}
+        <div className="mb-5">
+          <Label>{t('add.language')}</Label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setLang('DE')}
+              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                lang === 'DE'
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-edge bg-surface text-dim'
+              }`}
+            >
+              🇩🇪 {t('settings.de')}
+            </button>
+            <button
+              onClick={() => setLang('EN')}
+              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                lang === 'EN'
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-edge bg-surface text-dim'
+              }`}
+            >
+              🇬🇧 {t('settings.en')}
+            </button>
+          </div>
+        </div>
+
+        {/* ZUSTAND DER KARTE (Kreise, nur ungraded) */}
+        {!graded && (
+          <div className="mb-5">
+            <Label>{t('add.condition')}</Label>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {CONDITIONS.map(({ code, label, color }) => {
+                const active = cond === code;
+                return (
+                  <button
+                    key={code}
+                    onClick={() => setCond(code)}
+                    title={label}
+                    aria-label={label}
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-[11px] font-bold transition active:scale-95"
+                    style={{
+                      backgroundColor: active ? color : `${color}22`,
+                      color: active ? '#0b0f14' : color,
+                      border: `2px solid ${color}`,
+                      boxShadow: active ? `0 0 0 2px var(--background), 0 0 0 4px ${color}` : undefined,
+                    }}
+                  >
+                    {code}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* GRADING */}
+        <div className="mb-5">
+          <Label>{t('add.grading')}</Label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setGraded(false)}
+              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                !graded ? 'border-primary bg-primary/10 text-foreground' : 'border-edge bg-surface text-dim'
+              }`}
+            >
+              {t('detail.ungraded')}
+            </button>
+            <button
+              onClick={() => setGraded(true)}
+              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                graded ? 'border-primary bg-primary/10 text-foreground' : 'border-edge bg-surface text-dim'
+              }`}
+            >
+              {t('detail.graded')}
+            </button>
+          </div>
+          {graded && (
+            <>
+              <div className="mt-3 flex gap-2">
+                {COMPANIES.map((comp) => (
+                  <button
+                    key={comp}
+                    onClick={() => setCompany(comp)}
+                    className={`flex-1 rounded-full border py-2 text-xs font-bold transition-colors ${
+                      company === comp
+                        ? 'border-primary bg-primary/10 text-foreground'
+                        : 'border-edge bg-surface text-dim'
+                    }`}
+                  >
+                    {comp}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between rounded-2xl border border-edge bg-surface px-4 py-2.5">
+                <span className="text-sm font-semibold text-dim">{t('detail.gradeNumber')}</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setGradeNum((n) => Math.max(1, n - 1))}
+                    aria-label="Grade verringern"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-foreground"
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <span className="w-9 text-center text-lg font-bold tabular-nums">{gradeNum}</span>
+                  <button
+                    onClick={() => setGradeNum((n) => Math.min(10, n + 1))}
+                    aria-label="Grade erhöhen"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-background"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* KAUFPREIS */}
+        <div className="mb-5">
+          <Label>{t('add.purchase')}</Label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setPurchaseMode('market')}
+              className={`flex flex-1 flex-col items-start gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+                purchaseMode === 'market'
+                  ? 'border-primary bg-primary/10'
+                  : 'border-edge bg-surface'
+              }`}
+            >
+              <span className="text-[11px] leading-tight text-dim">{t('add.market')}</span>
+              <span className="text-sm font-bold">{fmtEur(marketPrice)}</span>
+            </button>
+            <button
+              onClick={() => setPurchaseMode('manual')}
+              className={`flex flex-1 flex-col items-start gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+                purchaseMode === 'manual'
+                  ? 'border-primary bg-primary/10'
+                  : 'border-edge bg-surface'
+              }`}
+            >
+              <span className="text-[11px] leading-tight text-dim">{t('add.manual')}</span>
+              {purchaseMode === 'manual' ? (
+                <input
+                  value={manualPrice}
+                  onChange={(e) => setManualPrice(e.target.value)}
+                  inputMode="decimal"
+                  placeholder={t('add.manualPlaceholder')}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full bg-transparent text-sm font-bold text-foreground outline-none placeholder:text-dim"
+                />
+              ) : (
+                <span className="text-sm font-bold text-dim">—</span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* WUNSCHLISTE-Toggle */}
+        <div className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-edge bg-surface px-4 py-3">
+          <div className="min-w-0">
+            <div className="text-sm font-semibold">{t('add.wishlistToggle')}</div>
+            <div className="mt-0.5 text-[11px] text-dim">{t('add.wishlistHint')}</div>
+          </div>
+          <button
+            role="switch"
+            aria-checked={wishlist}
+            onClick={() => setWishlist((w) => !w)}
+            className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${
+              wishlist ? 'bg-primary' : 'bg-surface-light'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 h-5 w-5 rounded-full bg-foreground transition-transform ${
+                wishlist ? 'translate-x-[22px]' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
         </div>
 
         <button
@@ -244,12 +340,13 @@ export default function AddCardSheet({
               quantity: qty,
               grade,
               edition: editionPossible ? edition : '',
+              purchasePrice,
               wishlist,
             })
           }
-          className="w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
+          className="w-full rounded-full bg-primary py-3.5 text-base font-bold text-background transition active:scale-[0.99]"
         >
-          {t('detail.add')}
+          {wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
         </button>
       </div>
     </div>

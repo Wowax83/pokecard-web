@@ -17,7 +17,7 @@ export default function CameraScanner({
   onResult,
   onClose,
 }: {
-  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string }) => void;
+  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onClose?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);

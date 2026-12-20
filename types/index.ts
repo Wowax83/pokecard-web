@@ -21,6 +21,7 @@ export interface Card {
   ebay_sold?: number;
   edition?: string;
   edition_possible?: boolean;
+  purchase_price?: number;
   added_at: string;
 }
 
