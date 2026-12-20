@@ -108,11 +108,12 @@ export default function CameraScanner({
         const vw = fr.width / scale;
         const vh = fr.height / scale;
         const padx = vw * 0.1;
-        const pady = vh * 0.1;
+        const padTop = vh * 0.3; // Slab-Label sitzt oft über dem Rahmen
+        const padBottom = vh * 0.1;
         sx = Math.max(0, vx - padx);
-        sy = Math.max(0, vy - pady);
+        sy = Math.max(0, vy - padTop);
         sw = Math.max(8, Math.min(video.videoWidth - sx, vw + 2 * padx));
-        sh = Math.max(8, Math.min(video.videoHeight - sy, vh + 2 * pady));
+        sh = Math.max(8, Math.min(video.videoHeight - sy, vh + padTop + padBottom));
       }
     }
     const ratio = Math.min(1, maxWidth / sw);
