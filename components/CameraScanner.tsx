@@ -54,13 +54,13 @@ export default function CameraScanner({
     if (!running) return;
     const timer = window.setInterval(async () => {
       if (probingRef.current || busy || pendingCard) return;
-      if (Date.now() - lastProbeRef.current < 1400) return;
+      if (Date.now() - lastProbeRef.current < 500) return;
       const video = videoRef.current;
       if (!video || video.readyState < 2 || !video.videoWidth) return;
       lastProbeRef.current = Date.now();
       probingRef.current = true;
       try {
-        const blob = await grabBlob(1400, 0.85, true);
+        const blob = await grabBlob(1000, 0.82, true);
         if (!blob) return;
         const result = await scanCard(blob);
         const now = Date.now();
@@ -68,7 +68,7 @@ export default function CameraScanner({
         const prev = lastAutoMatchRef.current;
         // Unsichere Treffer (< 0.85) müssen sich kurz bestätigen (2× gleiche Karte),
         // damit zufällige Fehltreffer (Boden/Textur) nicht den Vorschlag öffnen.
-        const confirmed = conf >= 0.85 || (!!prev && prev.id === result.id && now - prev.at < 8000);
+        const confirmed = conf >= 0.8 || (!!prev && prev.id === result.id && now - prev.at < 8000);
         lastAutoMatchRef.current = { id: result.id, at: now };
         if (confirmed) {
           lastAutoMatchRef.current = null;
@@ -83,7 +83,7 @@ export default function CameraScanner({
       } finally {
         probingRef.current = false;
       }
-    }, 400);
+    }, 250);
     return () => window.clearInterval(timer);
   }, [running, busy, pendingCard]);
 
