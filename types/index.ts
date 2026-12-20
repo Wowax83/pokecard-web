@@ -41,6 +41,12 @@ export interface SearchResult {
   rarity?: string;
   ebay_sold?: number;
   edition_possible?: boolean;
+  scan_hints?: {
+    language?: string | null;
+    grade?: string;
+    first_edition?: boolean;
+    variants?: Record<string, { present: boolean; confidence: number }>;
+  };
 }
 
 export type SortMode = 'value' | 'name' | 'new';

@@ -38,6 +38,16 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
+function parseHintGrade(g?: string): { company: string; num: number } | null {
+  if (!g) return null;
+  const parts = g.trim().split(/\s+/);
+  if (parts.length < 2) return null;
+  const company = COMPANIES.includes(parts[0]) ? parts[0] : 'PSA';
+  const num = parseFloat(parts.slice(1).join('').replace(',', '.'));
+  if (!isFinite(num) || num < 1 || num > 10) return null;
+  return { company, num: Math.round(num * 2) / 2 };
+}
+
 export default function AddCardSheet({
   card,
   onClose,
@@ -48,17 +58,24 @@ export default function AddCardSheet({
   onConfirm: (opts: AddCardOptions) => void;
 }) {
   const { t, cardName } = useLanguage();
-  const [lang, setLang] = useState('DE');
+  const hints = card.scan_hints || {};
+  const hintGrade = parseHintGrade(hints.grade);
+  const [lang, setLang] = useState(hints.language === 'EN' ? 'EN' : 'DE');
   const [cond, setCond] = useState('NM');
   const [qty, setQty] = useState(1);
-  const [graded, setGraded] = useState(false);
-  const [company, setCompany] = useState('PSA');
-  const [gradeNum, setGradeNum] = useState<number>(10); // halbe Noten (9.5) erlaubt
+  const [graded, setGraded] = useState(!!hintGrade);
+  const [company, setCompany] = useState(hintGrade?.company || 'PSA');
+  const [gradeNum, setGradeNum] = useState<number>(hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
   const [wishlist, setWishlist] = useState(false);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>('market');
   const [manualPrice, setManualPrice] = useState('');
   const editionPossible = !!card.edition_possible;
-  const [edition, setEdition] = useState('unlimited');
+  const [edition, setEdition] = useState(hints.first_edition && editionPossible ? '1st' : 'unlimited');
+  const hintParts = [
+    hints.language ? (hints.language === 'EN' ? 'Englisch' : 'Deutsch') : '',
+    hints.first_edition ? t('detail.firstEdition') : '',
+    hints.grade ? hints.grade.replace('.', ',') : '',
+  ].filter(Boolean);
 
   const step = HALF_GRADE_COMPANIES.includes(company) ? 0.5 : 1;
   const changeGrade = (dir: 1 | -1) =>
@@ -95,6 +112,11 @@ export default function AddCardSheet({
             <div className="mt-0.5 truncate text-sm text-dim">
               {cardName(card.name, card.name_en)}
             </div>
+            {hintParts.length > 0 && (
+              <div className="mt-1 text-[11px] font-semibold text-primary">
+                Erkannt: {hintParts.join(' · ')}
+              </div>
+            )}
           </div>
           <button
             onClick={onClose}
