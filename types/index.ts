@@ -42,6 +42,7 @@ export interface SearchResult {
   ebay_sold?: number;
   edition_possible?: boolean;
   lang?: string;
+  confidence?: number;
   scan_hints?: {
     language?: string | null;
     grade?: string;

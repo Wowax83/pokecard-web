@@ -26,6 +26,7 @@ export default function CameraScanner({
   const frameRef = useRef<HTMLDivElement>(null);
   const probingRef = useRef(false);
   const lastProbeRef = useRef(0);
+  const lastAutoMatchRef = useRef<{ id: string; at: number } | null>(null);
   const [running, setRunning] = useState(false);
   const [torch, setTorch] = useState(false);
   const [status, setStatus] = useState('Karte in den Rahmen halten');
@@ -62,11 +63,22 @@ export default function CameraScanner({
         const blob = await grabBlob(1400, 0.85, true);
         if (!blob) return;
         const result = await scanCard(blob);
-        setReady(true);
-        setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
-        setCount((c) => c + 1);
-        setPendingCard(result);
+        const now = Date.now();
+        const conf = result.confidence ?? 0;
+        const prev = lastAutoMatchRef.current;
+        // Unsichere Treffer (< 0.9) müssen sich kurz bestätigen (2× gleiche Karte),
+        // damit zufällige Fehltreffer (Boden/Textur) nicht den Vorschlag öffnen.
+        const confirmed = conf >= 0.9 || (!!prev && prev.id === result.id && now - prev.at < 4000);
+        lastAutoMatchRef.current = { id: result.id, at: now };
+        if (confirmed) {
+          lastAutoMatchRef.current = null;
+          setReady(true);
+          setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
+          setCount((c) => c + 1);
+          setPendingCard(result);
+        }
       } catch {
+        lastAutoMatchRef.current = null;
         setReady(false);
       } finally {
         probingRef.current = false;
