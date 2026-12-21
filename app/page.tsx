@@ -211,6 +211,9 @@ export default function Home() {
               onLanguageChange={handleLanguageChange}
               onConditionChange={handleConditionChange}
               onDelete={handleDelete}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onAdd={handleAdd}
             />
           )}
         </>

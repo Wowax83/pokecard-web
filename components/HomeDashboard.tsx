@@ -1,11 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Card } from '@/types';
+import { Card, SearchResult } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import Sparkline from '@/components/Sparkline';
 import CardDetail from '@/components/CardDetail';
+import SearchBar from '@/components/SearchBar';
+
+function langFlag(l?: string): string {
+  if (l === 'DE') return '🇩🇪';
+  if (l === 'EN') return '🇬🇧';
+  return '';
+}
 
 function basePokemonName(n: string): string {
   return (n || '')
@@ -22,6 +29,9 @@ export default function HomeDashboard({
   onLanguageChange,
   onConditionChange,
   onDelete,
+  searchQuery,
+  onSearchChange,
+  onAdd,
 }: {
   cards: Card[];
   onShowAll: () => void;
@@ -29,6 +39,9 @@ export default function HomeDashboard({
   onLanguageChange: (id: number, lang: string) => void;
   onConditionChange: (id: number, cond: string) => void;
   onDelete: (id: number) => void;
+  searchQuery: string;
+  onSearchChange: (v: string) => void;
+  onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }) => void;
 }) {
   const { cardName } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
@@ -79,6 +92,16 @@ export default function HomeDashboard({
     [owned],
   );
 
+  // Zuletzt hinzugefügt (neueste zuerst, max. 10)
+  const recent = useMemo(
+    () =>
+      [...owned]
+        .filter((c) => !!c.added_at)
+        .sort((a, b) => (b.added_at || '').localeCompare(a.added_at || ''))
+        .slice(0, 10),
+    [owned],
+  );
+
   const now = useMemo(
     () =>
       new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) +
@@ -121,7 +144,11 @@ export default function HomeDashboard({
   }
 
   return (
-    <div className="px-4 pt-7">
+    <div className="pt-5">
+      {/* Suche oben (Karten suchen & hinzufügen) */}
+      <SearchBar value={searchQuery} onChange={onSearchChange} onAdd={onAdd} />
+
+      <div className="px-4 pt-4">
       <div className="flex items-end justify-between">
         <div>
           <h1 className="text-[22px] font-extrabold tracking-tight">Meine Sammlung</h1>
@@ -228,6 +255,59 @@ export default function HomeDashboard({
           })}
         </div>
       )}
+
+      {/* Zuletzt hinzugefügt – horizontal scrollbar */}
+      {recent.length > 0 && (
+        <>
+          <div className="mt-7 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold">Zuletzt hinzugefügt</h2>
+            <button onClick={onShowAll} className="text-xs font-semibold text-dim">
+              Alle anzeigen
+            </button>
+          </div>
+          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {recent.map((c) => {
+              const p = effectiveValue(c);
+              const flag = langFlag(c.language);
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCard(c)}
+                  className="w-[42%] shrink-0 snap-start overflow-hidden rounded-2xl border border-edge bg-surface text-left transition active:scale-[0.98]"
+                >
+                  <div className="aspect-[63/88] w-full bg-background">
+                    {c.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.image_url}
+                        alt={cardName(c.name, c.name_en)}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
+                        {cardName(c.name, c.name_en)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-1 bg-white px-2.5 py-2 text-black">
+                    <span className="flex items-center gap-1 truncate text-[13px] font-extrabold">
+                      {flag && <span className="text-[10px] leading-none">{flag}</span>}
+                      {p > 0 ? fmtEur(p) : '—'}
+                    </span>
+                    {c.grade && (
+                      <span className="shrink-0 rounded bg-black/10 px-1 py-0.5 text-[9px] font-bold">
+                        {c.grade}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      </div>
     </div>
   );
 }
