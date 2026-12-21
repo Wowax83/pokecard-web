@@ -28,6 +28,7 @@ export interface CardDetailData {
   grade?: string;
   language?: string;
   edition?: string;
+  variant?: string;
   purchase_price?: number;
   quantity?: number;
   card_id?: string;
@@ -85,7 +86,9 @@ export default function CardDetail<T extends CardDetailData>({
         <img src={card.image_url} alt={displayName} className="w-60 rounded-xl" />
       </div>
 
-      {(card.number || card.set_name || card.grade || card.edition) && (
+      {(() => {
+        const vName = card.variant === 'normal' ? 'Normal' : card.variant === 'holo' ? 'Holo' : card.variant === 'reverse' ? 'Reverse Holo' : '';
+        return (card.number || card.set_name || card.grade || card.edition || vName) && (
         <div className="mt-3 text-center text-xs text-dim">
           {[
             card.number,
@@ -95,12 +98,14 @@ export default function CardDetail<T extends CardDetailData>({
               : card.edition === 'unlimited'
               ? t('detail.unlimited')
               : '',
+            vName,
             card.grade,
           ]
             .filter(Boolean)
             .join(' · ')}
         </div>
-      )}
+        );
+      })()}
 
       {(card.purchase_price || 0) > 0 && (
         <div className="mt-1 text-center text-xs text-dim">
@@ -120,6 +125,7 @@ export default function CardDetail<T extends CardDetailData>({
                 {v.language === 'EN' ? 'Englisch' : v.language === 'DE' ? 'Deutsch' : v.language || '—'} ·{' '}
                 {v.grade || 'ungraded'}
                 {v.edition === '1st' ? ` · ${t('detail.firstEdition')}` : ''}
+                {v.variant === 'normal' ? ' · Normal' : v.variant === 'holo' ? ' · Holo' : v.variant === 'reverse' ? ' · Reverse Holo' : ''}
               </span>
               <span className="text-sm font-bold">{v.price_eur > 0 ? fmtEur(v.price_eur) : '—'}</span>
             </div>

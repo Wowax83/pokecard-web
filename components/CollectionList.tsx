@@ -16,6 +16,13 @@ function editionName(e?: string) {
   if (e === 'unlimited') return 'Unlimitiert';
   return '';
 }
+
+function variantName(v?: string) {
+  if (v === 'normal') return 'Normal';
+  if (v === 'holo') return 'Holo';
+  if (v === 'reverse') return 'Reverse Holo';
+  return '';
+}
 import CardDetail from '@/components/CardDetail';
 import { type CardTileTrend } from '@/components/CardTile';
 import CollectionTile from '@/components/CollectionTile';
@@ -99,7 +106,7 @@ export default function CollectionList({
   const grouped = (() => {
     const map = new Map<string, Card[]>();
     for (const c of sorted) {
-      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}|${c.edition || ''}`;
+      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}|${c.edition || ''}|${c.variant || ''}`;
       const arr = map.get(key) || [];
       arr.push(c);
       map.set(key, arr);
@@ -135,6 +142,7 @@ export default function CollectionList({
       : [c.language, c.condition]
     )
       .concat(c.edition === '1st' ? ['1. Edition'] : [])
+      .concat(c.variant ? [variantName(c.variant)] : [])
       .filter(Boolean)
       .join(' · ');
     const details = variant ? (c.set_name ? `${variant} · ${c.set_name}` : variant) : c.set_name || '';
@@ -270,6 +278,7 @@ export default function CollectionList({
                           </span>
                           {langName(c.language)} · {c.grade || 'ungraded'}
                           {c.edition ? ` · ${editionName(c.edition)}` : ''}
+                          {c.variant ? ` · ${variantName(c.variant)}` : ''}
                         </span>
                         <span className="shrink-0 text-sm font-bold">
                           {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}

@@ -26,9 +26,16 @@ export interface AddCardOptions {
   quantity: number;
   grade: string; // "PSA 10" oder "" (ungraded)
   edition: string; // "1st" | "unlimited" | "" (Set ohne 1st-Edition-Auflage)
+  variant: string; // "normal" | "holo" | "reverse" | ""
   purchasePrice: number; // 0 = kein Einkaufspreis erfasst
   wishlist: boolean;
 }
+
+const VARIANT_LABEL: Record<string, string> = {
+  normal: 'Normal',
+  holo: 'Holo',
+  reverse: 'Reverse Holo',
+};
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
@@ -92,8 +99,21 @@ export default function AddCardSheet({
   const [manualPrice, setManualPrice] = useState('');
   const editionPossible = !!card.edition_possible;
   const [edition, setEdition] = useState(hints.first_edition && editionPossible ? '1st' : 'unlimited');
+  // Druckvarianten laut TCGdex (z. B. "normal,holo,reverse") – Schalter nur bei >1 Option
+  const variantOpts = (card.variants || '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter((v) => v in VARIANT_LABEL);
+  const [variant, setVariant] = useState(
+    hints.variant && variantOpts.includes(hints.variant)
+      ? hints.variant
+      : variantOpts.length === 1
+        ? variantOpts[0]
+        : '',
+  );
   const hintParts = [
     hints.language ? LANG_LABEL[hints.language] || hints.language : '',
+    hints.variant ? VARIANT_LABEL[hints.variant] || hints.variant : '',
     hints.first_edition ? t('detail.firstEdition') : '',
     hints.grade
       ? hints.grade.replace('.', ',')
@@ -287,6 +307,28 @@ export default function AddCardSheet({
           </div>
         )}
 
+        {/* DRUCK-VARIANTE (nur wenn die Karte mehrere Druckarten hat) */}
+        {variantOpts.length > 1 && (
+          <div className="mb-5">
+            <Label>Variante</Label>
+            <div className="flex gap-2">
+              {variantOpts.map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setVariant(v)}
+                  className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                    variant === v
+                      ? 'border-primary bg-primary/10 text-foreground'
+                      : 'border-edge bg-surface text-dim'
+                  }`}
+                >
+                  {VARIANT_LABEL[v]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* GRADING */}
         <div className="mb-5">
           <Label>{t('add.grading')}</Label>
@@ -426,6 +468,7 @@ export default function AddCardSheet({
               quantity: qty,
               grade,
               edition: editionPossible ? edition : '',
+              variant,
               purchasePrice,
               wishlist,
             })

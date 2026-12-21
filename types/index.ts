@@ -21,6 +21,7 @@ export interface Card {
   ebay_sold?: number;
   edition?: string;
   edition_possible?: boolean;
+  variant?: string;
   purchase_price?: number;
   added_at: string;
 }
@@ -42,12 +43,14 @@ export interface SearchResult {
   ebay_sold?: number;
   edition_possible?: boolean;
   lang?: string;
+  variants?: string;
   confidence?: number;
   scan_hints?: {
     language?: string | null;
     grade?: string;
     grade_company?: string;
     first_edition?: boolean;
+    variant?: string;
     variants?: Record<string, { present: boolean; confidence: number }>;
   };
 }
