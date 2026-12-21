@@ -346,7 +346,7 @@ export default function HomeDashboard({
       </div>
 
       {/* Vorschau (umrandete Kategorie) */}
-      <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
+      <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
         <button
@@ -440,7 +440,7 @@ export default function HomeDashboard({
 
       {/* Zuletzt hinzugefügt – umrandete Kategorie, horizontal scrollbar */}
       {recent.length > 0 && (
-        <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
+        <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
           <div className="flex items-center justify-between">
             <h2 className="text-[13px] font-bold tracking-tight">Zuletzt hinzugefügt</h2>
             <button
@@ -503,7 +503,7 @@ export default function HomeDashboard({
 
       {/* Top-Performances */}
       {(
-        <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
+        <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
           <h2 className="text-[15px] font-bold tracking-tight">
             Top-Performances · {perfRange === '24h' ? '24 h' : 'Monat'}
           </h2>

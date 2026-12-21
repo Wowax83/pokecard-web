@@ -25,28 +25,36 @@ export default function BottomNav({
 }) {
   const { t } = useLanguage();
 
-  const tabBtn = ({ id, labelKey, Icon }: NavItem) => (
-    <button
-      key={id}
-      onClick={() => onChange(id)}
-      aria-label={t(labelKey)}
-      className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-[9px] font-semibold transition-colors ${
-        active === id ? 'bg-primary/15 text-primary' : 'text-dim'
-      }`}
-    >
-      <Icon size={20} strokeWidth={active === id ? 2.4 : 2} />
-      <span className="max-w-full truncate leading-none">{t(labelKey)}</span>
-    </button>
-  );
+  const tabBtn = ({ id, labelKey, Icon }: NavItem) => {
+    const act = active === id;
+    return (
+      <button
+        key={id}
+        onClick={() => onChange(id)}
+        aria-label={t(labelKey)}
+        className={`relative flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[9px] font-semibold transition-all duration-200 ${
+          act
+            ? 'bg-gradient-to-b from-primary/25 to-primary/10 text-primary shadow-[0_0_18px_-8px_var(--primary)]'
+            : 'text-dim hover:text-foreground/80'
+        }`}
+      >
+        <Icon size={20} strokeWidth={act ? 2.4 : 2} />
+        <span className="max-w-full truncate leading-none">{t(labelKey)}</span>
+        {act && (
+          <span className="absolute bottom-0.5 h-[2px] w-5 rounded-full bg-primary/85" />
+        )}
+      </button>
+    );
+  };
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 items-center rounded-2xl border border-edge bg-surface/90 px-1.5 py-2 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
+    <nav className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 items-center rounded-3xl border border-edge/80 bg-surface/85 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.95)] backdrop-blur-2xl">
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
       <button
         onClick={() => onChange('scan')}
         aria-label={t('nav.scan')}
-        className={`relative -top-1.5 mx-auto flex h-[56px] w-[56px] items-center justify-center rounded-full border-4 border-background bg-primary text-background shadow-[0_10px_26px_-6px_var(--primary)] transition active:scale-95 ${
+        className={`relative -top-1.5 mx-auto flex h-[56px] w-[56px] items-center justify-center rounded-full border-4 border-background bg-gradient-to-b from-primary to-primary/85 text-background shadow-[0_12px_28px_-6px_var(--primary)] transition hover:brightness-110 active:scale-95 ${
           active === 'scan' ? 'ring-2 ring-primary/60' : ''
         }`}
       >
