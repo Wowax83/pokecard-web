@@ -21,6 +21,7 @@ export interface Card {
   price_normal?: number;
   price_holo?: number;
   price_reverse?: number;
+  price_prev?: number;
   ebay_sold?: number;
   edition?: string;
   edition_possible?: boolean;

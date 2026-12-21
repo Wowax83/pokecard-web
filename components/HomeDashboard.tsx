@@ -62,6 +62,7 @@ export default function HomeDashboard({
     setSelectedCard(null);
   }, [resetKey]);
   const [perfMetric, setPerfMetric] = useState<'eur' | 'pct'>('eur');
+  const [perfRange, setPerfRange] = useState<'24h' | '30d'>('30d');
 
   useEffect(() => {
     let alive = true;
@@ -160,16 +161,17 @@ export default function HomeDashboard({
     [owned],
   );
 
-  // Top-Performances des Monats: aktueller Preis vs. 30-Tage-Schnitt (avg30)
+  // Top-Performances: 24 h (Vortagespreis) oder 1 Monat (30-Tage-Schnitt avg30)
   const perf = useMemo(() => {
+    const minPct = perfRange === '24h' ? 0.2 : 0.5;
     const rows = owned
       .map((c) => {
         const p = effectiveValue(c);
-        const a30 = c.avg30 || 0;
-        if (!(p > 0) || !(a30 > 0)) return null;
-        const abs = (p - a30) * (c.quantity || 1);
-        const pct = ((p - a30) / a30) * 100;
-        if (Math.abs(pct) < 0.5) return null;
+        const base = perfRange === '24h' ? c.price_prev || 0 : c.avg30 || 0;
+        if (!(p > 0) || !(base > 0)) return null;
+        const abs = (p - base) * (c.quantity || 1);
+        const pct = ((p - base) / base) * 100;
+        if (Math.abs(pct) < minPct) return null;
         return { c, pct, abs };
       })
       .filter(Boolean) as { c: Card; pct: number; abs: number }[];
@@ -177,7 +179,7 @@ export default function HomeDashboard({
       return rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 12);
     }
     return rows.filter((r) => r.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 12);
-  }, [owned, perfMode]);
+  }, [owned, perfMode, perfRange]);
 
   const now = useMemo(
     () =>
@@ -455,11 +457,13 @@ export default function HomeDashboard({
         </section>
       )}
 
-      {/* Top-Performances des Monats */}
-      {perf.length > 0 && (
+      {/* Top-Performances */}
+      {(
         <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
-          <h2 className="text-[15px] font-bold tracking-tight">Top-Performances des Monats</h2>
-          <div className="mt-2.5 flex items-center justify-between gap-2">
+          <h2 className="text-[15px] font-bold tracking-tight">
+            Top-Performances · {perfRange === '24h' ? '24 h' : 'Monat'}
+          </h2>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
             <div className="flex gap-1.5">
               {(
                 [
@@ -500,7 +504,34 @@ export default function HomeDashboard({
                 </button>
               ))}
             </div>
+            <div className="ml-auto flex gap-1.5">
+              {(
+                [
+                  ['24h', '24 h'],
+                  ['30d', 'Monat'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  onClick={() => setPerfRange(m)}
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
+                    perfRange === m
+                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                      : 'bg-surface-light text-foreground/80'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
+          {perf.length === 0 ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-edge py-6 text-center text-xs text-dim">
+              {perfMode === 'gains'
+                ? `Keine Gewinner im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`
+                : `Keine Verluste im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`}
+            </div>
+          ) : (
           <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {perf.map(({ c, pct, abs }) => {
               const up = pct >= 0;
@@ -542,6 +573,7 @@ export default function HomeDashboard({
               );
             })}
           </div>
+          )}
         </section>
       )}
       </div>
