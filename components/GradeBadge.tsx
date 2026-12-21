@@ -11,6 +11,15 @@ const COMPANY_COLOR: Record<string, string> = {
   WATA: 'text-teal-600',
 };
 
+/** Original-Logos der Grading-Firmen (public/grades) */
+const COMPANY_LOGO: Record<string, string> = {
+  PSA: '/grades/psa.png',
+  CGC: '/grades/cgc.png',
+  BGS: '/grades/bgs.png',
+  GSG: '/grades/gsg.png',
+  ACE: '/grades/ace.png',
+};
+
 export function splitGrade(g?: string): [string, string] {
   const s = (g || '').trim();
   if (!s) return ['', ''];
@@ -19,7 +28,7 @@ export function splitGrade(g?: string): [string, string] {
   return [parts[0], parts.slice(1).join(' ')];
 }
 
-/** Grading-Emblem wie auf dem Slab-Label: weiße Kapsel, Firma in Firmenfarbe, Note dunkel. */
+/** Grading-Emblem wie auf dem Slab-Label: weiße Kapsel mit Original-Logo + Note. */
 export default function GradeBadge({
   grade,
   className = '',
@@ -31,14 +40,27 @@ export default function GradeBadge({
 }) {
   const [company, num] = splitGrade(grade);
   if (!company) return null;
-  const color = COMPANY_COLOR[company.toUpperCase()] || 'text-primary';
+  const key = company.toUpperCase();
+  const logo = COMPANY_LOGO[key];
+  const color = COMPANY_COLOR[key] || 'text-primary';
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full bg-white/95 font-extrabold leading-none shadow-[0_1px_4px_rgba(0,0,0,0.45)] ${
         compact ? 'px-1.5 py-[1.5px] text-[8px]' : 'px-1.5 py-0.5 text-[9px]'
       } ${className}`}
     >
-      <span className={`uppercase ${color}`}>{company}</span>
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={logo}
+          alt={company}
+          className={`w-auto object-contain ${
+            compact ? 'h-[9px] max-w-[26px]' : 'h-[11px] max-w-[32px]'
+          }`}
+        />
+      ) : (
+        <span className={`uppercase ${color}`}>{company}</span>
+      )}
       {num && <span className="text-neutral-900">{num}</span>}
     </span>
   );
