@@ -204,6 +204,19 @@ export async function updateGrade(id: number, grade: string): Promise<void> {
   });
 }
 
+export async function updateVariant(id: number, variant: string): Promise<void> {
+  const token = getToken();
+  const r = await fetch(`${API_URL}/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ variant }),
+  });
+  if (!r.ok) throw new Error(`Fehler ${r.status}`);
+}
+
 export async function updateEdition(id: number, edition: string): Promise<void> {
   await fetchJson(`/api/collection/${id}`, {
     method: 'PATCH',

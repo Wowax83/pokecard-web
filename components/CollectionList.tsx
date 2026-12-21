@@ -51,6 +51,8 @@ export default function CollectionList({
   wishlistIds,
   onToggleWishlist,
   onEditionChange,
+  onGradeChange,
+  onVariantChange,
   timeRange,
 }: {
   cards: Card[];
@@ -66,6 +68,8 @@ export default function CollectionList({
   wishlistIds?: Set<string>;
   onToggleWishlist?: (c: Card) => void;
   onEditionChange?: (id: number, ed: string) => void;
+  onGradeChange?: (id: number, grade: string) => void;
+  onVariantChange?: (id: number, variant: string) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -113,6 +117,22 @@ export default function CollectionList({
             ? (ed) => {
                 onEditionChange(selectedCard.id, ed);
                 setSelectedCard({ ...selectedCard, edition: ed });
+              }
+            : undefined
+        }
+        onGradeChange={
+          onGradeChange
+            ? (g) => {
+                onGradeChange(selectedCard.id, g);
+                setSelectedCard({ ...selectedCard, grade: g });
+              }
+            : undefined
+        }
+        onVariantChange={
+          onVariantChange
+            ? (v) => {
+                onVariantChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, variant: v });
               }
             : undefined
         }

@@ -43,6 +43,8 @@ export default function HomeDashboard({
   onRefreshPrice,
   onToggleWishlist,
   onEditionChange,
+  onGradeChange,
+  onVariantChange,
   onShowWishlist,
   onDelete,
   searchQuery,
@@ -60,6 +62,8 @@ export default function HomeDashboard({
   onRefreshPrice?: (id: number) => Promise<void>;
   onToggleWishlist?: (c: Card) => void;
   onEditionChange?: (id: number, ed: string) => void;
+  onGradeChange?: (id: number, grade: string) => void;
+  onVariantChange?: (id: number, variant: string) => void;
   onShowWishlist?: () => void;
   onDelete: (id: number) => void;
   searchQuery: string;
@@ -282,6 +286,22 @@ export default function HomeDashboard({
             ? (ed) => {
                 onEditionChange(selectedCard.id, ed);
                 setSelectedCard({ ...selectedCard, edition: ed });
+              }
+            : undefined
+        }
+        onGradeChange={
+          onGradeChange
+            ? (g) => {
+                onGradeChange(selectedCard.id, g);
+                setSelectedCard({ ...selectedCard, grade: g });
+              }
+            : undefined
+        }
+        onVariantChange={
+          onVariantChange
+            ? (v) => {
+                onVariantChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, variant: v });
               }
             : undefined
         }

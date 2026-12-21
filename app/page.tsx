@@ -12,6 +12,8 @@ import {
   updateCondition,
   updatePurchasePrice,
   updateEdition,
+  updateGrade,
+  updateVariant,
   refreshCardPrice,
   getMe,
   effectiveValue,
@@ -209,6 +211,24 @@ export default function Home() {
     }
   }
 
+  async function handleGradeChange(id: number, grade: string) {
+    try {
+      await updateGrade(id, grade);
+      await reload();
+    } catch (e) {
+      console.error('Grade ändern fehlgeschlagen:', e);
+    }
+  }
+
+  async function handleVariantChange(id: number, variant: string) {
+    try {
+      await updateVariant(id, variant);
+      await reload();
+    } catch (e) {
+      console.error('Variante ändern fehlgeschlagen:', e);
+    }
+  }
+
   async function handleEditionChange(id: number, ed: string) {
     try {
       await updateEdition(id, ed);
@@ -378,6 +398,8 @@ export default function Home() {
                 wishlistIds={wishlistIds}
                 onToggleWishlist={handleToggleWishlist}
                 onEditionChange={handleEditionChange}
+                onGradeChange={handleGradeChange}
+                onVariantChange={handleVariantChange}
                 timeRange={timeRange}
               />
             </>
@@ -392,6 +414,8 @@ export default function Home() {
               onRefreshPrice={handleRefreshPrice}
               onToggleWishlist={handleToggleWishlist}
               onEditionChange={handleEditionChange}
+              onGradeChange={handleGradeChange}
+              onVariantChange={handleVariantChange}
               onShowWishlist={() => {
                 setWishlistFilter('wishlist');
                 setShowAllCards(true);

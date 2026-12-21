@@ -6,6 +6,7 @@ import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
+import { splitGrade } from '@/components/GradeBadge';
 import { useLanguage } from '@/lib/i18n';
 
 const CONDITIONS = [
@@ -37,6 +38,7 @@ export interface CardDetailData {
   quantity?: number;
   card_id?: string;
   ebay_sold?: number;
+  variants?: string;
 }
 
 function cardmarketUrl(card: CardDetailData): string {
@@ -66,6 +68,8 @@ export default function CardDetail<T extends CardDetailData>({
   wishlisted,
   onToggleWishlist,
   onEditionChange,
+  onGradeChange,
+  onVariantChange,
 }: {
   card: T;
   onBack: () => void;
@@ -84,6 +88,8 @@ export default function CardDetail<T extends CardDetailData>({
   wishlisted?: boolean;
   onToggleWishlist?: () => void;
   onEditionChange?: (ed: string) => void;
+  onGradeChange?: (grade: string) => void;
+  onVariantChange?: (variant: string) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -367,14 +373,105 @@ export default function CardDetail<T extends CardDetailData>({
         </div>
       )}
 
-      {card.grade && (
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3">
-          <span className="text-sm font-semibold text-dim">Grade</span>
-          <span className="rounded bg-primary/15 px-2 py-1 text-sm font-bold text-primary">
-            {card.grade}
-          </span>
+      {onGradeChange ? (
+        <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-dim">Grading</span>
+            {card.grade && (
+              <span className="rounded bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">
+                {card.grade}
+              </span>
+            )}
+          </div>
+          {(() => {
+            const [curComp, curNum] = splitGrade(card.grade);
+            const comp = (curComp || 'PSA').toUpperCase();
+            const num = curNum || '10';
+            return (
+              <>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {['PSA', 'CGC', 'BGS', 'SGC', 'GSG', 'AOG', 'ACE'].map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => onGradeChange(`${c} ${num}`)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-bold ${
+                        card.grade && comp === c
+                          ? 'bg-primary text-background'
+                          : 'bg-surface-light text-dim'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {['10', '9.5', '9', '8.5', '8', '7.5', '7', '6', '5', '4', '3', '2', '1'].map(
+                    (n) => (
+                      <button
+                        key={n}
+                        onClick={() => onGradeChange(`${comp} ${n}`)}
+                        className={`min-w-[2.2rem] rounded-md px-2 py-1.5 text-xs font-bold ${
+                          card.grade && num === n
+                            ? 'bg-primary text-background'
+                            : 'bg-surface-light text-dim'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ),
+                  )}
+                </div>
+                {card.grade && (
+                  <button
+                    onClick={() => onGradeChange('')}
+                    className="mt-2 w-full rounded-lg bg-surface-light py-2 text-xs font-semibold text-dim"
+                  >
+                    Ungraded (Grading entfernen)
+                  </button>
+                )}
+              </>
+            );
+          })()}
         </div>
+      ) : (
+        card.grade && (
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3">
+            <span className="text-sm font-semibold text-dim">Grade</span>
+            <span className="rounded bg-primary/15 px-2 py-1 text-sm font-bold text-primary">
+              {card.grade}
+            </span>
+          </div>
+        )
       )}
+
+      {onVariantChange && (() => {
+        const opts = (card.variants || '')
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean);
+        const list = opts.length > 0 ? opts : ['normal', 'holo', 'reverse'];
+        if (list.length < 2 && card.variant) return null;
+        const label = (v: string) =>
+          v === 'normal' ? 'Normal' : v === 'holo' ? 'Holo' : v === 'reverse' ? 'Reverse Holo' : v;
+        return (
+          <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+            <div className="text-sm font-semibold text-dim">Druckvariante</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {list.map((v) => (
+                <button
+                  key={v}
+                  onClick={() => onVariantChange((card.variant || '') === v ? '' : v)}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${
+                    card.variant === v ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+                  }`}
+                >
+                  {label(v)}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {onConditionChange && !card.grade && (
         <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
