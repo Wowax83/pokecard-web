@@ -38,6 +38,8 @@ export default function HomeDashboard({
   onLanguageChange,
   onConditionChange,
   onPurchasePriceChange,
+  onManualPriceChange,
+  onRefreshPrice,
   onDelete,
   searchQuery,
   onSearchChange,
@@ -51,6 +53,8 @@ export default function HomeDashboard({
   onLanguageChange: (id: number, lang: string) => void;
   onConditionChange: (id: number, cond: string) => void;
   onPurchasePriceChange?: (id: number, price: number) => void;
+  onManualPriceChange?: (id: number, price: number) => void;
+  onRefreshPrice?: (id: number) => Promise<void>;
   onDelete: (id: number) => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
@@ -64,6 +68,7 @@ export default function HomeDashboard({
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
   const [langFilter, setLangFilter] = useState<string>('all');
+  const [quick, setQuick] = useState<'all' | 'graded' | 'dupes' | 'wishlist'>('all');
 
   // Home-Tab erneut gedrückt → zurück zum Startbildschirm (Detailansicht schließen)
   useEffect(() => {
@@ -154,11 +159,45 @@ export default function HomeDashboard({
     return names.size;
   }, [owned, dexNames]);
 
-  const top = useMemo(
-    () =>
-      [...owned]
-        .sort((a, b) => effectiveValue(b) * (b.quantity || 1) - effectiveValue(a) * (a.quantity || 1))
-        .slice(0, 12),
+  // Dubletten (mehr als 1× derselbe card_id in der Sammlung)
+  const dupIds = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of ownedAll) {
+      if (!c.card_id) continue;
+      m.set(c.card_id, (m.get(c.card_id) || 0) + (c.quantity || 1));
+    }
+    const s = new Set<string>();
+    m.forEach((v, k) => {
+      if (v > 1) s.add(k);
+    });
+    return s;
+  }, [ownedAll]);
+
+  const wishes = useMemo(() => cards.filter((c) => !!c.wishlist), [cards]);
+
+  const quickCounts = useMemo(() => {
+    let graded = 0;
+    let dupes = 0;
+    for (const c of owned) {
+      if (c.grade) graded += 1;
+      if (c.card_id && dupIds.has(c.card_id)) dupes += 1;
+    }
+    return { graded, dupes, wishlist: wishes.length };
+  }, [owned, dupIds, wishes]);
+
+  const top = useMemo(() => {
+    let list = owned;
+    if (quick === 'graded') list = owned.filter((c) => !!c.grade);
+    else if (quick === 'dupes') list = owned.filter((c) => !!c.card_id && dupIds.has(c.card_id));
+    else if (quick === 'wishlist') list = wishes;
+    return [...list]
+      .sort((a, b) => effectiveValue(b) * (b.quantity || 1) - effectiveValue(a) * (a.quantity || 1))
+      .slice(0, 12);
+  }, [owned, quick, dupIds, wishes]);
+
+  // Summe Kaufpreise für G/V im Hero
+  const totalCost = useMemo(
+    () => owned.reduce((s, c) => s + (c.purchase_price || 0) * (c.quantity || 1), 0),
     [owned],
   );
 
@@ -230,6 +269,14 @@ export default function HomeDashboard({
           onPurchasePriceChange?.(selectedCard.id, price);
           setSelectedCard({ ...selectedCard, purchase_price: price });
         }}
+        manualPrice={selectedCard.manual_price}
+        onManualPriceChange={(price) => {
+          onManualPriceChange?.(selectedCard.id, price);
+          setSelectedCard({ ...selectedCard, manual_price: price });
+        }}
+        onRefreshPrice={async () => {
+          await onRefreshPrice?.(selectedCard.id);
+        }}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
@@ -289,6 +336,21 @@ export default function HomeDashboard({
             <div className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">
               {fmtEur(total)}
             </div>
+            {totalCost > 0 && (() => {
+              const gain = total - totalCost;
+              const up = gain >= 0;
+              const pct = (gain / totalCost) * 100;
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums">
+                  <span className="text-dim">Einsatz {fmtEur(totalCost)}</span>
+                  <span className={up ? 'text-gain' : 'text-loss'}>
+                    {up ? '▲' : '▼'} {up ? '+' : '−'}
+                    {fmtEur(Math.abs(gain))} ({up ? '+' : '−'}
+                    {Math.abs(pct).toFixed(1).replace('.', ',')} %)
+                  </span>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Preisverlauf mit Punkt-Auswahl (Scrubbing) – nur für die Gesamtsammlung */}
@@ -384,9 +446,39 @@ export default function HomeDashboard({
         ))}
       </div>
 
+      {/* Schnellfilter: Gegradet / Dubletten / Wunschliste */}
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {(
+          [
+            ['all', 'Alle'],
+            ['graded', `Gegradet · ${quickCounts.graded}`],
+            ['dupes', `Dubletten · ${quickCounts.dupes}`],
+            ['wishlist', `Wunschliste · ${quickCounts.wishlist}`],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setQuick(id)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+              quick === id
+                ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                : 'bg-surface-light text-foreground/80'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {top.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">
-          Noch keine Karten in der Sammlung.
+          {quick === 'all'
+            ? 'Noch keine Karten in der Sammlung.'
+            : quick === 'graded'
+              ? 'Keine gegradeten Karten in der Sammlung.'
+              : quick === 'dupes'
+                ? 'Keine Dubletten vorhanden.'
+                : 'Wunschliste ist leer.'}
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-3 gap-2.5">

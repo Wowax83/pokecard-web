@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
-import { fmtEur, effectiveValue, imageUrl } from '@/lib/api';
+import { fmtEur, effectiveValue, imageUrl, cardGain } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 
 function langName(l?: string) {
@@ -31,6 +31,7 @@ import ViewToggle from '@/components/ViewToggle';
 
 const SORTS: { id: SortMode; labelKey: string }[] = [
   { id: 'value', labelKey: 'sort.value' },
+  { id: 'gain', labelKey: 'sort.gain' },
   { id: 'name', labelKey: 'sort.name' },
   { id: 'new', labelKey: 'sort.new' },
 ];
@@ -45,6 +46,8 @@ export default function CollectionList({
   onLanguageChange,
   onConditionChange,
   onPurchasePriceChange,
+  onManualPriceChange,
+  onRefreshPrice,
   timeRange,
 }: {
   cards: Card[];
@@ -56,6 +59,8 @@ export default function CollectionList({
   onLanguageChange: (id: number, language: string) => void;
   onConditionChange: (id: number, condition: string) => void;
   onPurchasePriceChange?: (id: number, price: number) => void;
+  onManualPriceChange?: (id: number, price: number) => void;
+  onRefreshPrice?: (id: number) => Promise<void>;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -95,6 +100,14 @@ export default function CollectionList({
           onPurchasePriceChange?.(selectedCard.id, price);
           setSelectedCard({ ...selectedCard, purchase_price: price });
         }}
+        manualPrice={selectedCard.manual_price}
+        onManualPriceChange={(price) => {
+          onManualPriceChange?.(selectedCard.id, price);
+          setSelectedCard({ ...selectedCard, manual_price: price });
+        }}
+        onRefreshPrice={async () => {
+          await onRefreshPrice?.(selectedCard.id);
+        }}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
@@ -105,6 +118,11 @@ export default function CollectionList({
 
   const sorted = [...cards].sort((a, b) => {
     if (sortMode === 'value') return effectiveValue(b) - effectiveValue(a);
+    if (sortMode === 'gain') {
+      const gb = cardGain(b)?.gain ?? -Infinity;
+      const ga = cardGain(a)?.gain ?? -Infinity;
+      return gb - ga;
+    }
     if (sortMode === 'name') return (a.name || '').localeCompare(b.name || '');
     return b.id - a.id;
   });

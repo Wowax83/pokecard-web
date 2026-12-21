@@ -212,6 +212,27 @@ export async function updateEdition(id: number, edition: string): Promise<void> 
   });
 }
 
+export async function updateManualPrice(id: number, price: number): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ manual_price: price }),
+  });
+}
+
+export async function refreshCardPrice(id: number): Promise<void> {
+  await fetchJson(`/api/collection/${id}/refresh-price`, { method: 'POST' });
+}
+
+/** Gewinn/Verlust einer Sammlungszeile (Kaufpreis × Menge vs. aktueller Wert) */
+export function cardGain(c: Card): { cost: number; value: number; gain: number; pct: number } | null {
+  const cost = (c.purchase_price || 0) * (c.quantity || 1);
+  if (cost <= 0) return null;
+  const value = effectiveValue(c) * (c.quantity || 1);
+  const gain = value - cost;
+  return { cost, value, gain, pct: cost > 0 ? (gain / cost) * 100 : 0 };
+}
+
 export async function updatePurchasePrice(id: number, price: number): Promise<void> {
   await fetchJson(`/api/collection/${id}`, {
     method: 'PATCH',

@@ -62,7 +62,7 @@ export interface SearchResult {
   };
 }
 
-export type SortMode = 'value' | 'name' | 'new';
+export type SortMode = 'value' | 'gain' | 'name' | 'new';
 
 export type TimeRange = '7D' | '1M' | '3M' | '6M' | 'All';
 
