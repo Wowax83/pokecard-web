@@ -19,6 +19,7 @@ import BackButton from '@/components/BackButton';
 import SearchBar from '@/components/SearchBar';
 import SetBrowser from '@/components/SetBrowser';
 import CameraScanner from '@/components/CameraScanner';
+import PokedexBrowser from '@/components/PokedexBrowser';
 import BottomNav from '@/components/BottomNav';
 import Settings from '@/components/Settings';
 
@@ -220,6 +221,8 @@ export default function Home() {
       )}
 
       {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
+
+      {tab === 'pokedex' && <PokedexBrowser cards={cards} onScan={() => setTab('scan')} />}
 
       {tab === 'collection' && (
         <>
