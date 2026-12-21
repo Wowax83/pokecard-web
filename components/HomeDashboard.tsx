@@ -7,19 +7,12 @@ import { useLanguage } from '@/lib/i18n';
 import Sparkline from '@/components/Sparkline';
 import CardDetail from '@/components/CardDetail';
 import SearchBar from '@/components/SearchBar';
+import { basePokemonName, loadPokedex } from '@/lib/pokedex';
 
 function langFlag(l?: string): string {
   if (l === 'DE') return '🇩🇪';
   if (l === 'EN') return '🇬🇧';
   return '';
-}
-
-function basePokemonName(n: string): string {
-  return (n || '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/\s?(ex|gx|v|vmax|vstar|v-?union|lv\.?x|δ|◇|prism star|break|tag team)\b.*$/i, '')
-    .trim();
 }
 
 export default function HomeDashboard({
@@ -46,6 +39,17 @@ export default function HomeDashboard({
   const { cardName } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [dexNames, setDexNames] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let alive = true;
+    loadPokedex().then((d) => {
+      if (alive) setDexNames(new Set(d.map((e) => basePokemonName(e.name))));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,13 +80,14 @@ export default function HomeDashboard({
     hist.length >= 2 ? hist.map((h) => h.total_eur) : [avg30, total].filter((v) => v > 0);
 
   const dex = useMemo(() => {
+    // nur echte Pokémon-Arten zählen (keine Trainer-/Energiekarten)
     const names = new Set<string>();
     for (const c of owned) {
       const b = basePokemonName(c.name);
-      if (b) names.add(b);
+      if (b && dexNames.has(b)) names.add(b);
     }
     return names.size;
-  }, [owned]);
+  }, [owned, dexNames]);
 
   const top = useMemo(
     () =>
