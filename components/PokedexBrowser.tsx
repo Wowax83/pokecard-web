@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, ScanLine, Trophy } from 'lucide-react';
+import { Search, ScanLine, Trophy, Lock, X, Award } from 'lucide-react';
 import { Card } from '@/types';
+import { effectiveValue } from '@/lib/api';
 import { basePokemonName, loadPokedex, type DexEntry } from '@/lib/pokedex';
 
 const TOTAL = 1025;
+// Pokédex-Meilensteine (nächster erreichbarer Pokal)
+const MILESTONES = [10, 25, 50, 100, 250, 500, 750, 1025];
 
 const TYPE_COLORS: Record<string, string> = {
   normal: '#A8A77A',
@@ -45,6 +48,7 @@ export default function PokedexBrowser({
   const [dex, setDex] = useState<DexEntry[]>([]);
   const [filter, setFilter] = useState<'all' | 'caught' | 'missing'>('all');
   const [query, setQuery] = useState('');
+  const [showTrophies, setShowTrophies] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -77,6 +81,78 @@ export default function PokedexBrowser({
 
   const caught = counts.size;
   const pct = (caught / TOTAL) * 100;
+
+  // Sammlungskennzahlen für Pokale
+  const stats = useMemo(() => {
+    let qty = 0;
+    let value = 0;
+    let graded = 0;
+    const langs = new Set<string>();
+    const sets = new Set<string>();
+    for (const c of cards) {
+      if (c.wishlist) continue;
+      const q = c.quantity || 1;
+      qty += q;
+      value += effectiveValue(c) * q;
+      if (c.grade) graded += q;
+      if (c.language) langs.add(c.language);
+      if (c.set_name) sets.add(c.set_name);
+    }
+    return { qty, value, graded, langs: langs.size, sets: sets.size };
+  }, [cards]);
+
+  // Pokale
+  const trophies = useMemo(() => {
+    type T = {
+      id: string;
+      title: string;
+      desc: string;
+      earned: boolean;
+      progress: number;
+      progressLabel: string;
+    };
+    const list: T[] = [];
+    const add = (id: string, title: string, desc: string, val: number, target: number) => {
+      const earned = val >= target;
+      list.push({
+        id,
+        title,
+        desc,
+        earned,
+        progress: Math.min(100, (val / target) * 100),
+        progressLabel: `${Math.min(Math.round(val), target)} / ${target}`,
+      });
+    };
+    add('cards10', 'Sammler I', '10 Karten in der Sammlung', stats.qty, 10);
+    add('cards25', 'Sammler II', '25 Karten in der Sammlung', stats.qty, 25);
+    add('cards50', 'Sammler III', '50 Karten in der Sammlung', stats.qty, 50);
+    add('cards100', 'Sammler IV', '100 Karten in der Sammlung', stats.qty, 100);
+    add('dex10', 'Pokédex-Starter', '10 verschiedene Pokémon-Arten', caught, 10);
+    add('dex25', 'Pokédex-Forscher', '25 verschiedene Pokémon-Arten', caught, 25);
+    add('dex50', 'Pokédex-Kenner', '50 verschiedene Pokémon-Arten', caught, 50);
+    add('dex100', 'Pokédex-Profi', '100 verschiedene Pokémon-Arten', caught, 100);
+    add('dex250', 'Pokédex-Meister', '250 verschiedene Pokémon-Arten', caught, 250);
+    add('dex500', 'Pokédex-Legende', '500 verschiedene Pokémon-Arten', caught, 500);
+    add('graded1', 'Erster Grad', '1 gegradete Karte', stats.graded, 1);
+    add('graded5', 'Grading-Profi', '5 gegradete Karten', stats.graded, 5);
+    add('value500', 'Wertvoll I', '500 € Sammlungswert', stats.value, 500);
+    add('value1000', 'Wertvoll II', '1.000 € Sammlungswert', stats.value, 1000);
+    add('value5000', 'Wertvoll III', '5.000 € Sammlungswert', stats.value, 5000);
+    add('value10000', 'Wertvoll IV', '10.000 € Sammlungswert', stats.value, 10000);
+    add('lang2', 'Sprachenfuchs I', 'Karten in 2 Sprachen', stats.langs, 2);
+    add('lang3', 'Sprachenfuchs II', 'Karten in 3 Sprachen', stats.langs, 3);
+    add('sets3', 'Set-Sammler I', 'Karten aus 3 Sets', stats.sets, 3);
+    add('sets10', 'Set-Sammler II', 'Karten aus 10 Sets', stats.sets, 10);
+    return list;
+  }, [stats, caught]);
+
+  const earnedTrophies = trophies.filter((t) => t.earned).length;
+
+  // Nächster erreichbarer Pokédex-Meilenstein (realistische Quest)
+  const nextMs = MILESTONES.find((m) => m > caught) ?? TOTAL;
+  const prevMs = [0, ...MILESTONES][MILESTONES.indexOf(nextMs)] ?? 0;
+  const questPct = Math.min(100, ((caught - prevMs) / (nextMs - prevMs)) * 100);
+  const questDone = caught >= TOTAL;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -114,25 +190,54 @@ export default function PokedexBrowser({
         />
       </div>
 
-      {/* Quest-Karte */}
-      <div className="mt-4 flex items-center gap-3 rounded-2xl border border-edge bg-surface p-3.5">
-        <Trophy size={18} className="shrink-0 text-amber-400" />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-semibold">
-            Quest „Pokédex per Scanner“
+      {/* Quest: nächster Pokédex-Meilenstein (mit Pokal als Belohnung) */}
+      <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+        <div className="flex items-start gap-3">
+          <Trophy size={18} className="mt-0.5 shrink-0 text-amber-400" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-semibold">
+              Quest „Pokédex-Jäger“
+            </div>
+            <div className="text-[11px] text-dim">
+              {questDone
+                ? 'Pokédex komplett – alle 1.025 Arten gesammelt!'
+                : `Nächster Pokal „${nextMs} Arten“ · noch ${nextMs - caught} Pokémon fehlen`}
+            </div>
           </div>
-          <div className="text-[11px] text-dim">
-            {Math.min(caught, 500)} / 500 Pokémon aus deiner Sammlung gescannt
-          </div>
+          <button
+            onClick={onScan}
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-background transition active:scale-95"
+          >
+            <ScanLine size={14} strokeWidth={2.4} />
+            Scannen
+          </button>
         </div>
-        <button
-          onClick={onScan}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-background transition active:scale-95"
-        >
-          <ScanLine size={14} strokeWidth={2.4} />
-          Scannen
-        </button>
+        <div className="mt-2.5 flex items-center gap-2">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-light">
+            <div
+              className="h-full rounded-full bg-amber-400/80 transition-all"
+              style={{ width: `${questDone ? 100 : questPct}%` }}
+            />
+          </div>
+          <span className="text-[10px] font-bold tabular-nums text-dim">
+            {questDone ? TOTAL : Math.min(caught, nextMs)} / {questDone ? TOTAL : nextMs}
+          </span>
+        </div>
       </div>
+
+      {/* Pokale-Button */}
+      <button
+        onClick={() => setShowTrophies(true)}
+        className="mt-3 flex w-full items-center justify-between rounded-2xl border border-edge bg-surface px-3.5 py-2.5 text-left transition hover:border-amber-400/50 active:scale-[0.99]"
+      >
+        <span className="flex items-center gap-2 text-[13px] font-bold">
+          <Award size={16} className="text-amber-400" />
+          Pokale
+        </span>
+        <span className="text-[11px] font-semibold text-dim">
+          {earnedTrophies} / {trophies.length} erhalten ›
+        </span>
+      </button>
 
       {/* Filter + Suche */}
       <div className="mt-4 flex gap-1.5">
@@ -224,6 +329,76 @@ export default function PokedexBrowser({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Pokale-Übersicht (Overlay) */}
+      {showTrophies && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
+          onClick={() => setShowTrophies(false)}
+        >
+          <div
+            className="max-h-[82vh] w-full max-w-md overflow-y-auto rounded-3xl border border-edge bg-surface p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[17px] font-bold">Pokale</h2>
+              <button
+                onClick={() => setShowTrophies(false)}
+                aria-label="Schließen"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-light text-dim"
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <p className="mt-0.5 text-[11px] text-dim">
+              {earnedTrophies} von {trophies.length} Pokalen erhalten
+            </p>
+            <div className="mt-4 space-y-2 pb-2">
+              {trophies.map((t) => (
+                <div
+                  key={t.id}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 ${
+                    t.earned
+                      ? 'border-amber-400/40 bg-amber-400/10'
+                      : 'border-edge bg-surface-light/40'
+                  }`}
+                >
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                      t.earned
+                        ? 'bg-amber-400/20 text-amber-300'
+                        : 'bg-surface-light text-dim'
+                    }`}
+                  >
+                    {t.earned ? <Trophy size={17} /> : <Lock size={15} />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={`text-[13px] font-bold ${
+                        t.earned ? 'text-foreground' : 'text-dim'
+                      }`}
+                    >
+                      {t.title}
+                    </div>
+                    <div className="text-[11px] text-dim">{t.desc}</div>
+                    {!t.earned && (
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-light">
+                        <div
+                          className="h-full rounded-full bg-primary/70"
+                          style={{ width: `${t.progress}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-[11px] font-semibold tabular-nums text-dim">
+                    {t.earned ? '✓' : t.progressLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
