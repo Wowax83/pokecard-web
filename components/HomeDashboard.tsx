@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Card, SearchResult } from '@/types';
+import { Card, SearchResult, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import Sparkline from '@/components/Sparkline';
+import PortfolioChart from '@/components/PortfolioChart';
 import CardDetail from '@/components/CardDetail';
 import SearchBar from '@/components/SearchBar';
 import { basePokemonName, loadPokedex } from '@/lib/pokedex';
+
+const CHART_PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
+const CHART_DAYS: Record<TimeRange, number> = { '7D': 7, '1M': 30, '3M': 90, '6M': 180, All: 365 };
 
 function langFlag(l?: string): string {
   const k = (l || 'DE').toUpperCase();
@@ -63,6 +67,7 @@ export default function HomeDashboard({
   }, [resetKey]);
   const [perfMetric, setPerfMetric] = useState<'eur' | 'pct'>('eur');
   const [perfRange, setPerfRange] = useState<'24h' | '30d'>('30d');
+  const [historyRange, setHistoryRange] = useState<TimeRange>('1M');
 
   useEffect(() => {
     let alive = true;
@@ -76,7 +81,7 @@ export default function HomeDashboard({
 
   useEffect(() => {
     let cancelled = false;
-    getPortfolioHistory(7)
+    getPortfolioHistory(CHART_DAYS[historyRange])
       .then((h) => {
         if (!cancelled) setHistory(h);
       })
@@ -84,7 +89,7 @@ export default function HomeDashboard({
     return () => {
       cancelled = true;
     };
-  }, [cards.length]);
+  }, [cards.length, historyRange]);
 
   const ownedAll = useMemo(() => cards.filter((c) => !c.wishlist), [cards]);
 
@@ -132,6 +137,8 @@ export default function HomeDashboard({
   }
   const sparkPoints =
     hist.length >= 2 ? hist.map((h) => h.total_eur) : [avg30, total].filter((v) => v > 0);
+  const histPoints = hist.map((h) => h.total_eur);
+  const histDates = hist.map((h) => h.date);
 
   const dex = useMemo(() => {
     // nur echte Pokémon-Arten zählen (keine Trainer-/Energiekarten)
@@ -264,14 +271,37 @@ export default function HomeDashboard({
             )}
           </div>
 
-          <div className="mt-2 flex items-end justify-between gap-4">
+          <div className="mt-2">
             <div className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">
               {fmtEur(total)}
             </div>
-            <div className="w-24 shrink-0 pb-0.5">
-              <Sparkline points={sparkPoints} height={44} dot />
-            </div>
           </div>
+
+          {/* Preisverlauf mit Punkt-Auswahl (Scrubbing) – nur für die Gesamtsammlung */}
+          {activeLang === 'all' && histPoints.length >= 2 ? (
+            <>
+              <PortfolioChart points={histPoints} dates={histDates} hidden={false} />
+              <div className="mt-2 flex gap-1 rounded-full bg-surface-light/70 p-1">
+                {CHART_PILLS.map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setHistoryRange(p)}
+                    className={`flex-1 rounded-full py-1 text-[11px] font-bold transition-colors ${
+                      historyRange === p ? 'bg-primary text-background' : 'text-dim'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 flex justify-end">
+              <div className="w-24 shrink-0 pb-0.5">
+                <Sparkline points={sparkPoints} height={44} dot />
+              </div>
+            </div>
+          )}
 
           <div className="mt-4 border-t border-edge/70 pt-3">
             <div className="flex items-center justify-between gap-2 text-[11px] text-dim">
@@ -533,19 +563,26 @@ export default function HomeDashboard({
             </div>
           ) : (
           <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {perf.map(({ c, pct, abs }) => {
+            {perf.map(({ c, pct, abs }, idx) => {
               const up = pct >= 0;
               const col = up ? 'text-gain' : 'text-loss';
               const sign = up ? '+' : '−';
-              const pctTxt = `${sign}${Math.abs(pct).toFixed(Math.abs(pct) >= 100 ? 0 : 1).replace('.', ',')} %`;
+              const pctShort = `${Math.abs(pct).toFixed(Math.abs(pct) >= 100 ? 0 : 1).replace('.', ',')} %`;
+              const pctTxt = `${sign}${pctShort}`;
               const eurTxt = `${sign}${fmtEur(Math.abs(abs))}`;
+              const mainTxt = perfMetric === 'pct' ? pctTxt : eurTxt;
+              const subTxt = perfMetric === 'pct' ? eurTxt : pctTxt;
               return (
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
                   className="w-[31%] shrink-0 snap-start text-left transition active:scale-[0.98]"
                 >
-                  <div className="aspect-[63/88] w-full overflow-hidden rounded-xl border border-edge bg-surface shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50">
+                  <div
+                    className={`relative aspect-[63/88] w-full overflow-hidden rounded-2xl border-2 bg-surface shadow-[0_10px_22px_-12px_rgba(0,0,0,0.95)] transition ${
+                      up ? 'border-gain/40 hover:border-gain/70' : 'border-loss/40 hover:border-loss/70'
+                    }`}
+                  >
                     {c.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -559,15 +596,27 @@ export default function HomeDashboard({
                         {cardName(c.name, c.name_en)}
                       </span>
                     )}
+                    {/* Rang */}
+                    <span className="absolute left-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/75 text-[10px] font-extrabold text-white shadow backdrop-blur-sm">
+                      {idx + 1}
+                    </span>
+                    {/* Trend-Badge */}
+                    <span
+                      className={`absolute right-1 top-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
+                        up ? 'bg-gain text-black' : 'bg-loss text-white'
+                      }`}
+                    >
+                      {up ? '▲' : '▼'} {pctShort}
+                    </span>
                   </div>
-                  <div className="mt-1.5 truncate text-[11px] font-bold text-foreground">
+                  <div className="mt-1.5 truncate text-[11px] font-semibold text-foreground/90">
                     {cardName(c.name, c.name_en)}
                   </div>
-                  <div className={`text-[12px] font-extrabold leading-tight ${col}`}>
-                    {perfMetric === 'pct' ? pctTxt : eurTxt}
+                  <div className={`mt-0.5 text-[14px] font-extrabold leading-tight tabular-nums ${col}`}>
+                    {mainTxt}
                   </div>
-                  <div className={`text-[10px] font-semibold leading-tight ${col}`}>
-                    {perfMetric === 'pct' ? eurTxt : pctTxt}
+                  <div className="text-[10px] font-semibold leading-tight text-dim tabular-nums">
+                    {subTxt}
                   </div>
                 </button>
               );
