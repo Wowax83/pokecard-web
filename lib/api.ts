@@ -2,7 +2,8 @@ import { Card, CardSet, SearchResult } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://cards.merdia.de';
 
-export const fmtEur = (n: number) => '€' + n.toFixed(2);
+export const fmtEur = (n: number) =>
+  n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
 export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;

@@ -94,7 +94,7 @@ export default function PortfolioChart({
 
   const tipText =
     activeIdx != null
-      ? `${aDate ? fmtDay(aDate) + ' · ' : ''}${hidden ? '€ ••••' : fmtEur(aVal)}`
+      ? `${aDate ? fmtDay(aDate) + ' · ' : ''}${hidden ? '•••• €' : fmtEur(aVal)}`
       : '';
   const tipW = hidden ? 82 : 118;
   const tipX =

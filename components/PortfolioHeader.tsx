@@ -106,7 +106,7 @@ function PortfolioChart({
 
   const tipText =
     activeIdx != null
-      ? `${aDate ? fmtDay(aDate) + ' · ' : ''}${hidden ? '€ ••••' : fmtEur(aVal)}`
+      ? `${aDate ? fmtDay(aDate) + ' · ' : ''}${hidden ? '•••• €' : fmtEur(aVal)}`
       : '';
   const tipW = hidden ? 82 : 118;
   const tipX =
@@ -339,7 +339,7 @@ export default function PortfolioHeader({
         </div>
 
         <div className="mt-1.5 text-[38px] font-extrabold leading-none tracking-tight tabular-nums">
-          {hidden ? '€ ••••••' : fmtEur(total)}
+          {hidden ? '•••••• €' : fmtEur(total)}
         </div>
 
         {hasTrend && !hidden && (
