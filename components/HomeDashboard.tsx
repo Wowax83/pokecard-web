@@ -235,9 +235,9 @@ export default function HomeDashboard({
       })
       .filter(Boolean) as { c: Card; pct: number; abs: number }[];
     if (perfMode === 'gains') {
-      return rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 12);
+      return rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
     }
-    return rows.filter((r) => r.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 12);
+    return rows.filter((r) => r.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
   }, [owned, perfMode, perfRange]);
 
   const now = useMemo(
