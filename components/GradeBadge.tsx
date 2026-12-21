@@ -1,4 +1,5 @@
 import React from 'react';
+import { Scale } from 'lucide-react';
 
 const COMPANY_COLOR: Record<string, string> = {
   PSA: 'text-blue-600',
@@ -41,7 +42,7 @@ export default function GradeBadge({
   const [company, num] = splitGrade(grade);
   if (!company) return null;
   const key = company.toUpperCase();
-  const logo = COMPANY_LOGO[key];
+  const logo = key === 'CGC' ? undefined : COMPANY_LOGO[key];
   const color = COMPANY_COLOR[key] || 'text-primary';
   return (
     <span
@@ -49,7 +50,12 @@ export default function GradeBadge({
         compact ? 'px-1.5 py-[1.5px] text-[8px]' : 'px-1.5 py-0.5 text-[9px]'
       } ${className}`}
     >
-      {logo ? (
+      {key === 'CGC' ? (
+        <span className="flex items-center gap-[2px] text-rose-700">
+          <Scale size={compact ? 8 : 10} strokeWidth={2.5} />
+          <span className="uppercase">CGC</span>
+        </span>
+      ) : logo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={logo}
