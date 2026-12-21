@@ -22,6 +22,7 @@ import SearchBar from '@/components/SearchBar';
 import SetBrowser from '@/components/SetBrowser';
 import CameraScanner from '@/components/CameraScanner';
 import PokedexBrowser from '@/components/PokedexBrowser';
+import SearchResults from '@/components/SearchResults';
 import BottomNav from '@/components/BottomNav';
 import Settings from '@/components/Settings';
 
@@ -39,6 +40,8 @@ export default function Home() {
   const [homeResetKey, setHomeResetKey] = useState(0);
   const [showAllCards, setShowAllCards] = useState(false);
   const [listLang, setListLang] = useState<string>('all');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
   const reload = useCallback(async () => {
@@ -192,6 +195,16 @@ export default function Home() {
         aria-hidden
         className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
       />
+      {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
+      {searchOpen && searchTerm && (
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-background pb-10">
+          <SearchResults
+            query={searchTerm}
+            onBack={() => setSearchOpen(false)}
+            onAdd={handleAdd}
+          />
+        </div>
+      )}
       {notice && (
         <div className="fixed inset-x-6 bottom-24 z-50 rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-background shadow-xl">
           {notice}
@@ -275,6 +288,10 @@ export default function Home() {
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               onAdd={handleAdd}
+              onSearchSubmit={(q) => {
+                setSearchTerm(q);
+                setSearchOpen(true);
+              }}
               resetKey={homeResetKey}
             />
           )}
@@ -297,6 +314,10 @@ export default function Home() {
                 value={searchQuery}
                 onChange={setSearchQuery}
                 onAdd={handleAdd}
+                onSearchSubmit={(q) => {
+                  setSearchTerm(q);
+                  setSearchOpen(true);
+                }}
               />
             </>
           )}

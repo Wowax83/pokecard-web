@@ -1,0 +1,141 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { SearchResult } from '@/types';
+import { searchCards, fmtEur } from '@/lib/api';
+import { useLanguage } from '@/lib/i18n';
+import BackButton from '@/components/BackButton';
+import AddCardSheet from '@/components/AddCardSheet';
+
+function flagOf(lang?: string): string {
+  const k = (lang || 'de').toLowerCase();
+  if (k === 'en') return '🇬🇧';
+  if (k === 'ja' || k === 'jp') return '🇯🇵';
+  if (k === 'ko' || k === 'kr') return '🇰🇷';
+  if (k.startsWith('zh')) return '🇨🇳';
+  return '🇩🇪';
+}
+
+export default function SearchResults({
+  query,
+  onBack,
+  onAdd,
+}: {
+  query: string;
+  onBack: () => void;
+  onAdd: (
+    r: SearchResult,
+    opts?: {
+      language?: string;
+      condition?: string;
+      quantity?: number;
+      grade?: string;
+      wishlist?: boolean;
+      edition?: string;
+      variant?: string;
+      purchasePrice?: number;
+    },
+  ) => void;
+}) {
+  const { cardName } = useLanguage();
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    searchCards(query)
+      .then((r) => {
+        if (!alive) return;
+        setResults(r);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setResults([]);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [query]);
+
+  return (
+    <div className="px-4 pt-5">
+      <BackButton onClick={onBack} label="Zurück" />
+      <div className="mt-2 px-1">
+        <h1 className="text-[20px] font-extrabold tracking-tight">Suchergebnisse</h1>
+        <p className="mt-0.5 text-[11px] text-dim">
+          {loading
+            ? 'Suche läuft …'
+            : results.length === 0
+              ? `Keine Karten zu „${query}“ gefunden`
+              : `${results.length} Karte${results.length === 1 ? '' : 'n'} für „${query}“`}
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="py-12 text-center text-sm text-dim">Suche …</div>
+      ) : results.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-edge py-10 text-center text-sm text-dim">
+          Keine Treffer. Versuch es mit einem anderen Namen (Tippfehler werden toleriert).
+        </div>
+      ) : (
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
+          {results.map((r) => {
+            const p = r.price_eur > 0 ? fmtEur(r.price_eur) : '—';
+            const nm = cardName(r.name, r.name_en);
+            return (
+              <button
+                key={r.id}
+                onClick={() => setPendingCard(r)}
+                className="text-left transition active:scale-[0.98]"
+              >
+                <div className="relative aspect-[63/88] w-full overflow-hidden rounded-2xl border border-edge bg-surface shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50">
+                  {r.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={r.image_url}
+                      alt={nm}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
+                      {nm}
+                    </span>
+                  )}
+                  <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/85 to-black/55 px-1.5 py-1 backdrop-blur-[2px]">
+                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                      {flagOf(r.lang)}
+                    </span>
+                    <span className="truncate text-[11px] font-extrabold leading-none text-white">
+                      {p}
+                    </span>
+                  </span>
+                </div>
+                <div className="mt-1.5 truncate text-[11px] font-bold text-foreground">{nm}</div>
+                <div className="truncate text-[10px] text-dim">
+                  {r.set_name}
+                  {r.number ? ` · #${r.number}` : ''}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {pendingCard && (
+        <AddCardSheet
+          card={pendingCard}
+          onClose={() => setPendingCard(null)}
+          onConfirm={(opts) => {
+            onAdd(pendingCard, opts);
+            setPendingCard(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}

@@ -41,6 +41,7 @@ export default function HomeDashboard({
   searchQuery,
   onSearchChange,
   onAdd,
+  onSearchSubmit,
   resetKey,
 }: {
   cards: Card[];
@@ -52,6 +53,7 @@ export default function HomeDashboard({
   searchQuery: string;
   onSearchChange: (v: string) => void;
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }) => void;
+  onSearchSubmit?: (q: string) => void;
   resetKey?: number;
 }) {
   const { cardName } = useLanguage();
@@ -232,7 +234,12 @@ export default function HomeDashboard({
   return (
     <div className="pt-5">
       {/* Suche oben (Karten suchen & hinzufügen) */}
-      <SearchBar value={searchQuery} onChange={onSearchChange} onAdd={onAdd} />
+      <SearchBar
+        value={searchQuery}
+        onChange={onSearchChange}
+        onAdd={onAdd}
+        onSearchSubmit={onSearchSubmit}
+      />
 
       <div className="px-4 pt-4">
       <div className="flex items-end justify-between">

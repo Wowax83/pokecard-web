@@ -11,10 +11,12 @@ export default function SearchBar({
   value,
   onChange,
   onAdd,
+  onSearchSubmit,
 }: {
   value: string;
   onChange: (v: string) => void;
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
+  onSearchSubmit?: (q: string) => void;
 }) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -44,13 +46,26 @@ export default function SearchBar({
     <>
       <div className="px-5 pt-4">
       <div className="relative">
-        <Search
-          size={17}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim"
-        />
+        <button
+          type="button"
+          aria-label="Suchen"
+          onClick={() => {
+            const q = value.trim();
+            if (q.length >= 2 && onSearchSubmit) onSearchSubmit(q);
+          }}
+          className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-dim transition hover:text-primary"
+        >
+          <Search size={17} />
+        </button>
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              const q = value.trim();
+              if (q.length >= 2 && onSearchSubmit) onSearchSubmit(q);
+            }
+          }}
           placeholder={t('search.placeholder')}
           className="w-full rounded-full border border-edge bg-surface-light py-3 pl-10 pr-4 text-[15px] text-foreground outline-none placeholder:text-dim"
         />
