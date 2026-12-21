@@ -35,6 +35,7 @@ export default function SetBrowser({
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
   const [langFilter, setLangFilter] = useState<string>('de');
+  const [rarityFilter, setRarityFilter] = useState<string | null>(null);
   const { cardName } = useLanguage();
 
   const swipeBackToSets = useSwipeBack(() => {
@@ -129,12 +130,18 @@ export default function SetBrowser({
 
   function openSet(s: CardSet) {
     setSelected(s);
+    setRarityFilter(null);
     setCardsLoading(true);
     getSetCards(s.set_id)
       .then((d) => setCards(d))
       .catch(() => setCards([]))
       .finally(() => setCardsLoading(false));
   }
+
+  // Nach Raritäts-Stufe gefilterte Karten (Klick auf die Legende oben)
+  const shownCards = rarityFilter
+    ? cards.filter((c) => rarityTier(c.rarity).icon === rarityFilter)
+    : cards;
 
   // Karten-Detailansicht (beim Antippen einer Karte)
   if (selectedCard) {
@@ -169,6 +176,7 @@ export default function SetBrowser({
           onClick={() => {
             setSelected(null);
             setCards([]);
+            setRarityFilter(null);
           }}
           label="Alle Sets"
         />
@@ -196,33 +204,48 @@ export default function SetBrowser({
         </div>
         {!cardsLoading && rarityLegend.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
-            {rarityLegend.map((e) => (
-              <span
-                key={e.icon}
-                className="flex items-center gap-1.5 rounded-full border border-primary/45 bg-primary/15 px-2.5 py-1 text-[11px] shadow-[0_0_12px_-4px_var(--primary)]"
-              >
-                <span className="text-xs font-bold text-primary">{e.icon}</span>
-                <span className="font-bold text-primary">{e.count}</span>
-                <span className="font-bold text-foreground">{e.total > 0 ? fmtEur(e.total) : '—'}</span>
-              </span>
-            ))}
+            {rarityLegend.map((e) => {
+              const active = rarityFilter === e.icon;
+              return (
+                <button
+                  key={e.icon}
+                  onClick={() => setRarityFilter(active ? null : e.icon)}
+                  title={`${e.label} – filtern`}
+                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition ${
+                    active
+                      ? 'border-primary bg-primary text-background shadow-[0_0_12px_-2px_var(--primary)]'
+                      : 'border-primary/45 bg-primary/15 shadow-[0_0_12px_-4px_var(--primary)]'
+                  }`}
+                >
+                  <span className={`text-xs font-bold ${active ? 'text-background' : 'text-primary'}`}>{e.icon}</span>
+                  <span className={`font-bold ${active ? 'text-background' : 'text-primary'}`}>{e.count}</span>
+                  <span className={`font-bold ${active ? 'text-background' : 'text-foreground'}`}>
+                    {e.total > 0 ? fmtEur(e.total) : '—'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
         {!cardsLoading && cards.length > 0 && (
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs text-dim">{cards.length} Karten</span>
+            <span className="text-xs text-dim">
+              {rarityFilter
+                ? `${shownCards.length} von ${cards.length} Karten · ${rarityLegend.find((e) => e.icon === rarityFilter)?.label || ''} (Filter zurücksetzen)`
+                : `${cards.length} Karten`}
+            </span>
             <ViewToggle view={viewMode} onChange={setViewMode} />
           </div>
         )}
         {cardsLoading ? (
           <div className="py-8 text-center text-sm text-dim">Lade Karten…</div>
-        ) : cards.length === 0 ? (
+        ) : shownCards.length === 0 ? (
           <div className="py-8 text-center text-sm text-dim">
             Keine Karten gefunden.
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-3 gap-2.5">
-            {cards.map((c) => {
+            {shownCards.map((c) => {
               const info = collectionInfo.get(c.id);
               const owned = (info?.qty || 0) > 0;
               return (
@@ -242,7 +265,7 @@ export default function SetBrowser({
             })}
           </div>
         ) : (
-          cards.map((c) => (
+          shownCards.map((c) => (
             <div
               key={c.id}
               onClick={() => setSelectedCard(c)}
