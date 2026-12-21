@@ -35,6 +35,7 @@ export default function CameraScanner({
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shotUrl, setShotUrl] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
@@ -212,6 +213,18 @@ export default function CameraScanner({
     return grabBlob(1920, 0.92, false);
   }
 
+  function clearShot() {
+    setShotUrl((u) => {
+      if (u) URL.revokeObjectURL(u);
+      return null;
+    });
+  }
+
+  useEffect(() => {
+    if (pendingCard) clearShot();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingCard]);
+
   async function snap() {
     const video = videoRef.current;
     if (!video) return;
@@ -233,7 +246,23 @@ export default function CameraScanner({
       setStatus('Fehler: Bild konnte nicht erstellt werden.');
       return;
     }
+    // Aufnahme während der Analyse anzeigen
+    const url = URL.createObjectURL(blob);
+    setShotUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return url;
+    });
     await recognize(blob);
+    // Kein Treffer → Bild nach kurzer Zeit ausblenden (bei Treffer schließt das Sheet es)
+    window.setTimeout(() => {
+      setShotUrl((u) => {
+        if (u === url) {
+          URL.revokeObjectURL(u);
+          return null;
+        }
+        return u;
+      });
+    }, 2000);
   }
 
   async function toggleTorch() {
@@ -426,6 +455,22 @@ export default function CameraScanner({
           </button>
         </div>
       </div>
+
+      {/* Aufgenommenes Foto während der Analyse */}
+      {shotUrl && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 backdrop-blur-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={shotUrl}
+            alt="Aufnahme"
+            className="max-h-[62%] max-w-full rounded-2xl border border-white/20 object-contain shadow-2xl"
+          />
+          <div className="flex items-center gap-2 text-sm font-semibold text-white">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            Wird analysiert …
+          </div>
+        </div>
+      )}
 
       {pendingCard && (
         <AddCardSheet
