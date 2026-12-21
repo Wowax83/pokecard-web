@@ -1,6 +1,7 @@
 'use client';
 
 import { Heart } from 'lucide-react';
+import GradeBadge from './GradeBadge';
 
 // Raritäts-Kategorie (deutsche Raritäten → Symbol + Label für die Legende)
 export function rarityTier(r?: string): { icon: string; label: string } {
@@ -10,12 +11,6 @@ export function rarityTier(r?: string): { icon: string; label: string } {
   if (v.includes('doppelselten')) return { icon: '★★', label: 'Doppelt selten' };
   if (v.includes('hyper') || v.includes('ultra') || v.includes('mega')) return { icon: '★★★', label: 'Hyper selten' };
   return { icon: '★', label: 'Selten' };
-}
-
-function parseGrade(g: string): { company: string; grade: string } {
-  const parts = (g || '').trim().split(/\s+/);
-  if (parts.length <= 1) return { company: parts[0] || '', grade: '' };
-  return { company: parts[0], grade: parts.slice(1).join(' ').replace('.', ',') };
 }
 
 export default function SetCardTile({
@@ -77,24 +72,9 @@ export default function SetCardTile({
         {/* oben links: Grading-Kürzel + Note (klein) und Anzahl der Karten */}
         {(!!quantity && quantity > 0) || (grades && grades.length > 0) ? (
           <div className="absolute left-1 top-1 flex flex-col items-start gap-1">
-            {(grades || []).slice(0, 2).map((g, i) => {
-              const pg = parseGrade(g);
-              return (
-                <span
-                  key={i}
-                  className="rounded-md bg-background/85 px-1.5 py-0.5 text-center leading-none backdrop-blur-sm"
-                >
-                  <span className="block text-[8px] font-bold uppercase tracking-wide text-primary">
-                    {pg.company}
-                  </span>
-                  {pg.grade && (
-                    <span className="mt-0.5 block text-[10px] font-bold text-foreground">
-                      {pg.grade}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
+            {(grades || []).slice(0, 2).map((g, i) => (
+              <GradeBadge key={i} grade={g} compact />
+            ))}
             {!!quantity && quantity > 0 && (
               <span className="rounded-md bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
                 {quantity}×

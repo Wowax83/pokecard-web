@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Heart } from 'lucide-react';
+import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -507,11 +508,7 @@ export default function HomeDashboard({
                     {cardName(c.name, c.name_en)}
                   </span>
                 )}
-                {c.grade && (
-                  <span className="absolute right-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
-                    {c.grade}
-                  </span>
-                )}
+                {c.grade && <GradeBadge grade={c.grade} className="absolute right-1 top-1" />}
                 {c.quantity > 1 && (
                   <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
                     {c.quantity}×
@@ -569,11 +566,7 @@ export default function HomeDashboard({
                       {cardName(c.name, c.name_en)}
                     </span>
                   )}
-                  {c.grade && (
-                    <span className="absolute right-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
-                      {c.grade}
-                    </span>
-                  )}
+                  {c.grade && <GradeBadge grade={c.grade} className="absolute right-1 top-1" />}
                   {c.quantity > 1 && (
                     <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
                       {c.quantity}×

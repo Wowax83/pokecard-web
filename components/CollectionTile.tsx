@@ -1,6 +1,7 @@
 'use client';
 
 import { Heart } from 'lucide-react';
+import GradeBadge from './GradeBadge';
 
 function langFlag(l?: string): string {
   if (l === 'DE') return '🇩🇪';
@@ -100,9 +101,7 @@ export default function CollectionTile({
         <div className="truncate text-xs font-semibold text-foreground">{name}</div>
         <div className="mt-0.5 flex min-h-[14px] items-center gap-1 text-xs leading-none">
           {grade ? (
-            <span className="truncate rounded bg-primary/15 px-1 py-0.5 text-[10px] font-bold text-primary">
-              {grade}
-            </span>
+            <GradeBadge grade={grade} />
           ) : condition ? (
             <span className="truncate text-[10px] text-dim">{condition}</span>
           ) : null}
