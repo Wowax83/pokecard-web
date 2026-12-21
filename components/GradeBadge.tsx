@@ -19,6 +19,10 @@ const COMPANY_LOGO: Record<string, string> = {
   BGS: '/grades/bgs.png',
   GSG: '/grades/gsg.png',
   ACE: '/grades/ace.png',
+  SGC: '/grades/sgc.png',
+  TAG: '/grades/tag.png',
+  PCA: '/grades/pca.png',
+  AOG: '/grades/aog.png',
 };
 
 export function splitGrade(g?: string): [string, string] {

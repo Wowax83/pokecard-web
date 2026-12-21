@@ -390,7 +390,7 @@ export default function CardDetail<T extends CardDetailData>({
             return (
               <>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {['PSA', 'CGC', 'BGS', 'SGC', 'GSG', 'AOG', 'ACE'].map((c) => (
+                  {['PSA', 'CGC', 'BGS', 'SGC', 'TAG', 'GSG', 'AOG', 'ACE', 'PCA'].map((c) => (
                     <button
                       key={c}
                       onClick={() => onGradeChange(`${c} ${num}`)}
