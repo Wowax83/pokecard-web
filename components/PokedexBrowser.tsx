@@ -62,6 +62,26 @@ function pad3(n: number) {
   return String(n).padStart(3, '0');
 }
 
+/** Editierdistanz (Levenshtein) für tolerante Namenssuche */
+function lev(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  const dp: number[] = new Array(n + 1);
+  for (let j = 0; j <= n; j++) dp[j] = j;
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
+
 export default function PokedexBrowser({
   cards,
   onScan,
@@ -182,14 +202,24 @@ export default function PokedexBrowser({
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const numQ = /^#?(\d{1,4})$/.exec(q);
-    return dex.filter((e) => {
+    const base = dex.filter((e) => {
       const cnt = counts.get(e.id) || 0;
       if (filter === 'caught' && cnt === 0) return false;
       if (filter === 'missing' && cnt > 0) return false;
-      if (!q) return true;
-      if (numQ) return e.id === Number(numQ[1]) || pad3(e.id).includes(numQ[1]);
-      return basePokemonName(e.name).includes(q);
+      return true;
     });
+    if (!q) return base;
+    if (numQ) return base.filter((e) => e.id === Number(numQ[1]) || pad3(e.id).includes(numQ[1]));
+    const direct = base.filter((e) => basePokemonName(e.name).includes(q));
+    if (direct.length > 0 || q.length < 3) return direct;
+    // Tippfehler-Toleranz: Editierdistanz ≤ 2 (bei kurzen Namen 1)
+    const tol = q.length <= 4 ? 1 : 2;
+    return base
+      .map((e) => ({ e, d: lev(q, basePokemonName(e.name)) }))
+      .filter((x) => x.d <= tol)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 24)
+      .map((x) => x.e);
   }, [dex, counts, filter, query]);
 
   return (
