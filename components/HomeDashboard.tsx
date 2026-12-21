@@ -421,7 +421,7 @@ export default function HomeDashboard({
                     {c.quantity}×
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/85 to-black/55 px-1.5 py-1 backdrop-blur-[2px]">
+                <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
                   {langFlag(c.language) && (
                     <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
                       {langFlag(c.language)}
@@ -621,6 +621,17 @@ export default function HomeDashboard({
                       }`}
                     >
                       {up ? '▲' : '▼'} {pctShort}
+                    </span>
+                    {/* Preis-Bubble wie bei „Zuletzt hinzugefügt“ */}
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
+                      {langFlag(c.language) && (
+                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                          {langFlag(c.language)}
+                        </span>
+                      )}
+                      <span className="truncate text-[11px] font-extrabold leading-none text-white">
+                        {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
+                      </span>
                     </span>
                   </div>
                   <div className="mt-1.5 truncate text-[11px] font-semibold text-foreground/90">
