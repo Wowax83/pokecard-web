@@ -325,40 +325,41 @@ export default function HomeDashboard({
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
-                  className="w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
+                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
                 >
-                  <div className="aspect-[63/88] w-full bg-background">
-                    {c.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={c.image_url}
-                        alt={cardName(c.name, c.name_en)}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
-                        {cardName(c.name, c.name_en)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-1 bg-white px-1.5 py-1.5 text-black">
-                    <span className="flex min-w-0 items-center gap-1">
-                      {flag && (
-                        <span className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full bg-black/10 text-[8px] leading-none">
-                          {flag}
-                        </span>
-                      )}
-                      <span className="truncate text-[11px] font-extrabold leading-none">
-                        {p > 0 ? fmtEur(p) : '—'}
-                      </span>
+                  {c.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={c.image_url}
+                      alt={cardName(c.name, c.name_en)}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
+                      {cardName(c.name, c.name_en)}
                     </span>
-                    {c.grade && (
-                      <span className="shrink-0 rounded bg-black/10 px-1 py-0.5 text-[8px] font-bold leading-none">
-                        {c.grade}
+                  )}
+                  {c.grade && (
+                    <span className="absolute right-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
+                      {c.grade}
+                    </span>
+                  )}
+                  {c.quantity > 1 && (
+                    <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
+                      {c.quantity}×
+                    </span>
+                  )}
+                  <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/85 to-black/55 px-1.5 py-1 backdrop-blur-[2px]">
+                    {flag && (
+                      <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] leading-none">
+                        {flag}
                       </span>
                     )}
-                  </div>
+                    <span className="truncate text-[11px] font-extrabold leading-none text-white">
+                      {p > 0 ? fmtEur(p) : '—'}
+                    </span>
+                  </span>
                 </button>
               );
             })}
@@ -371,7 +372,7 @@ export default function HomeDashboard({
         <div className="mt-7">
           <h2 className="text-[15px] font-bold tracking-tight">Top-Performances des Monats</h2>
           <div className="mt-2.5 flex items-center justify-between gap-2">
-            <div className="flex gap-0.5 rounded-full bg-surface-light/70 p-0.5">
+            <div className="flex gap-1.5">
               {(
                 [
                   ['gains', 'Gewinne'],
@@ -381,15 +382,17 @@ export default function HomeDashboard({
                 <button
                   key={m}
                   onClick={() => setPerfMode(m)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                    perfMode === m ? 'bg-foreground text-background' : 'text-dim'
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    perfMode === m
+                      ? 'bg-foreground text-background'
+                      : 'bg-surface-light text-dim'
                   }`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div className="flex gap-0.5 rounded-full bg-surface-light/70 p-0.5">
+            <div className="flex gap-1.5">
               {(
                 [
                   ['eur', '€'],
@@ -399,8 +402,10 @@ export default function HomeDashboard({
                 <button
                   key={m}
                   onClick={() => setPerfMetric(m)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                    perfMetric === m ? 'bg-foreground text-background' : 'text-dim'
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    perfMetric === m
+                      ? 'bg-foreground text-background'
+                      : 'bg-surface-light text-dim'
                   }`}
                 >
                   {label}
