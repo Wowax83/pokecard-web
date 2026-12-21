@@ -1,5 +1,7 @@
 'use client';
 
+import { Heart } from 'lucide-react';
+
 // Raritäts-Kategorie (deutsche Raritäten → Symbol + Label für die Legende)
 export function rarityTier(r?: string): { icon: string; label: string } {
   const v = (r || '').toLowerCase();
@@ -24,6 +26,8 @@ export default function SetCardTile({
   owned,
   quantity,
   grades,
+  wishlisted,
+  onToggleWishlist,
   onClick,
   onAdd,
 }: {
@@ -34,6 +38,8 @@ export default function SetCardTile({
   owned: boolean;
   quantity?: number;
   grades?: string[];
+  wishlisted?: boolean;
+  onToggleWishlist?: () => void;
   onClick: () => void;
   onAdd?: () => void;
 }) {
@@ -96,17 +102,36 @@ export default function SetCardTile({
             )}
           </div>
         ) : null}
-        {onAdd && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onAdd();
-            }}
-            aria-label="Zur Sammlung"
-            className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm font-bold text-background"
-          >
-            +
-          </button>
+        {(onAdd || onToggleWishlist) && (
+          <div className="absolute right-1 top-1 flex items-center gap-1">
+            {onToggleWishlist && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleWishlist();
+                }}
+                aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Als Favorit merken'}
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-background/85"
+              >
+                <Heart
+                  size={13}
+                  className={wishlisted ? 'fill-red-500 text-red-500' : 'text-dim'}
+                />
+              </button>
+            )}
+            {onAdd && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd();
+                }}
+                aria-label="Zur Sammlung"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm font-bold text-background"
+              >
+                +
+              </button>
+            )}
+          </div>
         )}
       </div>
       <div className="px-2 py-1.5">

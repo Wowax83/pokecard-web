@@ -425,6 +425,8 @@ export default function Home() {
             onAdd={handleAdd}
             onSelectionChange={setBrowsingSet}
             collectionInfo={collectionInfo}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
             resetKey={homeResetKey}
           />
         </>

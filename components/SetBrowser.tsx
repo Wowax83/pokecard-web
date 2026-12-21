@@ -17,11 +17,15 @@ export default function SetBrowser({
   onAdd,
   onSelectionChange,
   collectionInfo,
+  wishlistIds,
+  onToggleWishlist,
   resetKey,
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
   collectionInfo: Map<string, { qty: number; grades: string[] }>;
+  wishlistIds?: Set<string>;
+  onToggleWishlist?: (c: SearchResult) => void;
   resetKey?: number;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
@@ -259,6 +263,10 @@ export default function SetBrowser({
                   quantity={info?.qty || 0}
                   grades={info?.grades || []}
                   onClick={() => setSelectedCard(c)}
+                  wishlisted={!!wishlistIds?.has(c.id)}
+                  onToggleWishlist={
+                    !owned && onToggleWishlist ? () => onToggleWishlist(c) : undefined
+                  }
                   onAdd={() => setPendingCard(c)}
                 />
               );
@@ -292,6 +300,28 @@ export default function SetBrowser({
                   </div>
                 )}
               </div>
+              {(collectionInfo.get(c.id)?.qty || 0) === 0 && onToggleWishlist && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleWishlist(c);
+                  }}
+                  aria-label={
+                    wishlistIds?.has(c.id) ? 'Von Wunschliste entfernen' : 'Als Favorit merken'
+                  }
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-light"
+                >
+                  <span
+                    className={
+                      wishlistIds?.has(c.id)
+                        ? 'text-red-500'
+                        : 'text-dim'
+                    }
+                  >
+                    {wishlistIds?.has(c.id) ? '♥' : '♡'}
+                  </span>
+                </button>
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();

@@ -188,12 +188,6 @@ export default function HomeDashboard({
     return { graded, dupes };
   }, [owned, dupIds]);
 
-  const wishIds = useMemo(() => {
-    const s = new Set<string>();
-    for (const w of wishes) if (w.card_id) s.add(w.card_id);
-    return s;
-  }, [wishes]);
-
   const top = useMemo(() => {
     let list = owned;
     if (quick === 'graded') list = owned.filter((c) => !!c.grade);
@@ -503,18 +497,14 @@ export default function HomeDashboard({
                     {cardName(c.name, c.name_en)}
                   </span>
                 )}
-                {(c.grade || c.quantity > 1) && (
-                  <span className="absolute left-1 top-1 flex items-center gap-1">
-                    {c.quantity > 1 && (
-                      <span className="rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
-                        {c.quantity}×
-                      </span>
-                    )}
-                    {c.grade && (
-                      <span className="rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
-                        {c.grade}
-                      </span>
-                    )}
+                {c.grade && (
+                  <span className="absolute right-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
+                    {c.grade}
+                  </span>
+                )}
+                {c.quantity > 1 && (
+                  <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
+                    {c.quantity}×
                   </span>
                 )}
                 <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
@@ -526,20 +516,6 @@ export default function HomeDashboard({
                   <span className="truncate text-[11px] font-extrabold leading-none text-white">
                     {p > 0 ? fmtEur(p) : '—'}
                   </span>
-                </span>
-                <span
-                  role="button"
-                  aria-label="Zur Wunschliste"
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    onToggleWishlist?.(c);
-                  }}
-                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
-                >
-                  <Heart
-                    size={13}
-                    className={wishIds.has(c.card_id || '') ? 'fill-red-500 text-red-500' : ''}
-                  />
                 </span>
               </button>
             );
@@ -583,18 +559,14 @@ export default function HomeDashboard({
                       {cardName(c.name, c.name_en)}
                     </span>
                   )}
-                  {(c.grade || c.quantity > 1) && (
-                    <span className="absolute left-1 top-1 flex items-center gap-1">
-                      {c.quantity > 1 && (
-                        <span className="rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
-                          {c.quantity}×
-                        </span>
-                      )}
-                      {c.grade && (
-                        <span className="rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
-                          {c.grade}
-                        </span>
-                      )}
+                  {c.grade && (
+                    <span className="absolute right-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-primary shadow backdrop-blur-sm">
+                      {c.grade}
+                    </span>
+                  )}
+                  {c.quantity > 1 && (
+                    <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">
+                      {c.quantity}×
                     </span>
                   )}
                   {/* Preis-/Sprach-Bubble (schwebend, wie im Referenzbild) */}
@@ -607,20 +579,6 @@ export default function HomeDashboard({
                     <span className="truncate text-[11px] font-extrabold leading-none text-white">
                       {p > 0 ? fmtEur(p) : '—'}
                     </span>
-                  </span>
-                  <span
-                    role="button"
-                    aria-label="Zur Wunschliste"
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onToggleWishlist?.(c);
-                    }}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
-                  >
-                    <Heart
-                      size={13}
-                      className={wishIds.has(c.card_id || '') ? 'fill-red-500 text-red-500' : ''}
-                    />
                   </span>
                 </button>
               );
@@ -744,7 +702,7 @@ export default function HomeDashboard({
                     </span>
                     {/* Trend-Badge */}
                     <span
-                      className={`absolute bottom-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
+                      className={`absolute right-1 top-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
                         up ? 'bg-gain text-black' : 'bg-loss text-white'
                       }`}
                     >
@@ -760,20 +718,6 @@ export default function HomeDashboard({
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
                         {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
                       </span>
-                    </span>
-                    <span
-                      role="button"
-                      aria-label="Zur Wunschliste"
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        onToggleWishlist?.(c);
-                      }}
-                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
-                    >
-                      <Heart
-                        size={13}
-                        className={wishIds.has(c.card_id || '') ? 'fill-red-500 text-red-500' : ''}
-                      />
                     </span>
                   </div>
                   <div className="mt-1.5 truncate text-[11px] font-semibold text-foreground/90">
