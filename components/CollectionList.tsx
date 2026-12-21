@@ -243,7 +243,6 @@ export default function CollectionList({
                 onClick={() => setSelectedCard(c)}
                 wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
                 onToggleWishlist={onToggleWishlist ? () => onToggleWishlist(c) : undefined}
-                onDelete={withDelete ? () => onDelete(c.id) : undefined}
               />
             );
           })}
@@ -330,18 +329,7 @@ export default function CollectionList({
                         />
                       </button>
                     )}
-                    {withDelete && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(main.id);
-                        }}
-                        aria-label="Entfernen"
-                        className="px-1 text-lg text-dim"
-                      >
-                        ✕
-                      </button>
-                    )}
+
                   </div>
                 </div>
                 {showBreakdown && (

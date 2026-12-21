@@ -20,7 +20,6 @@ export default function CollectionTile({
   wishlisted,
   onToggleWishlist,
   onClick,
-  onDelete,
 }: {
   name: string;
   image_url?: string;
@@ -32,7 +31,6 @@ export default function CollectionTile({
   wishlisted?: boolean;
   onToggleWishlist?: () => void;
   onClick: () => void;
-  onDelete?: () => void;
 }) {
   const flag = langFlag(language);
   return (
@@ -55,54 +53,47 @@ export default function CollectionTile({
           </div>
         )}
       </div>
+
+      {/* oben links: Grading-Emblem */}
+      {grade && <GradeBadge grade={grade} className="absolute left-1 top-1" />}
+
+      {/* oben rechts: Herz (Wunschliste) */}
+      {onToggleWishlist && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleWishlist();
+          }}
+          aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
+          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 shadow-md backdrop-blur-sm transition active:scale-90"
+        >
+          <Heart
+            size={14}
+            strokeWidth={2.2}
+            className={
+              wishlisted ? 'fill-red-500 text-red-500' : 'fill-none text-white'
+            }
+          />
+        </button>
+      )}
+
+      {/* Menge: unten rechts */}
       {badge && (
-        <span className="absolute left-1 top-1 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+        <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white backdrop-blur-sm">
           {badge}
         </span>
       )}
+
       {priceText && priceText !== '—' && (
         <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-bold text-foreground backdrop-blur-sm">
           {flag && <span className="text-[10px] leading-none">{flag}</span>}
           {priceText}
         </span>
       )}
-      {(onToggleWishlist || onDelete) && (
-        <div className="absolute right-1 top-1 flex items-center gap-1">
-          {onDelete && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              aria-label="Entfernen"
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-background/80 text-xs font-bold text-loss"
-            >
-              ✕
-            </button>
-          )}
-          {onToggleWishlist && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleWishlist();
-              }}
-              aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-background/80"
-            >
-              <Heart
-                size={13}
-                className={wishlisted ? 'fill-red-500 text-red-500' : 'text-dim'}
-              />
-            </button>
-          )}
-        </div>
-      )}
       <div className="px-2 pb-2 pt-1.5">
         <div className="truncate text-xs font-semibold text-foreground">{name}</div>
         <div className="mt-0.5 flex min-h-[14px] items-center gap-1 text-xs leading-none">
-          {grade ? (
-            <GradeBadge grade={grade} />
-          ) : condition ? (
+          {condition && !grade ? (
             <span className="truncate text-[10px] text-dim">{condition}</span>
           ) : null}
         </div>
