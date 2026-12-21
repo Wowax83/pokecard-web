@@ -242,11 +242,13 @@ export default function HomeDashboard({
                     {c.quantity}×
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-1.5 pb-1.5 pt-5">
-                  <span className="block truncate text-[9px] font-medium text-white/80">
-                    {cardName(c.name, c.name_en)}
-                  </span>
-                  <span className="block text-[12px] font-extrabold text-white">
+                <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-black/70 px-1.5 py-1 backdrop-blur-sm">
+                  {langFlag(c.language) && (
+                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] leading-none">
+                      {langFlag(c.language)}
+                    </span>
+                  )}
+                  <span className="truncate text-[11px] font-extrabold leading-none text-white">
                     {p > 0 ? fmtEur(p) : '—'}
                   </span>
                 </span>
@@ -259,13 +261,13 @@ export default function HomeDashboard({
       {/* Zuletzt hinzugefügt – horizontal scrollbar */}
       {recent.length > 0 && (
         <>
-          <div className="mt-7 flex items-center justify-between">
-            <h2 className="text-[15px] font-bold">Zuletzt hinzugefügt</h2>
-            <button onClick={onShowAll} className="text-xs font-semibold text-dim">
+          <div className="mt-5 flex items-center justify-between">
+            <h2 className="text-[13px] font-bold">Zuletzt hinzugefügt</h2>
+            <button onClick={onShowAll} className="text-[11px] font-semibold text-dim">
               Alle anzeigen
             </button>
           </div>
-          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {recent.map((c) => {
               const p = effectiveValue(c);
               const flag = langFlag(c.language);
@@ -273,7 +275,7 @@ export default function HomeDashboard({
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
-                  className="w-[42%] shrink-0 snap-start overflow-hidden rounded-2xl border border-edge bg-surface text-left transition active:scale-[0.98]"
+                  className="w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left transition active:scale-[0.98]"
                 >
                   <div className="aspect-[63/88] w-full bg-background">
                     {c.image_url ? (
@@ -290,13 +292,19 @@ export default function HomeDashboard({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center justify-between gap-1 bg-white px-2.5 py-2 text-black">
-                    <span className="flex items-center gap-1 truncate text-[13px] font-extrabold">
-                      {flag && <span className="text-[10px] leading-none">{flag}</span>}
-                      {p > 0 ? fmtEur(p) : '—'}
+                  <div className="flex items-center justify-between gap-1 bg-white px-1.5 py-1.5 text-black">
+                    <span className="flex min-w-0 items-center gap-1">
+                      {flag && (
+                        <span className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full bg-black/10 text-[8px] leading-none">
+                          {flag}
+                        </span>
+                      )}
+                      <span className="truncate text-[11px] font-extrabold leading-none">
+                        {p > 0 ? fmtEur(p) : '—'}
+                      </span>
                     </span>
                     {c.grade && (
-                      <span className="shrink-0 rounded bg-black/10 px-1 py-0.5 text-[9px] font-bold">
+                      <span className="shrink-0 rounded bg-black/10 px-1 py-0.5 text-[8px] font-bold leading-none">
                         {c.grade}
                       </span>
                     )}
