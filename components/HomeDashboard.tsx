@@ -40,6 +40,8 @@ export default function HomeDashboard({
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
+  const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
+  const [perfMetric, setPerfMetric] = useState<'eur' | 'pct'>('eur');
 
   useEffect(() => {
     let alive = true;
@@ -106,6 +108,25 @@ export default function HomeDashboard({
         .slice(0, 10),
     [owned],
   );
+
+  // Top-Performances des Monats: aktueller Preis vs. 30-Tage-Schnitt (avg30)
+  const perf = useMemo(() => {
+    const rows = owned
+      .map((c) => {
+        const p = effectiveValue(c);
+        const a30 = c.avg30 || 0;
+        if (!(p > 0) || !(a30 > 0)) return null;
+        const abs = (p - a30) * (c.quantity || 1);
+        const pct = ((p - a30) / a30) * 100;
+        if (Math.abs(pct) < 0.5) return null;
+        return { c, pct, abs };
+      })
+      .filter(Boolean) as { c: Card; pct: number; abs: number }[];
+    if (perfMode === 'gains') {
+      return rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 12);
+    }
+    return rows.filter((r) => r.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 12);
+  }, [owned, perfMode]);
 
   const now = useMemo(
     () =>
@@ -319,6 +340,92 @@ export default function HomeDashboard({
             })}
           </div>
         </>
+      )}
+
+      {/* Top-Performances des Monats */}
+      {perf.length > 0 && (
+        <div className="mt-7">
+          <h2 className="text-[15px] font-bold">Top-Performances des Monats</h2>
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <div className="flex gap-0.5 rounded-full bg-surface-light/70 p-0.5">
+              {(
+                [
+                  ['gains', 'Gewinne'],
+                  ['losses', 'Verluste'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  onClick={() => setPerfMode(m)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    perfMode === m ? 'bg-foreground text-background' : 'text-dim'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-0.5 rounded-full bg-surface-light/70 p-0.5">
+              {(
+                [
+                  ['eur', '€'],
+                  ['pct', '%'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  onClick={() => setPerfMetric(m)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    perfMetric === m ? 'bg-foreground text-background' : 'text-dim'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {perf.map(({ c, pct, abs }) => {
+              const up = pct >= 0;
+              const col = up ? 'text-gain' : 'text-loss';
+              const sign = up ? '+' : '−';
+              const pctTxt = `${sign}${Math.abs(pct).toFixed(Math.abs(pct) >= 100 ? 0 : 1).replace('.', ',')} %`;
+              const eurTxt = `${sign}${fmtEur(Math.abs(abs))}`;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCard(c)}
+                  className="w-[31%] shrink-0 snap-start text-left transition active:scale-[0.98]"
+                >
+                  <div className="aspect-[63/88] w-full overflow-hidden rounded-xl border border-edge bg-surface">
+                    {c.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.image_url}
+                        alt={cardName(c.name, c.name_en)}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
+                        {cardName(c.name, c.name_en)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1.5 truncate text-[11px] font-bold text-foreground">
+                    {cardName(c.name, c.name_en)}
+                  </div>
+                  <div className={`text-[12px] font-extrabold leading-tight ${col}`}>
+                    {perfMetric === 'pct' ? pctTxt : eurTxt}
+                  </div>
+                  <div className={`text-[10px] font-semibold leading-tight ${col}`}>
+                    {perfMetric === 'pct' ? eurTxt : pctTxt}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
       </div>
     </div>
