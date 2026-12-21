@@ -11,6 +11,7 @@ import {
   updateLanguage,
   updateCondition,
   updatePurchasePrice,
+  updateEdition,
   refreshCardPrice,
   getMe,
   effectiveValue,
@@ -208,6 +209,15 @@ export default function Home() {
     }
   }
 
+  async function handleEditionChange(id: number, ed: string) {
+    try {
+      await updateEdition(id, ed);
+      await reload();
+    } catch (e) {
+      console.error('Edition ändern fehlgeschlagen:', e);
+    }
+  }
+
   async function handlePurchasePriceChange(id: number, price: number) {
     try {
       await updatePurchasePrice(id, price);
@@ -367,6 +377,7 @@ export default function Home() {
                 onRefreshPrice={handleRefreshPrice}
                 wishlistIds={wishlistIds}
                 onToggleWishlist={handleToggleWishlist}
+                onEditionChange={handleEditionChange}
                 timeRange={timeRange}
               />
             </>
@@ -380,6 +391,7 @@ export default function Home() {
               onPurchasePriceChange={handlePurchasePriceChange}
               onRefreshPrice={handleRefreshPrice}
               onToggleWishlist={handleToggleWishlist}
+              onEditionChange={handleEditionChange}
               onShowWishlist={() => {
                 setWishlistFilter('wishlist');
                 setShowAllCards(true);

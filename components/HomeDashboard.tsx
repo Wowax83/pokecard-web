@@ -41,6 +41,7 @@ export default function HomeDashboard({
   onPurchasePriceChange,
   onRefreshPrice,
   onToggleWishlist,
+  onEditionChange,
   onShowWishlist,
   onDelete,
   searchQuery,
@@ -57,6 +58,7 @@ export default function HomeDashboard({
   onPurchasePriceChange?: (id: number, price: number) => void;
   onRefreshPrice?: (id: number) => Promise<void>;
   onToggleWishlist?: (c: Card) => void;
+  onEditionChange?: (id: number, ed: string) => void;
   onShowWishlist?: () => void;
   onDelete: (id: number) => void;
   searchQuery: string;
@@ -274,6 +276,14 @@ export default function HomeDashboard({
         onRefreshPrice={async () => {
           await onRefreshPrice?.(selectedCard.id);
         }}
+        onEditionChange={
+          onEditionChange
+            ? (ed) => {
+                onEditionChange(selectedCard.id, ed);
+                setSelectedCard({ ...selectedCard, edition: ed });
+              }
+            : undefined
+        }
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);

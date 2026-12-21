@@ -50,6 +50,7 @@ export default function CollectionList({
   onRefreshPrice,
   wishlistIds,
   onToggleWishlist,
+  onEditionChange,
   timeRange,
 }: {
   cards: Card[];
@@ -64,6 +65,7 @@ export default function CollectionList({
   onRefreshPrice?: (id: number) => Promise<void>;
   wishlistIds?: Set<string>;
   onToggleWishlist?: (c: Card) => void;
+  onEditionChange?: (id: number, ed: string) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -106,6 +108,14 @@ export default function CollectionList({
         onRefreshPrice={async () => {
           await onRefreshPrice?.(selectedCard.id);
         }}
+        onEditionChange={
+          onEditionChange
+            ? (ed) => {
+                onEditionChange(selectedCard.id, ed);
+                setSelectedCard({ ...selectedCard, edition: ed });
+              }
+            : undefined
+        }
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);

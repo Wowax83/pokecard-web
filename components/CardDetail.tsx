@@ -30,6 +30,7 @@ export interface CardDetailData {
   grade?: string;
   language?: string;
   edition?: string;
+  edition_possible?: boolean;
   variant?: string;
   purchase_price?: number;
   manual_price?: number;
@@ -55,6 +56,7 @@ export default function CardDetail<T extends CardDetailData>({
   onRefreshPrice,
   wishlisted,
   onToggleWishlist,
+  onEditionChange,
 }: {
   card: T;
   onBack: () => void;
@@ -72,6 +74,7 @@ export default function CardDetail<T extends CardDetailData>({
   onRefreshPrice?: () => Promise<void> | void;
   wishlisted?: boolean;
   onToggleWishlist?: () => void;
+  onEditionChange?: (ed: string) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -138,6 +141,30 @@ export default function CardDetail<T extends CardDetailData>({
           )}
         </div>
       </div>
+
+      {/* Edition wählen (nur WotC-/e-Card-Sets) – beeinflusst den Graded-Preis */}
+      {card.edition_possible && onEditionChange && (
+        <div className="mt-2.5 flex justify-center gap-1.5">
+          {(
+            [
+              ['1st', '1. Edition'],
+              ['unlimited', 'Unlimitiert'],
+            ] as const
+          ).map(([code, label]) => (
+            <button
+              key={code}
+              onClick={() => onEditionChange(code)}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                (card.edition || '') === code
+                  ? 'bg-primary text-background'
+                  : 'bg-surface-light text-foreground/80'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {(() => {
         const vName = card.variant === 'normal' ? 'Normal' : card.variant === 'holo' ? 'Holo' : card.variant === 'reverse' ? 'Reverse Holo' : '';
