@@ -1,4 +1,12 @@
-export type DexEntry = { id: number; name: string; types: string[] };
+export type DexEntry = {
+  id: number;
+  name: string;
+  types: string[];
+  height: number; // Meter
+  weight: number; // kg
+  genus: string;
+  flavor: string;
+};
 
 let cache: DexEntry[] | null = null;
 
@@ -7,11 +15,15 @@ export async function loadPokedex(): Promise<DexEntry[]> {
   try {
     const r = await fetch('/pokedex.json');
     if (!r.ok) return [];
-    const raw: [number, string, string][] = await r.json();
-    cache = raw.map(([id, name, types]) => ({
+    const raw: [number, string, string, number, number, string, string][] = await r.json();
+    cache = raw.map(([id, name, types, height, weight, genus, flavor]) => ({
       id,
       name,
       types: types ? types.split(',') : [],
+      height: height || 0,
+      weight: weight || 0,
+      genus: genus || '',
+      flavor: flavor || '',
     }));
     return cache;
   } catch {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, ScanLine, Trophy, Lock, X, Award } from 'lucide-react';
+import { Search, ScanLine, Trophy, Lock, X, Award, Ruler, Weight } from 'lucide-react';
 import { Card } from '@/types';
 import { effectiveValue } from '@/lib/api';
 import { basePokemonName, loadPokedex, type DexEntry } from '@/lib/pokedex';
@@ -31,6 +31,30 @@ const TYPE_COLORS: Record<string, string> = {
   fairy: '#D685AD',
 };
 
+const TYPE_DE: Record<string, string> = {
+  normal: 'Normal',
+  fire: 'Feuer',
+  water: 'Wasser',
+  electric: 'Elektro',
+  grass: 'Pflanze',
+  ice: 'Eis',
+  fighting: 'Kampf',
+  poison: 'Gift',
+  ground: 'Boden',
+  flying: 'Flug',
+  psychic: 'Psycho',
+  bug: 'Käfer',
+  rock: 'Gestein',
+  ghost: 'Geist',
+  dragon: 'Drache',
+  dark: 'Unlicht',
+  steel: 'Stahl',
+  fairy: 'Fee',
+};
+
+const ARTWORK = (id: number) =>
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+
 const SPRITE = (id: number) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 
@@ -49,6 +73,7 @@ export default function PokedexBrowser({
   const [filter, setFilter] = useState<'all' | 'caught' | 'missing'>('all');
   const [query, setQuery] = useState('');
   const [showTrophies, setShowTrophies] = useState(false);
+  const [detail, setDetail] = useState<DexEntry | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -287,8 +312,20 @@ export default function PokedexBrowser({
             return (
               <div
                 key={e.id}
+                onClick={owned ? () => setDetail(e) : undefined}
+                role={owned ? 'button' : undefined}
+                tabIndex={owned ? 0 : undefined}
+                onKeyDown={
+                  owned
+                    ? (ev) => {
+                        if (ev.key === 'Enter' || ev.key === ' ') setDetail(e);
+                      }
+                    : undefined
+                }
                 className={`relative overflow-hidden rounded-2xl border p-1.5 [content-visibility:auto] ${
-                  owned ? 'border-primary/40 bg-surface' : 'border-edge bg-surface/50'
+                  owned
+                    ? 'cursor-pointer border-primary/40 bg-surface transition active:scale-[0.97]'
+                    : 'border-edge bg-surface/50'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -329,6 +366,92 @@ export default function PokedexBrowser({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Pokémon-Detail (nur für gefangene Arten) */}
+      {detail && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
+          onClick={() => setDetail(null)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-edge bg-surface p-5 shadow-2xl"
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-bold tabular-nums text-dim">
+                  #{pad3(detail.id)}
+                </div>
+                <h2 className="text-[20px] font-extrabold leading-tight">{detail.name}</h2>
+                {detail.genus && <div className="text-[11px] text-dim">{detail.genus}</div>}
+              </div>
+              <button
+                onClick={() => setDetail(null)}
+                aria-label="Schließen"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-light text-dim"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="mt-3 flex justify-center rounded-2xl bg-background/60 p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ARTWORK(detail.id)}
+                alt={detail.name}
+                className="h-44 w-44 object-contain"
+              />
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {detail.types.map((ty) => (
+                <span
+                  key={ty}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-bold text-white"
+                  style={{ backgroundColor: TYPE_COLORS[ty] || '#888' }}
+                >
+                  {TYPE_DE[ty] || ty}
+                </span>
+              ))}
+              <span className="ml-auto rounded-full bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-primary">
+                {counts.get(detail.id) || 0}× im Besitz
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-2xl border border-edge bg-surface-light/40 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
+                  Größe
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[15px] font-extrabold">
+                  <Ruler size={15} className="text-primary" />
+                  {detail.height.toFixed(1).replace('.', ',')} m
+                </div>
+              </div>
+              <div className="rounded-2xl border border-edge bg-surface-light/40 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
+                  Gewicht
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[15px] font-extrabold">
+                  <Weight size={15} className="text-primary" />
+                  {detail.weight.toFixed(1).replace('.', ',')} kg
+                </div>
+              </div>
+            </div>
+
+            {detail.flavor && (
+              <div className="mt-4 rounded-2xl border border-edge bg-surface-light/30 p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
+                  Pokédex-Eintrag
+                </div>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/90">
+                  {detail.flavor}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
