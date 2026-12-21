@@ -40,13 +40,13 @@ export default function BottomNav({
   );
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 items-end rounded-2xl border border-edge bg-surface/90 px-1.5 py-2 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
+    <nav className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 items-center rounded-2xl border border-edge bg-surface/90 px-1.5 py-2 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl">
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
       <button
         onClick={() => onChange('scan')}
         aria-label={t('nav.scan')}
-        className={`relative -top-6 mx-auto flex h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-background bg-primary text-background shadow-[0_10px_26px_-6px_var(--primary)] transition active:scale-95 ${
+        className={`relative -top-1.5 mx-auto flex h-[56px] w-[56px] items-center justify-center rounded-full border-4 border-background bg-primary text-background shadow-[0_10px_26px_-6px_var(--primary)] transition active:scale-95 ${
           active === 'scan' ? 'ring-2 ring-primary/60' : ''
         }`}
       >
