@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Heart } from 'lucide-react';
 import { Card, SearchResult, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -40,6 +41,8 @@ export default function HomeDashboard({
   onPurchasePriceChange,
   onManualPriceChange,
   onRefreshPrice,
+  onToggleWishlist,
+  onShowWishlist,
   onDelete,
   searchQuery,
   onSearchChange,
@@ -55,6 +58,8 @@ export default function HomeDashboard({
   onPurchasePriceChange?: (id: number, price: number) => void;
   onManualPriceChange?: (id: number, price: number) => void;
   onRefreshPrice?: (id: number) => Promise<void>;
+  onToggleWishlist?: (c: Card) => void;
+  onShowWishlist?: () => void;
   onDelete: (id: number) => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
@@ -68,7 +73,7 @@ export default function HomeDashboard({
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
   const [langFilter, setLangFilter] = useState<string>('all');
-  const [quick, setQuick] = useState<'all' | 'graded' | 'dupes' | 'wishlist'>('all');
+  const [quick, setQuick] = useState<'all' | 'graded' | 'dupes'>('all');
 
   // Home-Tab erneut gedrückt → zurück zum Startbildschirm (Detailansicht schließen)
   useEffect(() => {
@@ -182,18 +187,23 @@ export default function HomeDashboard({
       if (c.grade) graded += 1;
       if (c.card_id && dupIds.has(c.card_id)) dupes += 1;
     }
-    return { graded, dupes, wishlist: wishes.length };
-  }, [owned, dupIds, wishes]);
+    return { graded, dupes };
+  }, [owned, dupIds]);
+
+  const wishIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const w of wishes) if (w.card_id) s.add(w.card_id);
+    return s;
+  }, [wishes]);
 
   const top = useMemo(() => {
     let list = owned;
     if (quick === 'graded') list = owned.filter((c) => !!c.grade);
     else if (quick === 'dupes') list = owned.filter((c) => !!c.card_id && dupIds.has(c.card_id));
-    else if (quick === 'wishlist') list = wishes;
     return [...list]
       .sort((a, b) => effectiveValue(b) * (b.quantity || 1) - effectiveValue(a) * (a.quantity || 1))
       .slice(0, 12);
-  }, [owned, quick, dupIds, wishes]);
+  }, [owned, quick, dupIds]);
 
   // Summe Kaufpreise für G/V im Hero
   const totalCost = useMemo(
@@ -453,7 +463,6 @@ export default function HomeDashboard({
             ['all', 'Alle'],
             ['graded', `Gegradet · ${quickCounts.graded}`],
             ['dupes', `Dubletten · ${quickCounts.dupes}`],
-            ['wishlist', `Wunschliste · ${quickCounts.wishlist}`],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -476,9 +485,7 @@ export default function HomeDashboard({
             ? 'Noch keine Karten in der Sammlung.'
             : quick === 'graded'
               ? 'Keine gegradeten Karten in der Sammlung.'
-              : quick === 'dupes'
-                ? 'Keine Dubletten vorhanden.'
-                : 'Wunschliste ist leer.'}
+              : 'Keine Dubletten vorhanden.'}
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-3 gap-2.5">
@@ -522,6 +529,20 @@ export default function HomeDashboard({
                   <span className="truncate text-[11px] font-extrabold leading-none text-white">
                     {p > 0 ? fmtEur(p) : '—'}
                   </span>
+                </span>
+                <span
+                  role="button"
+                  aria-label="Zur Wunschliste"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onToggleWishlist?.(c);
+                  }}
+                  className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
+                >
+                  <Heart
+                    size={13}
+                    className={wishIds.has(c.card_id || '') ? 'fill-red-500 text-red-500' : ''}
+                  />
                 </span>
               </button>
             );
@@ -725,6 +746,20 @@ export default function HomeDashboard({
                         {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
                       </span>
                     </span>
+                    <span
+                      role="button"
+                      aria-label="Zur Wunschliste"
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        onToggleWishlist?.(c);
+                      }}
+                      className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
+                    >
+                      <Heart
+                        size={13}
+                        className={wishIds.has(c.card_id || '') ? 'fill-red-500 text-red-500' : ''}
+                      />
+                    </span>
                   </div>
                   <div className="mt-1.5 truncate text-[11px] font-semibold text-foreground/90">
                     {cardName(c.name, c.name_en)}
@@ -742,6 +777,77 @@ export default function HomeDashboard({
           )}
         </section>
       )}
+
+      {/* Wunschliste – eigene Kategorie unten */}
+      <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-bold tracking-tight">Wunschliste</h2>
+          {wishes.length > 0 && onShowWishlist && (
+            <button
+              onClick={onShowWishlist}
+              className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim transition hover:text-foreground"
+            >
+              Alle anzeigen
+            </button>
+          )}
+        </div>
+        {wishes.length === 0 ? (
+          <div className="mt-3 rounded-2xl border border-dashed border-edge py-6 text-center text-[11px] text-dim">
+            Leer – tippe auf das ♥ bei einer Karte, um sie hinzuzufügen.
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
+            {[...wishes]
+              .sort((a, b) => effectiveValue(b) - effectiveValue(a))
+              .slice(0, 12)
+              .map((c) => {
+                const p = effectiveValue(c);
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedCard(c)}
+                    className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-red-400/30 bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-red-400/60 active:scale-[0.98]"
+                  >
+                    {c.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.image_url}
+                        alt={cardName(c.name, c.name_en)}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
+                        {cardName(c.name, c.name_en)}
+                      </span>
+                    )}
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
+                      {langFlag(c.language) && (
+                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                          {langFlag(c.language)}
+                        </span>
+                      )}
+                      <span className="truncate text-[11px] font-extrabold leading-none text-white">
+                        {p > 0 ? fmtEur(p) : '—'}
+                      </span>
+                    </span>
+                    <span
+                      role="button"
+                      aria-label="Von Wunschliste entfernen"
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        onToggleWishlist?.(c);
+                      }}
+                      className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
+                    >
+                      <Heart size={13} className="fill-red-500 text-red-500" />
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+        )}
+      </section>
       </div>
     </div>
   );

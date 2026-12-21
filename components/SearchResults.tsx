@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Heart } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { searchCards, fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -20,9 +21,13 @@ export default function SearchResults({
   query,
   onBack,
   onAdd,
+  wishlistIds,
+  onToggleWishlist,
 }: {
   query: string;
   onBack: () => void;
+  wishlistIds?: Set<string>;
+  onToggleWishlist?: (r: SearchResult) => void;
   onAdd: (
     r: SearchResult,
     opts?: {
@@ -113,6 +118,20 @@ export default function SearchResults({
                     <span className="truncate text-[11px] font-extrabold leading-none text-white">
                       {p}
                     </span>
+                  </span>
+                  <span
+                    role="button"
+                    aria-label="Zur Wunschliste"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onToggleWishlist?.(r);
+                    }}
+                    className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
+                  >
+                    <Heart
+                      size={13}
+                      className={wishlistIds?.has(r.id) ? 'fill-red-500 text-red-500' : ''}
+                    />
                   </span>
                 </div>
                 <div className="mt-1.5 truncate text-[11px] font-bold text-foreground">{nm}</div>

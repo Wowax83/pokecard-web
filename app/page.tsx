@@ -147,6 +147,54 @@ export default function Home() {
     }
   }
 
+  async function handleToggleWishlist(raw: Card | SearchResult) {
+    if (!user) {
+      setNotice(t('login.first'));
+      setTab('settings');
+      return;
+    }
+    const cid = ('card_id' in raw && raw.card_id) || ('id' in raw && typeof raw.id === 'string' ? raw.id : '') || '';
+    if (!cid) return;
+    const existing = cards.find((c) => c.wishlist && c.card_id === cid);
+    const lang = ('language' in raw && raw.language) || 'DE';
+    try {
+      if (existing) {
+        await deleteFromCollection(existing.id);
+        setNotice('Von der Wunschliste entfernt');
+      } else {
+        const r = raw as Partial<Card> & Partial<SearchResult>;
+        await addToCollection(
+          {
+            id: cid,
+            name: raw.name,
+            set_name: r.set_name || '',
+            number: r.number || '',
+            price_eur: r.price_eur || 0,
+            price_usd: r.price_usd || 0,
+            avg7: r.avg7 || 0,
+            avg30: r.avg30 || 0,
+            image_url: r.image_url || '',
+            name_en: r.name_en || '',
+            price_de: r.price_de || 0,
+            price_en: r.price_en || 0,
+            ebay_sold: r.ebay_sold || 0,
+            lang: r.lang || 'de',
+            variants: r.variants || '',
+            price_normal: r.price_normal || 0,
+            price_holo: r.price_holo || 0,
+            price_reverse: r.price_reverse || 0,
+            edition_possible: r.edition_possible,
+          },
+          { wishlist: true, language: lang },
+        );
+        setNotice('Zur Wunschliste hinzugefügt');
+      }
+      await reload();
+    } catch (e) {
+      console.error('Wunschliste fehlgeschlagen:', e);
+    }
+  }
+
   async function handleManualPriceChange(id: number, price: number) {
     try {
       await updateManualPrice(id, price);
@@ -236,6 +284,8 @@ export default function Home() {
             query={searchTerm}
             onBack={() => setSearchOpen(false)}
             onAdd={handleAdd}
+            wishlistIds={new Set(cards.filter((c) => c.wishlist && c.card_id).map((c) => c.card_id as string))}
+            onToggleWishlist={handleToggleWishlist}
           />
         </div>
       )}
@@ -324,6 +374,11 @@ export default function Home() {
               onPurchasePriceChange={handlePurchasePriceChange}
               onManualPriceChange={handleManualPriceChange}
               onRefreshPrice={handleRefreshPrice}
+              onToggleWishlist={handleToggleWishlist}
+              onShowWishlist={() => {
+                setWishlistFilter('wishlist');
+                setShowAllCards(true);
+              }}
               onDelete={handleDelete}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
