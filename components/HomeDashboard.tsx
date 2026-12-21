@@ -177,56 +177,77 @@ export default function HomeDashboard({
       <div className="px-4 pt-4">
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-extrabold tracking-tight">Meine Sammlung</h1>
-          <p className="text-[11px] text-dim">Stand: {now}</p>
+          <h1 className="text-[24px] font-extrabold tracking-tight">Meine Sammlung</h1>
+          <p className="mt-0.5 text-[11px] text-dim">Stand: {now}</p>
         </div>
       </div>
 
       {/* Gesamtwert-Karte */}
-      <div className="mt-4 rounded-3xl border border-edge bg-surface/80 p-5 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.9)]">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim">
-              Alle Sprachen
+      <div className="relative mt-4 overflow-hidden rounded-[28px] border border-primary/20 bg-gradient-to-br from-surface via-surface/95 to-primary/10 p-5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.95)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/20 blur-3xl"
+        />
+        <div className="relative">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-dim">
+              Gesamtwert
             </span>
-            <span className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim">
-              Gesamte Sammlung
-            </span>
+            {hasDelta && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
+                }`}
+              >
+                {delta24 >= 0 ? '▲' : '▼'} {fmtEur(Math.abs(delta24))} · 24 h
+              </span>
+            )}
           </div>
-          {hasDelta && (
-            <div className="text-right">
-              <div className={`text-sm font-bold ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
-                {delta24 >= 0 ? '+' : '−'}
-                {fmtEur(Math.abs(delta24))}
-              </div>
-              <div className="text-[10px] text-dim">24 h</div>
+
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">
+              {fmtEur(total)}
             </div>
-          )}
-        </div>
-
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-dim">
-          <span
-            className="inline-block h-3.5 w-3.5 rounded-sm bg-primary/70"
-            aria-hidden
-          />
-          <span>Pokédex</span>
-          <span className="font-bold text-foreground">{dex}/1025</span>
-        </div>
-
-        <div className="mt-1.5 flex items-end justify-between gap-4">
-          <div className="text-[34px] font-extrabold leading-none tracking-tight tabular-nums">
-            {fmtEur(total)}
+            <div className="w-24 shrink-0 pb-0.5">
+              <Sparkline points={sparkPoints} height={44} dot />
+            </div>
           </div>
-          <div className="w-24 shrink-0">
-            <Sparkline points={sparkPoints} height={46} dot />
+
+          <div className="mt-4 border-t border-edge/70 pt-3">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-dim">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-sm bg-primary/70" aria-hidden />
+                Pokédex <span className="font-bold text-foreground">{dex}/1025</span>
+              </span>
+              <span>
+                <span className="font-bold text-foreground">
+                  {owned.reduce((s, x) => s + (x.quantity || 1), 0)}
+                </span>{' '}
+                Karten
+                {' · '}
+                <span className="font-bold text-foreground">
+                  {owned.filter((x) => !!x.grade).length}
+                </span>{' '}
+                gegradet
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-light">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${Math.min(100, (dex / 1025) * 100)}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Vorschau */}
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-[15px] font-bold">Vorschau meiner Karten</h2>
-        <button onClick={onShowAll} className="text-xs font-semibold text-primary">
+      <div className="mt-7 flex items-center justify-between">
+        <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
+        <button
+          onClick={onShowAll}
+          className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:bg-primary/15"
+        >
           Alle anzeigen
         </button>
       </div>
@@ -243,7 +264,7 @@ export default function HomeDashboard({
               <button
                 key={c.id}
                 onClick={() => setSelectedCard(c)}
-                className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-edge bg-surface text-left transition active:scale-[0.98]"
+                className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-edge bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
               >
                 {c.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -268,7 +289,7 @@ export default function HomeDashboard({
                     {c.quantity}×
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-black/70 px-1.5 py-1 backdrop-blur-sm">
+                <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/85 to-black/55 px-1.5 py-1 backdrop-blur-[2px]">
                   {langFlag(c.language) && (
                     <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] leading-none">
                       {langFlag(c.language)}
@@ -287,9 +308,12 @@ export default function HomeDashboard({
       {/* Zuletzt hinzugefügt – horizontal scrollbar */}
       {recent.length > 0 && (
         <>
-          <div className="mt-5 flex items-center justify-between">
-            <h2 className="text-[13px] font-bold">Zuletzt hinzugefügt</h2>
-            <button onClick={onShowAll} className="text-[11px] font-semibold text-dim">
+          <div className="mt-7 flex items-center justify-between">
+            <h2 className="text-[13px] font-bold tracking-tight">Zuletzt hinzugefügt</h2>
+            <button
+              onClick={onShowAll}
+              className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim transition hover:text-foreground"
+            >
               Alle anzeigen
             </button>
           </div>
@@ -301,7 +325,7 @@ export default function HomeDashboard({
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
-                  className="w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left transition active:scale-[0.98]"
+                  className="w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
                 >
                   <div className="aspect-[63/88] w-full bg-background">
                     {c.image_url ? (
@@ -345,7 +369,7 @@ export default function HomeDashboard({
       {/* Top-Performances des Monats */}
       {perf.length > 0 && (
         <div className="mt-7">
-          <h2 className="text-[15px] font-bold">Top-Performances des Monats</h2>
+          <h2 className="text-[15px] font-bold tracking-tight">Top-Performances des Monats</h2>
           <div className="mt-2.5 flex items-center justify-between gap-2">
             <div className="flex gap-0.5 rounded-full bg-surface-light/70 p-0.5">
               {(
@@ -397,7 +421,7 @@ export default function HomeDashboard({
                   onClick={() => setSelectedCard(c)}
                   className="w-[31%] shrink-0 snap-start text-left transition active:scale-[0.98]"
                 >
-                  <div className="aspect-[63/88] w-full overflow-hidden rounded-xl border border-edge bg-surface">
+                  <div className="aspect-[63/88] w-full overflow-hidden rounded-xl border border-edge bg-surface shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50">
                     {c.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
