@@ -215,6 +215,7 @@ export default function Home() {
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               onAdd={handleAdd}
+              resetKey={homeResetKey}
             />
           )}
         </>
@@ -267,8 +268,10 @@ export default function Home() {
         active={tab}
         onChange={(next) => {
           if (next === 'home') {
-            // auch wenn Home schon aktiv ist: zurück zum Dashboard + nach oben scrollen
+            // auch wenn Home schon aktiv ist: zurück zum Startbildschirm (Dashboard) + nach oben scrollen
             setShowAllCards(false);
+            setHomeResetKey((k) => k + 1);
+            setSearchQuery('');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
           if (next === 'collection') {

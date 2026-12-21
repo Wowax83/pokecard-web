@@ -25,6 +25,7 @@ export default function HomeDashboard({
   searchQuery,
   onSearchChange,
   onAdd,
+  resetKey,
 }: {
   cards: Card[];
   onShowAll: () => void;
@@ -35,12 +36,18 @@ export default function HomeDashboard({
   searchQuery: string;
   onSearchChange: (v: string) => void;
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }) => void;
+  resetKey?: number;
 }) {
   const { cardName } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
+
+  // Home-Tab erneut gedrückt → zurück zum Startbildschirm (Detailansicht schließen)
+  useEffect(() => {
+    setSelectedCard(null);
+  }, [resetKey]);
   const [perfMetric, setPerfMetric] = useState<'eur' | 'pct'>('eur');
 
   useEffect(() => {
