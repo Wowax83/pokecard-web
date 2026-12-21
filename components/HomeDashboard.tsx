@@ -10,9 +10,21 @@ import SearchBar from '@/components/SearchBar';
 import { basePokemonName, loadPokedex } from '@/lib/pokedex';
 
 function langFlag(l?: string): string {
-  if (l === 'DE') return '🇩🇪';
-  if (l === 'EN') return '🇬🇧';
+  const k = (l || 'DE').toUpperCase();
+  if (k === 'DE') return '🇩🇪';
+  if (k === 'EN') return '🇬🇧';
+  if (k === 'JA' || k === 'JP') return '🇯🇵';
+  if (k === 'KO' || k === 'KR') return '🇰🇷';
+  if (k === 'ZH' || k === 'ZH-CN' || k === 'ZH-TW') return '🇨🇳';
   return '';
+}
+
+function langLabel(l?: string): string {
+  const k = (l || 'DE').toUpperCase();
+  if (k === 'JA' || k === 'JP') return 'JP';
+  if (k === 'KO' || k === 'KR') return 'KR';
+  if (k.startsWith('ZH')) return 'CN';
+  return k;
 }
 
 export default function HomeDashboard({
@@ -43,6 +55,7 @@ export default function HomeDashboard({
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
+  const [langFilter, setLangFilter] = useState<string>('all');
 
   // Home-Tab erneut gedrückt → zurück zum Startbildschirm (Detailansicht schließen)
   useEffect(() => {
@@ -72,19 +85,48 @@ export default function HomeDashboard({
     };
   }, [cards.length]);
 
-  const owned = useMemo(() => cards.filter((c) => !c.wishlist), [cards]);
+  const ownedAll = useMemo(() => cards.filter((c) => !c.wishlist), [cards]);
+
+  // Verfügbare Sprachen in der Sammlung (mit Anzahl)
+  const langs = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of ownedAll) {
+      const k = (c.language || 'DE').toUpperCase();
+      m.set(k, (m.get(k) || 0) + (c.quantity || 1));
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [ownedAll]);
+
+  // Filter aktiv? (fällt auf 'all' zurück, wenn die Sprache nicht mehr existiert)
+  const activeLang = langFilter !== 'all' && langs.some(([k]) => k === langFilter) ? langFilter : 'all';
+
+  // Gefilterte Sammlung – Wert/Pokédex/Vorschau richten sich nach der Sprachauswahl
+  const owned = useMemo(
+    () =>
+      activeLang === 'all'
+        ? ownedAll
+        : ownedAll.filter((c) => (c.language || 'DE').toUpperCase() === activeLang),
+    [ownedAll, activeLang],
+  );
   const total = useMemo(
     () => owned.reduce((s, c) => s + effectiveValue(c) * (c.quantity || 1), 0),
     [owned],
   );
 
-  const hist = history.filter((h) => h.total_eur > 0);
+  const avg30 = owned.reduce((s, c) => s + (c.avg30 || 0) * (c.quantity || 1), 0);
+
+  // Portfolio-Historie gilt nur für die Gesamtsammlung; bei Sprachfilter Vergleich mit 30-Tage-Schnitt
+  const hist = activeLang === 'all' ? history.filter((h) => h.total_eur > 0) : [];
   const lastHist = hist.length ? hist[hist.length - 1].total_eur : 0;
   const prevHist = hist.length >= 2 ? hist[hist.length - 2].total_eur : 0;
-  const delta24 = prevHist > 0 ? lastHist - prevHist : 0;
-  const hasDelta = prevHist > 0;
-
-  const avg30 = owned.reduce((s, c) => s + (c.avg30 || 0) * (c.quantity || 1), 0);
+  let delta24 = prevHist > 0 ? lastHist - prevHist : 0;
+  let hasDelta = prevHist > 0;
+  let deltaLabel = '24 h';
+  if (activeLang !== 'all') {
+    delta24 = avg30 > 0 ? total - avg30 : 0;
+    hasDelta = avg30 > 0;
+    deltaLabel = '30 Tage';
+  }
   const sparkPoints =
     hist.length >= 2 ? hist.map((h) => h.total_eur) : [avg30, total].filter((v) => v > 0);
 
@@ -197,8 +239,15 @@ export default function HomeDashboard({
         />
         <div className="relative">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-dim">
-              Gesamtwert
+            <span className="flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-dim">
+                Gesamtwert
+              </span>
+              {activeLang !== 'all' && (
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
+                  {langFlag(activeLang)} {langLabel(activeLang)}
+                </span>
+              )}
             </span>
             {hasDelta && (
               <span
@@ -206,7 +255,7 @@ export default function HomeDashboard({
                   delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
                 }`}
               >
-                {delta24 >= 0 ? '▲' : '▼'} {fmtEur(Math.abs(delta24))} · 24 h
+                {delta24 >= 0 ? '▲' : '▼'} {fmtEur(Math.abs(delta24))} · {deltaLabel}
               </span>
             )}
           </div>
@@ -258,6 +307,33 @@ export default function HomeDashboard({
         >
           Alle anzeigen
         </button>
+      </div>
+
+      {/* Sprachfilter (aggregiert Wert/Pokédex/Vorschau oben) */}
+      <div className="-mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          onClick={() => setLangFilter('all')}
+          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+            activeLang === 'all'
+              ? 'bg-primary text-background'
+              : 'bg-surface-light text-foreground/80'
+          }`}
+        >
+          Alle Sprachen
+        </button>
+        {langs.map(([k, n]) => (
+          <button
+            key={k}
+            onClick={() => setLangFilter(k)}
+            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+              activeLang === k
+                ? 'bg-primary text-background'
+                : 'bg-surface-light text-foreground/80'
+            }`}
+          >
+            {langFlag(k)} {langLabel(k)} · {n}
+          </button>
+        ))}
       </div>
 
       {top.length === 0 ? (
