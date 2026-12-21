@@ -1,7 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AuthUser, login, register, logout } from '@/lib/api';
+import {
+  Bell,
+  Database,
+  Download,
+  Globe,
+  Info,
+  LogOut,
+  Moon,
+  Palette,
+  RefreshCw,
+  Sun,
+  Trash2,
+  User as UserIcon,
+} from 'lucide-react';
+import { AuthUser, getCollection, login, register, logout } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 
 type Theme = 'dark' | 'light';
@@ -18,11 +32,87 @@ function readStoredTheme(): Theme {
   return 'dark';
 }
 
+function readFlag(key: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function Toggle({
+  on,
+  onChange,
+  label,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={() => onChange(!on)}
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+        on ? 'bg-primary' : 'bg-edge'
+      }`}
+    >
+      <span
+        className={`absolute top-0.5 h-6 w-6 rounded-full bg-foreground shadow transition-all ${
+          on ? 'left-[22px]' : 'left-0.5'
+        }`}
+      />
+    </button>
+  );
+}
+
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex rounded-lg bg-surface-light p-1">
+      {options.map(([v, label]) => (
+        <button
+          key={v}
+          onClick={() => onChange(v)}
+          className={`flex-1 rounded-md py-1.5 text-sm font-semibold transition ${
+            value === v ? 'bg-primary text-background' : 'text-dim'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
+  return (
+    <div className="mb-3 flex items-center gap-2 px-1">
+      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
+        {icon}
+      </span>
+      <span className="text-[15px] font-bold">{title}</span>
+    </div>
+  );
+}
+
 type Props = {
   user: AuthUser | null;
   onLogin: (u: AuthUser) => void;
   onLogout: () => void;
 };
+
+const APP_VERSION = '1.0.0';
 
 export default function Settings({ user, onLogin, onLogout }: Props) {
   const { appLang, cardLang, setAppLang, setCardLang, t } = useLanguage();
@@ -32,12 +122,27 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notifPrice, setNotifPrice] = useState(false);
+  const [notifWishlist, setNotifWishlist] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [online, setOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const t = readStoredTheme();
-    setTheme(t);
-    document.documentElement.setAttribute('data-theme', t);
+    const th = readStoredTheme();
+    setTheme(th);
+    document.documentElement.setAttribute('data-theme', th);
+    setNotifPrice(readFlag('notif_price'));
+    setNotifWishlist(readFlag('notif_wishlist'));
+    fetch('https://cards.merdia.de/health')
+      .then((r) => setOnline(r.ok))
+      .catch(() => setOnline(false));
   }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(id);
+  }, [notice]);
 
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
@@ -48,6 +153,27 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     } catch {
       /* ignore */
     }
+  }
+
+  async function requestNotifPermission() {
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function setNotif(key: 'notif_price' | 'notif_wishlist', v: boolean) {
+    if (v) requestNotifPermission();
+    try {
+      localStorage.setItem(key, v ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+    if (key === 'notif_price') setNotifPrice(v);
+    else setNotifWishlist(v);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -69,145 +195,284 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     }
   }
 
+  async function exportCollection() {
+    try {
+      const cards = await getCollection();
+      const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pokecard-sammlung-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice('Sammlung als JSON exportiert');
+    } catch {
+      setNotice('Export fehlgeschlagen');
+    }
+  }
+
+  function clearCache() {
+    try {
+      const keep = new Set(['token', 'theme', 'appLang', 'cardLang', 'notif_price', 'notif_wishlist']);
+      Object.keys(localStorage)
+        .filter((k) => !keep.has(k))
+        .forEach((k) => localStorage.removeItem(k));
+      sessionStorage.clear();
+      setNotice('Cache geleert');
+    } catch {
+      setNotice('Cache konnte nicht geleert werden');
+    }
+  }
+
   return (
-    <div className="px-5 pt-10">
-      <h1 className="text-2xl font-bold">Einstellungen</h1>
-      <p className="mt-1 text-sm text-dim">Darstellung und App-Einstellungen</p>
+    <div className="px-5 pb-28 pt-10">
+      <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
+      <p className="mt-1 text-sm text-dim">Konto, Darstellung, Benachrichtigungen & App-Infos</p>
 
-      <div className="mt-6 rounded-xl bg-surface p-4">
-        <div className="text-[15px] font-semibold">Konto</div>
-        {user ? (
-          <div className="mt-3">
-            <div className="text-sm">
-              Angemeldet als{' '}
-              <span className="font-semibold text-primary">{user.username}</span>
-            </div>
-            <button
-              onClick={() => {
-                logout();
-                onLogout();
-              }}
-              className="mt-3 w-full rounded-lg bg-loss/20 py-2.5 text-sm font-semibold text-loss"
-            >
-              Abmelden
-            </button>
-          </div>
-        ) : (
-          <div className="mt-3">
-            <div className="mb-3 flex rounded-lg bg-surface-light p-1">
-              <button
-                onClick={() => setMode('login')}
-                className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                  mode === 'login' ? 'bg-primary text-background' : 'text-dim'
-                }`}
-              >
-                Anmelden
-              </button>
-              <button
-                onClick={() => setMode('register')}
-                className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                  mode === 'register' ? 'bg-primary text-background' : 'text-dim'
-                }`}
-              >
-                Registrieren
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-2">
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Benutzername"
-                autoComplete="username"
-                className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-              />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Passwort (mind. 6 Zeichen)"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-              />
-              {error && <div className="text-xs text-loss">{error}</div>}
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-background disabled:opacity-50"
-              >
-                {busy ? 'Bitte warten …' : mode === 'login' ? 'Anmelden' : 'Konto erstellen'}
-              </button>
-            </form>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-4 rounded-xl bg-surface p-4">
-        <div className="text-[15px] font-semibold">{t('settings.language')}</div>
-
-        <div className="mt-3">
-          <div className="text-xs font-semibold text-dim">{t('settings.appLang')}</div>
-          <div className="mt-1.5 flex rounded-lg bg-surface-light p-1">
-            <button
-              onClick={() => setAppLang('de')}
-              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                appLang === 'de' ? 'bg-primary text-background' : 'text-dim'
-              }`}
-            >
-              {t('settings.de')}
-            </button>
-            <button
-              onClick={() => setAppLang('en')}
-              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                appLang === 'en' ? 'bg-primary text-background' : 'text-dim'
-              }`}
-            >
-              {t('settings.en')}
-            </button>
-          </div>
+      {notice && (
+        <div className="mt-4 rounded-xl bg-primary/15 px-4 py-2.5 text-sm font-semibold text-primary">
+          {notice}
         </div>
+      )}
 
-        <div className="mt-3">
-          <div className="text-xs font-semibold text-dim">{t('settings.cardLang')}</div>
-          <div className="mt-1.5 flex rounded-lg bg-surface-light p-1">
-            <button
-              onClick={() => setCardLang('de')}
-              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                cardLang === 'de' ? 'bg-primary text-background' : 'text-dim'
-              }`}
-            >
-              {t('settings.de')}
-            </button>
-            <button
-              onClick={() => setCardLang('en')}
-              className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
-                cardLang === 'en' ? 'bg-primary text-background' : 'text-dim'
-              }`}
-            >
-              {t('settings.en')}
-            </button>
-          </div>
+      {/* Konto */}
+      <div className="mt-6">
+        <SectionTitle icon={<UserIcon size={15} />} title={t('settings.account')} />
+        <div className="rounded-2xl bg-surface p-4">
+          {user ? (
+            <div>
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-lg font-extrabold text-primary">
+                  {user.username.slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-base font-bold">{user.username}</div>
+                  <div className="text-xs text-dim">Angemeldet · Sammlung synchronisiert</div>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  logout();
+                  onLogout();
+                }}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-loss/15 py-2.5 text-sm font-semibold text-loss"
+              >
+                <LogOut size={15} /> {t('settings.logout')}
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="mb-3 flex rounded-lg bg-surface-light p-1">
+                <button
+                  onClick={() => setMode('login')}
+                  className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                    mode === 'login' ? 'bg-primary text-background' : 'text-dim'
+                  }`}
+                >
+                  {t('settings.login')}
+                </button>
+                <button
+                  onClick={() => setMode('register')}
+                  className={`flex-1 rounded-md py-1.5 text-sm font-semibold ${
+                    mode === 'register' ? 'bg-primary text-background' : 'text-dim'
+                  }`}
+                >
+                  {t('settings.register')}
+                </button>
+              </div>
+              <form onSubmit={handleSubmit} className="space-y-2">
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder={t('settings.username')}
+                  autoComplete="username"
+                  className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={`${t('settings.password')} (mind. 6 Zeichen)`}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                />
+                {error && <div className="text-xs text-loss">{error}</div>}
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-background disabled:opacity-50"
+                >
+                  {busy ? 'Bitte warten …' : mode === 'login' ? t('settings.login') : 'Konto erstellen'}
+                </button>
+              </form>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between rounded-xl bg-surface p-4">
-        <div>
-          <div className="text-[15px] font-semibold">Erscheinungsbild</div>
-          <div className="text-xs text-dim">{theme === 'dark' ? 'Dunkel' : 'Hell'}</div>
+      {/* Darstellung */}
+      <div className="mt-6">
+        <SectionTitle icon={<Palette size={15} />} title="Darstellung" />
+        <div className="space-y-3 rounded-2xl bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-light text-foreground/80">
+                {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+              </span>
+              <div>
+                <div className="text-sm font-semibold">Erscheinungsbild</div>
+                <div className="text-xs text-dim">
+                  {theme === 'dark' ? 'Dunkel' : 'Hell'}
+                </div>
+              </div>
+            </div>
+            <Toggle on={theme === 'dark'} onChange={toggleTheme} label="Dunkel/Hell" />
+          </div>
+
+          <div className="border-t border-edge pt-3">
+            <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+              <Globe size={14} className="text-dim" /> {t('settings.appLang')}
+            </div>
+            <Segmented
+              value={appLang}
+              onChange={setAppLang}
+              options={[
+                ['de', t('settings.de')],
+                ['en', t('settings.en')],
+              ]}
+            />
+          </div>
+
+          <div className="border-t border-edge pt-3">
+            <div className="mb-1.5 text-sm font-semibold">{t('settings.cardLang')}</div>
+            <div className="mb-2 text-xs text-dim">
+              Bevorzugte Sprache für neue Karten (Scan &amp; Suche)
+            </div>
+            <Segmented
+              value={cardLang}
+              onChange={setCardLang}
+              options={[
+                ['de', t('settings.de')],
+                ['en', t('settings.en')],
+              ]}
+            />
+          </div>
         </div>
-        <button
-          onClick={toggleTheme}
-          aria-label="Hell/Dunkel umschalten"
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-            theme === 'dark' ? 'bg-primary' : 'bg-edge'
-          }`}
-        >
-          <span
-            className={`absolute top-0.5 h-6 w-6 rounded-full bg-foreground shadow transition-all ${
-              theme === 'dark' ? 'left-[22px]' : 'left-0.5'
-            }`}
-          />
-        </button>
+      </div>
+
+      {/* Benachrichtigungen */}
+      <div className="mt-6">
+        <SectionTitle icon={<Bell size={15} />} title="Benachrichtigungen" />
+        <div className="space-y-3 rounded-2xl bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <div className="pr-4">
+              <div className="text-sm font-semibold">Preisänderungen</div>
+              <div className="text-xs text-dim">
+                Hinweis, wenn sich der Wert deiner Sammlung deutlich ändert
+              </div>
+            </div>
+            <Toggle
+              on={notifPrice}
+              onChange={(v) => setNotif('notif_price', v)}
+              label="Preisänderungen"
+            />
+          </div>
+          <div className="flex items-center justify-between border-t border-edge pt-3">
+            <div className="pr-4">
+              <div className="text-sm font-semibold">Wunschliste</div>
+              <div className="text-xs text-dim">
+                Erinnerung, wenn Karten auf deiner Wunschliste günstiger werden
+              </div>
+            </div>
+            <Toggle
+              on={notifWishlist}
+              onChange={(v) => setNotif('notif_wishlist', v)}
+              label="Wunschliste"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Sammlung & Daten */}
+      <div className="mt-6">
+        <SectionTitle icon={<Database size={15} />} title="Sammlung & Daten" />
+        <div className="overflow-hidden rounded-2xl bg-surface">
+          <div className="flex items-center justify-between px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <RefreshCw size={16} className="text-dim" />
+              <div>
+                <div className="text-sm font-semibold">Preis-Aktualisierung</div>
+                <div className="text-xs text-dim">Täglich 04:00 Rohpreise · 05:00 Graded</div>
+              </div>
+            </div>
+            <span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-bold text-gain">
+              Automatisch
+            </span>
+          </div>
+          <button
+            onClick={exportCollection}
+            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+          >
+            <span className="flex items-center gap-3">
+              <Download size={16} className="text-dim" />
+              <span>
+                <span className="block text-sm font-semibold">Sammlung exportieren</span>
+                <span className="block text-xs text-dim">Alle Karten als JSON-Datei sichern</span>
+              </span>
+            </span>
+          </button>
+          <button
+            onClick={clearCache}
+            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+          >
+            <span className="flex items-center gap-3">
+              <Trash2 size={16} className="text-dim" />
+              <span>
+                <span className="block text-sm font-semibold">Cache leeren</span>
+                <span className="block text-xs text-dim">
+                  Zwischenspeicher &amp; Suchverlauf zurücksetzen
+                </span>
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Über */}
+      <div className="mt-6">
+        <SectionTitle icon={<Info size={15} />} title="Über" />
+        <div className="overflow-hidden rounded-2xl bg-surface">
+          <div className="flex items-center justify-between px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-sm font-extrabold text-primary">
+                PS
+              </span>
+              <div>
+                <div className="text-sm font-semibold">PokéScan</div>
+                <div className="text-xs text-dim">Version {APP_VERSION} · Web-App</div>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-edge px-4 py-3">
+            <span className="text-sm text-dim">Server-Status</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                online === null
+                  ? 'bg-surface-light text-dim'
+                  : online
+                    ? 'bg-gain/15 text-gain'
+                    : 'bg-loss/15 text-loss'
+              }`}
+            >
+              {online === null ? 'Prüfe …' : online ? 'Online' : 'Offline'}
+            </span>
+          </div>
+          <div className="border-t border-edge px-4 py-3.5 text-xs leading-relaxed text-dim">
+            Preise: Cardmarket &amp; TCGplayer (via TCGdex), PokeMarketCap (Graded), eBay.
+            Alle Angaben ohne Gewähr – keine Anlageberatung.
+          </div>
+        </div>
       </div>
     </div>
   );
