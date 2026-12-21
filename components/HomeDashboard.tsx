@@ -291,7 +291,7 @@ export default function HomeDashboard({
                 )}
                 <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/85 to-black/55 px-1.5 py-1 backdrop-blur-[2px]">
                   {langFlag(c.language) && (
-                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] leading-none">
+                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
                       {langFlag(c.language)}
                     </span>
                   )}
@@ -325,7 +325,7 @@ export default function HomeDashboard({
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
-                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
+                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-white/70 bg-surface text-left shadow-[0_8px_18px_-10px_rgba(0,0,0,0.95)] transition hover:border-white active:scale-[0.98]"
                 >
                   {c.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -350,9 +350,10 @@ export default function HomeDashboard({
                       {c.quantity}×
                     </span>
                   )}
-                  <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/85 to-black/55 px-1.5 py-1 backdrop-blur-[2px]">
+                  {/* Preis-/Sprach-Bubble (schwebend, wie im Referenzbild) */}
+                  <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
                     {flag && (
-                      <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] leading-none">
+                      <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
                         {flag}
                       </span>
                     )}
@@ -382,10 +383,10 @@ export default function HomeDashboard({
                 <button
                   key={m}
                   onClick={() => setPerfMode(m)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
                     perfMode === m
-                      ? 'bg-foreground text-background'
-                      : 'bg-surface-light text-dim'
+                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                      : 'bg-surface-light text-foreground/80'
                   }`}
                 >
                   {label}
@@ -402,10 +403,10 @@ export default function HomeDashboard({
                 <button
                   key={m}
                   onClick={() => setPerfMetric(m)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
                     perfMetric === m
-                      ? 'bg-foreground text-background'
-                      : 'bg-surface-light text-dim'
+                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                      : 'bg-surface-light text-foreground/80'
                   }`}
                 >
                   {label}
