@@ -116,24 +116,27 @@ export default function CardDetail<T extends CardDetailData>({
   return (
     <div className="relative px-4 pb-5 pt-1" {...swipe}>
       <BackButton onClick={onBack} />
-      {onToggleWishlist && (
-        <button
-          onClick={onToggleWishlist}
-          aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Als Favorit merken'}
-          className={`absolute right-4 top-1 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface-light shadow transition active:scale-90 ${
-            wishlisted ? 'text-red-500' : 'text-dim'
-          }`}
-        >
-          <Heart size={17} className={wishlisted ? 'fill-red-500 text-red-500' : ''} />
-        </button>
-      )}
+
       <div className="mb-4">
         <h3 className="truncate text-center text-lg font-bold">{displayName}</h3>
       </div>
 
       <div className="flex justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={card.image_url} alt={displayName} className="w-60 rounded-xl" />
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.image_url} alt={displayName} className="w-60 rounded-xl" />
+          {onToggleWishlist && (
+            <button
+              onClick={onToggleWishlist}
+              aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Als Favorit merken'}
+              className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 shadow-lg backdrop-blur-sm transition active:scale-90 ${
+                wishlisted ? 'text-red-500' : 'text-white'
+              }`}
+            >
+              <Heart size={17} className={wishlisted ? 'fill-red-500 text-red-500' : ''} />
+            </button>
+          )}
+        </div>
       </div>
 
       {(() => {
