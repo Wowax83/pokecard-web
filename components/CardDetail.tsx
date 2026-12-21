@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Heart } from 'lucide-react';
+import { ExternalLink, Heart } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import useSwipeBack from '@/lib/useSwipeBack';
@@ -37,6 +37,15 @@ export interface CardDetailData {
   quantity?: number;
   card_id?: string;
   ebay_sold?: number;
+}
+
+function cardmarketUrl(card: CardDetailData): string {
+  const name = (card.name_en || card.name || '')
+    .replace(/[☆★]/g, 'Star')
+    .replace(/[δ]/g, 'Delta')
+    .trim();
+  const q = [name, card.number].filter(Boolean).join(' ');
+  return `https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(q)}`;
 }
 
 export default function CardDetail<T extends CardDetailData>({
@@ -293,6 +302,21 @@ export default function CardDetail<T extends CardDetailData>({
           <span className="text-xs text-dim">letzte 30 Tage</span>
         </div>
       </div>
+
+      <a
+        href={cardmarketUrl(card)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3 transition hover:border-primary/40 active:scale-[0.99]"
+      >
+        <span className="flex items-center gap-2.5 text-sm font-semibold">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400/20 text-[10px] font-extrabold text-amber-400">
+            CM
+          </span>
+          Cardmarket öffnen
+        </span>
+        <ExternalLink size={15} className="text-dim" />
+      </a>
 
       {card.card_id && <PriceChart cardId={card.card_id} language={language} value={card.price_eur} />}
 
