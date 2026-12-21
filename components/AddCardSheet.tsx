@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Minus, Plus } from 'lucide-react';
+import { X, Minus, Plus, Heart } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -162,12 +162,25 @@ export default function AddCardSheet({
         {/* Header: Bild + Titel + Kartenname + Schließen */}
         <div className="mb-5 flex items-start gap-3">
           {card.image_url && imgOk && (
-            <img
-              src={card.image_url}
-              alt={card.name}
-              onError={() => setImgOk(false)}
-              className="h-24 w-[74px] shrink-0 rounded-lg border border-edge bg-surface object-cover"
-            />
+            <div className="relative shrink-0">
+              <img
+                src={card.image_url}
+                alt={card.name}
+                onError={() => setImgOk(false)}
+                className="h-24 w-[74px] rounded-lg border border-edge bg-surface object-cover"
+              />
+              {/* Herz oben rechts: Wunschliste markieren */}
+              <button
+                type="button"
+                onClick={() => setWishlist((v) => !v)}
+                aria-label={wishlist ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
+                className={`absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-edge bg-background/95 shadow-md transition active:scale-90 ${
+                  wishlist ? 'text-red-500' : 'text-dim'
+                }`}
+              >
+                <Heart size={13} className={wishlist ? 'fill-red-500 text-red-500' : ''} />
+              </button>
+            </div>
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[18px] font-bold leading-tight">

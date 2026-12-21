@@ -126,7 +126,7 @@ export default function SearchResults({
                       ev.stopPropagation();
                       onToggleWishlist?.(r);
                     }}
-                    className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white shadow backdrop-blur-sm transition active:scale-90"
                   >
                     <Heart
                       size={13}

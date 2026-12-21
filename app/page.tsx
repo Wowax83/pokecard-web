@@ -11,7 +11,6 @@ import {
   updateLanguage,
   updateCondition,
   updatePurchasePrice,
-  updateManualPrice,
   refreshCardPrice,
   getMe,
   effectiveValue,
@@ -195,15 +194,6 @@ export default function Home() {
     }
   }
 
-  async function handleManualPriceChange(id: number, price: number) {
-    try {
-      await updateManualPrice(id, price);
-      await reload();
-    } catch (e) {
-      console.error('Marktpreis ändern fehlgeschlagen:', e);
-    }
-  }
-
   async function handleRefreshPrice(id: number) {
     try {
       await refreshCardPrice(id);
@@ -359,7 +349,6 @@ export default function Home() {
                 onLanguageChange={handleLanguageChange}
                 onConditionChange={handleConditionChange}
                 onPurchasePriceChange={handlePurchasePriceChange}
-                onManualPriceChange={handleManualPriceChange}
                 onRefreshPrice={handleRefreshPrice}
                 timeRange={timeRange}
               />
@@ -372,7 +361,6 @@ export default function Home() {
               onLanguageChange={handleLanguageChange}
               onConditionChange={handleConditionChange}
               onPurchasePriceChange={handlePurchasePriceChange}
-              onManualPriceChange={handleManualPriceChange}
               onRefreshPrice={handleRefreshPrice}
               onToggleWishlist={handleToggleWishlist}
               onShowWishlist={() => {

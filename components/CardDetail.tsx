@@ -51,8 +51,6 @@ export default function CardDetail<T extends CardDetailData>({
   variants,
   purchasePrice,
   onPurchasePriceChange,
-  manualPrice,
-  onManualPriceChange,
   onRefreshPrice,
 }: {
   card: T;
@@ -68,8 +66,6 @@ export default function CardDetail<T extends CardDetailData>({
   variants?: CardDetailData[];
   purchasePrice?: number;
   onPurchasePriceChange?: (price: number) => void;
-  manualPrice?: number;
-  onManualPriceChange?: (price: number) => void;
   onRefreshPrice?: () => Promise<void> | void;
 }) {
   const swipe = useSwipeBack(onBack);
@@ -82,21 +78,7 @@ export default function CardDetail<T extends CardDetailData>({
     const cur = purchasePrice ?? card.purchase_price ?? 0;
     setPp(cur > 0 ? String(cur).replace('.', ',') : '');
   }, [purchasePrice, card.purchase_price]);
-  const [mp, setMp] = useState<string>(() => {
-    const cur = manualPrice ?? card.manual_price ?? 0;
-    return cur > 0 ? String(cur).replace('.', ',') : '';
-  });
   const [refreshing, setRefreshing] = useState(false);
-  useEffect(() => {
-    const cur = manualPrice ?? card.manual_price ?? 0;
-    setMp(cur > 0 ? String(cur).replace('.', ',') : '');
-  }, [manualPrice, card.manual_price]);
-  const commitMp = () => {
-    const raw = mp.trim().replace(',', '.');
-    const v = raw === '' ? 0 : parseFloat(raw);
-    const val = Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
-    if (val !== (manualPrice ?? card.manual_price ?? 0)) onManualPriceChange?.(val);
-  };
   const doRefresh = async () => {
     if (!onRefreshPrice) return;
     setRefreshing(true);
@@ -198,36 +180,18 @@ export default function CardDetail<T extends CardDetailData>({
         );
       })()}
 
-      {/* Marktpreis manuell setzen + frisch aktualisieren */}
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-dim">
-        <span>Marktpreis:</span>
-        <div className="flex items-center gap-1 rounded-full border border-edge bg-surface-light px-2 py-1">
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
-            value={mp}
-            onChange={(e) => setMp(e.target.value)}
-            onBlur={commitMp}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-            }}
-            placeholder="0,00"
-            className="w-20 bg-transparent text-right text-xs font-bold tabular-nums text-foreground outline-none"
-          />
-          <span className="text-xs font-bold text-dim">€</span>
-        </div>
-        {onRefreshPrice && (
+      {/* Preis automatisch aktualisieren */}
+      {onRefreshPrice && (
+        <div className="mt-2 flex justify-center">
           <button
             onClick={doRefresh}
             disabled={refreshing}
-            className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary transition disabled:opacity-50"
+            className="rounded-full bg-surface-light px-3 py-1 text-[11px] font-semibold text-primary transition disabled:opacity-50"
           >
-            {refreshing ? '…' : '↻ Aktualisieren'}
+            {refreshing ? 'Aktualisiere …' : '↻ Preis aktualisieren'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {variants && variants.length > 0 && (
         <div className="mt-4 rounded-xl border border-edge bg-surface p-3">

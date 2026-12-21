@@ -46,7 +46,6 @@ export default function CollectionList({
   onLanguageChange,
   onConditionChange,
   onPurchasePriceChange,
-  onManualPriceChange,
   onRefreshPrice,
   timeRange,
 }: {
@@ -59,7 +58,6 @@ export default function CollectionList({
   onLanguageChange: (id: number, language: string) => void;
   onConditionChange: (id: number, condition: string) => void;
   onPurchasePriceChange?: (id: number, price: number) => void;
-  onManualPriceChange?: (id: number, price: number) => void;
   onRefreshPrice?: (id: number) => Promise<void>;
   timeRange: TimeRange;
 }) {
@@ -99,11 +97,6 @@ export default function CollectionList({
         onPurchasePriceChange={(price) => {
           onPurchasePriceChange?.(selectedCard.id, price);
           setSelectedCard({ ...selectedCard, purchase_price: price });
-        }}
-        manualPrice={selectedCard.manual_price}
-        onManualPriceChange={(price) => {
-          onManualPriceChange?.(selectedCard.id, price);
-          setSelectedCard({ ...selectedCard, manual_price: price });
         }}
         onRefreshPrice={async () => {
           await onRefreshPrice?.(selectedCard.id);
