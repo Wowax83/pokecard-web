@@ -94,7 +94,9 @@ export default function HomeDashboard({
       const k = (c.language || 'DE').toUpperCase();
       m.set(k, (m.get(k) || 0) + (c.quantity || 1));
     }
-    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    const out: [string, number][] = [];
+    m.forEach((v, k) => out.push([k, v]));
+    return out.sort((a, b) => b[1] - a[1]);
   }, [ownedAll]);
 
   // Filter aktiv? (fällt auf 'all' zurück, wenn die Sprache nicht mehr existiert)
