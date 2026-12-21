@@ -92,6 +92,11 @@ export default function Home() {
     return out.sort((a, b) => b[1] - a[1]);
   }, [cards]);
 
+  const wishlistIds = useMemo(
+    () => new Set(cards.filter((c) => c.wishlist && c.card_id).map((c) => c.card_id as string)),
+    [cards],
+  );
+
   const activeListLang =
     listLang !== 'all' && listLangs.some(([k]) => k === listLang) ? listLang : 'all';
 
@@ -274,7 +279,7 @@ export default function Home() {
             query={searchTerm}
             onBack={() => setSearchOpen(false)}
             onAdd={handleAdd}
-            wishlistIds={new Set(cards.filter((c) => c.wishlist && c.card_id).map((c) => c.card_id as string))}
+            wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
           />
         </div>
@@ -291,7 +296,17 @@ export default function Home() {
               <div className="px-4 pt-4">
                 <BackButton onClick={() => setShowAllCards(false)} label="Home" />
               </div>
-              <div className="flex gap-1.5 px-5 pt-2">
+              {/* Karte direkt aus der Sammlung hinzufügen */}
+              <SearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onAdd={handleAdd}
+                onSearchSubmit={(q) => {
+                  setSearchTerm(q);
+                  setSearchOpen(true);
+                }}
+              />
+              <div className="flex gap-1.5 px-5 pt-3">
                 {(['all', 'collection', 'wishlist'] as const).map((f) => (
                   <button
                     key={f}
@@ -350,6 +365,8 @@ export default function Home() {
                 onConditionChange={handleConditionChange}
                 onPurchasePriceChange={handlePurchasePriceChange}
                 onRefreshPrice={handleRefreshPrice}
+                wishlistIds={wishlistIds}
+                onToggleWishlist={handleToggleWishlist}
                 timeRange={timeRange}
               />
             </>

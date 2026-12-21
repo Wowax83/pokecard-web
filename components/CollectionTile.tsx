@@ -1,5 +1,7 @@
 'use client';
 
+import { Heart } from 'lucide-react';
+
 function langFlag(l?: string): string {
   if (l === 'DE') return '🇩🇪';
   if (l === 'EN') return '🇬🇧';
@@ -14,6 +16,8 @@ export default function CollectionTile({
   badge,
   grade,
   condition,
+  wishlisted,
+  onToggleWishlist,
   onClick,
   onDelete,
 }: {
@@ -24,6 +28,8 @@ export default function CollectionTile({
   badge?: string;
   grade?: string;
   condition?: string;
+  wishlisted?: boolean;
+  onToggleWishlist?: () => void;
   onClick: () => void;
   onDelete?: () => void;
 }) {
@@ -59,17 +65,36 @@ export default function CollectionTile({
           {priceText}
         </span>
       )}
-      {onDelete && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          aria-label="Entfernen"
-          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-background/80 text-xs font-bold text-loss"
-        >
-          ✕
-        </button>
+      {(onToggleWishlist || onDelete) && (
+        <div className="absolute right-1 top-1 flex items-center gap-1">
+          {onDelete && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              aria-label="Entfernen"
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-background/80 text-xs font-bold text-loss"
+            >
+              ✕
+            </button>
+          )}
+          {onToggleWishlist && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleWishlist();
+              }}
+              aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-background/80"
+            >
+              <Heart
+                size={13}
+                className={wishlisted ? 'fill-red-500 text-red-500' : 'text-dim'}
+              />
+            </button>
+          )}
+        </div>
       )}
       <div className="px-2 pb-2 pt-1.5">
         <div className="truncate text-xs font-semibold text-foreground">{name}</div>

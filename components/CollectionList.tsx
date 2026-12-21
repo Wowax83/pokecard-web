@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
+import { Heart } from 'lucide-react';
 import { fmtEur, effectiveValue, imageUrl, cardGain } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 
@@ -47,6 +48,8 @@ export default function CollectionList({
   onConditionChange,
   onPurchasePriceChange,
   onRefreshPrice,
+  wishlistIds,
+  onToggleWishlist,
   timeRange,
 }: {
   cards: Card[];
@@ -59,6 +62,8 @@ export default function CollectionList({
   onConditionChange: (id: number, condition: string) => void;
   onPurchasePriceChange?: (id: number, price: number) => void;
   onRefreshPrice?: (id: number) => Promise<void>;
+  wishlistIds?: Set<string>;
+  onToggleWishlist?: (c: Card) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -206,6 +211,8 @@ export default function CollectionList({
                 grade={c.grade || undefined}
                 condition={c.condition || undefined}
                 onClick={() => setSelectedCard(c)}
+                wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
+                onToggleWishlist={onToggleWishlist ? () => onToggleWishlist(c) : undefined}
                 onDelete={withDelete ? () => onDelete(c.id) : undefined}
               />
             );
@@ -269,18 +276,43 @@ export default function CollectionList({
                       </div>
                     )}
                   </div>
-                  {withDelete && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(main.id);
-                      }}
-                      aria-label="Entfernen"
-                      className="px-1 text-lg text-dim"
-                    >
-                      ✕
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {onToggleWishlist && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleWishlist(main);
+                        }}
+                        aria-label={
+                          !!main.card_id && !!wishlistIds?.has(main.card_id)
+                            ? 'Von Wunschliste entfernen'
+                            : 'Zur Wunschliste'
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-light"
+                      >
+                        <Heart
+                          size={14}
+                          className={
+                            !!main.card_id && !!wishlistIds?.has(main.card_id)
+                              ? 'fill-red-500 text-red-500'
+                              : 'text-dim'
+                          }
+                        />
+                      </button>
+                    )}
+                    {withDelete && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(main.id);
+                        }}
+                        aria-label="Entfernen"
+                        className="px-1 text-lg text-dim"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {showBreakdown && (
                   <div className="border-t border-edge">
