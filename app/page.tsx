@@ -11,6 +11,8 @@ import {
   updateLanguage,
   updateCondition,
   getMe,
+  effectiveValue,
+  fmtEur,
   type AuthUser,
 } from '@/lib/api';
 import CollectionList from '@/components/CollectionList';
@@ -36,6 +38,7 @@ export default function Home() {
   const [notice, setNotice] = useState('');
   const [homeResetKey, setHomeResetKey] = useState(0);
   const [showAllCards, setShowAllCards] = useState(false);
+  const [listLang, setListLang] = useState<string>('all');
   const { t } = useLanguage();
 
   const reload = useCallback(async () => {
@@ -71,11 +74,36 @@ export default function Home() {
     return m;
   }, [cards]);
 
+  // Sprachen in der Sammlung (für den Sprachfilter in „Alle anzeigen")
+  const listLangs = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of cards) {
+      if (c.wishlist) continue;
+      const k = (c.language || 'DE').toUpperCase();
+      m.set(k, (m.get(k) || 0) + (c.quantity || 1));
+    }
+    const out: [string, number][] = [];
+    m.forEach((v, k) => out.push([k, v]));
+    return out.sort((a, b) => b[1] - a[1]);
+  }, [cards]);
+
+  const activeListLang =
+    listLang !== 'all' && listLangs.some(([k]) => k === listLang) ? listLang : 'all';
+
   const filteredCards = useMemo(() => {
-    if (wishlistFilter === 'wishlist') return cards.filter((c) => !!c.wishlist);
-    if (wishlistFilter === 'collection') return cards.filter((c) => !c.wishlist);
-    return cards;
-  }, [cards, wishlistFilter]);
+    let base = cards;
+    if (wishlistFilter === 'wishlist') base = cards.filter((c) => !!c.wishlist);
+    else if (wishlistFilter === 'collection') base = cards.filter((c) => !c.wishlist);
+    if (activeListLang !== 'all') {
+      base = base.filter((c) => (c.language || 'DE').toUpperCase() === activeListLang);
+    }
+    return base;
+  }, [cards, wishlistFilter, activeListLang]);
+
+  const filteredTotal = useMemo(
+    () => filteredCards.reduce((s, c) => s + effectiveValue(c) * (c.quantity || 1), 0),
+    [filteredCards],
+  );
 
   async function handleAdd(
     r: SearchResult,
@@ -189,8 +217,40 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-              <div className="px-5 pt-2 text-xs font-bold uppercase tracking-wider text-dim">
-                {filteredCards.length ? t('collection.count', { n: filteredCards.length }) : t('collection.empty')}
+              <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button
+                  onClick={() => setListLang('all')}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    activeListLang === 'all'
+                      ? 'bg-primary text-background'
+                      : 'bg-surface-light text-foreground/80'
+                  }`}
+                >
+                  Alle Sprachen
+                </button>
+                {listLangs.map(([k, n]) => (
+                  <button
+                    key={k}
+                    onClick={() => setListLang(k)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      activeListLang === k
+                        ? 'bg-primary text-background'
+                        : 'bg-surface-light text-foreground/80'
+                    }`}
+                  >
+                    {k === 'DE' ? '🇩🇪 DE' : k === 'EN' ? '🇬🇧 EN' : k === 'JA' || k === 'JP' ? '🇯🇵 JP' : k === 'KO' || k === 'KR' ? '🇰🇷 KR' : k.startsWith('ZH') ? '🇨🇳 CN' : k} · {n}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center justify-between gap-2 px-5 pt-2.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-dim">
+                  {filteredCards.length ? t('collection.count', { n: filteredCards.length }) : t('collection.empty')}
+                </span>
+                {filteredCards.length > 0 && (
+                  <span className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-bold tabular-nums text-foreground">
+                    Gesamtwert {fmtEur(filteredTotal)}
+                  </span>
+                )}
               </div>
               <CollectionList
                 cards={filteredCards}
