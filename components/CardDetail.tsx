@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import useSwipeBack from '@/lib/useSwipeBack';
@@ -47,6 +48,8 @@ export default function CardDetail<T extends CardDetailData>({
   condition,
   onConditionChange,
   variants,
+  purchasePrice,
+  onPurchasePriceChange,
 }: {
   card: T;
   onBack: () => void;
@@ -59,9 +62,27 @@ export default function CardDetail<T extends CardDetailData>({
   condition?: string;
   onConditionChange?: (cond: string) => void;
   variants?: CardDetailData[];
+  purchasePrice?: number;
+  onPurchasePriceChange?: (price: number) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
+  const [pp, setPp] = useState<string>(() => {
+    const cur = purchasePrice ?? card.purchase_price ?? 0;
+    return cur > 0 ? String(cur).replace('.', ',') : '';
+  });
+  useEffect(() => {
+    const cur = purchasePrice ?? card.purchase_price ?? 0;
+    setPp(cur > 0 ? String(cur).replace('.', ',') : '');
+  }, [purchasePrice, card.purchase_price]);
+  const commitPp = () => {
+    const raw = pp.trim().replace(',', '.');
+    const v = raw === '' ? 0 : parseFloat(raw);
+    const val = Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+    if (val !== (purchasePrice ?? card.purchase_price ?? 0)) {
+      onPurchasePriceChange?.(val);
+    }
+  };
   const displayName = cardName(card.name, card.name_en);
   const price = card.price_eur;
   const avg30 = card.avg30 || 0;
@@ -107,11 +128,27 @@ export default function CardDetail<T extends CardDetailData>({
         );
       })()}
 
-      {(card.purchase_price || 0) > 0 && (
-        <div className="mt-1 text-center text-xs text-dim">
-          {t('detail.purchasePrice')}: {fmtEur(card.purchase_price || 0)}
+      {/* Kaufpreis / Einkaufspreis je Karte – bearbeitbar */}
+      <div className="mt-2.5 flex items-center justify-center gap-2 text-xs text-dim">
+        <span>{t('detail.purchasePrice')}:</span>
+        <div className="flex items-center gap-1 rounded-full border border-edge bg-surface-light px-2 py-1">
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            value={pp}
+            onChange={(e) => setPp(e.target.value)}
+            onBlur={commitPp}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
+            placeholder="0,00"
+            className="w-20 bg-transparent text-right text-xs font-bold tabular-nums text-foreground outline-none"
+          />
+          <span className="text-xs font-bold text-dim">€</span>
         </div>
-      )}
+      </div>
 
       {variants && variants.length > 0 && (
         <div className="mt-4 rounded-xl border border-edge bg-surface p-3">

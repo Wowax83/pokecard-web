@@ -44,6 +44,7 @@ export default function CollectionList({
   onQuantityChange,
   onLanguageChange,
   onConditionChange,
+  onPurchasePriceChange,
   timeRange,
 }: {
   cards: Card[];
@@ -54,6 +55,7 @@ export default function CollectionList({
   onQuantityChange: (id: number, qty: number) => void;
   onLanguageChange: (id: number, language: string) => void;
   onConditionChange: (id: number, condition: string) => void;
+  onPurchasePriceChange?: (id: number, price: number) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -87,6 +89,11 @@ export default function CollectionList({
         onConditionChange={(cond) => {
           onConditionChange(selectedCard.id, cond);
           setSelectedCard({ ...selectedCard, condition: cond });
+        }}
+        purchasePrice={selectedCard.purchase_price}
+        onPurchasePriceChange={(price) => {
+          onPurchasePriceChange?.(selectedCard.id, price);
+          setSelectedCard({ ...selectedCard, purchase_price: price });
         }}
         onDelete={() => {
           onDelete(selectedCard.id);

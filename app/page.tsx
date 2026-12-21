@@ -10,6 +10,7 @@ import {
   updateQuantity,
   updateLanguage,
   updateCondition,
+  updatePurchasePrice,
   getMe,
   effectiveValue,
   fmtEur,
@@ -144,6 +145,15 @@ export default function Home() {
     }
   }
 
+  async function handlePurchasePriceChange(id: number, price: number) {
+    try {
+      await updatePurchasePrice(id, price);
+      await reload();
+    } catch (e) {
+      console.error('Kaufpreis ändern fehlgeschlagen:', e);
+    }
+  }
+
   async function handleLanguageChange(id: number, language: string) {
     try {
       await updateLanguage(id, language);
@@ -274,6 +284,7 @@ export default function Home() {
                 onQuantityChange={handleQuantityChange}
                 onLanguageChange={handleLanguageChange}
                 onConditionChange={handleConditionChange}
+                onPurchasePriceChange={handlePurchasePriceChange}
                 timeRange={timeRange}
               />
             </>
@@ -284,6 +295,7 @@ export default function Home() {
               onQuantityChange={handleQuantityChange}
               onLanguageChange={handleLanguageChange}
               onConditionChange={handleConditionChange}
+              onPurchasePriceChange={handlePurchasePriceChange}
               onDelete={handleDelete}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}

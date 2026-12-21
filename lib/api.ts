@@ -44,9 +44,14 @@ export const effectiveValue = (c: Card): number => {
   }
   const factor = CONDITION_FACTORS[c.condition || 'NM'] ?? 1.0;
   market = market * factor;
+  const ebay = c.ebay_sold || 0;
+  // Gegradet: Referenz ist der Graded-Preis (manuell/eBay-Graded-Comp), NICHT der Rohkartenpreis.
+  // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
+  if (c.grade) {
+    return ebay > 0 ? ebay : market;
+  }
   // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
   // liegt (dann hat die Suche günstigere Varianten gemischt — z.B. "Lugia" 30th vs Crystal).
-  const ebay = c.ebay_sold || 0;
   // eBay nur übernehmen, wenn plausibel: weder >3× unter noch >3× über dem Marktpreis
   // (schützt vor falsch zugeordneten eBay-Treffern, z. B. 168 € statt 0,29 €)
   const implausible = market > 0 && (ebay * 3 < market || ebay > market * 3);
@@ -203,6 +208,14 @@ export async function updateEdition(id: number, edition: string): Promise<void> 
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ edition }),
+  });
+}
+
+export async function updatePurchasePrice(id: number, price: number): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ purchase_price: price }),
   });
 }
 

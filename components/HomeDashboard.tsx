@@ -37,6 +37,7 @@ export default function HomeDashboard({
   onQuantityChange,
   onLanguageChange,
   onConditionChange,
+  onPurchasePriceChange,
   onDelete,
   searchQuery,
   onSearchChange,
@@ -49,6 +50,7 @@ export default function HomeDashboard({
   onQuantityChange: (id: number, qty: number) => void;
   onLanguageChange: (id: number, lang: string) => void;
   onConditionChange: (id: number, cond: string) => void;
+  onPurchasePriceChange?: (id: number, price: number) => void;
   onDelete: (id: number) => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
@@ -222,6 +224,11 @@ export default function HomeDashboard({
         onConditionChange={(cond) => {
           onConditionChange(selectedCard.id, cond);
           setSelectedCard({ ...selectedCard, condition: cond });
+        }}
+        purchasePrice={selectedCard.purchase_price}
+        onPurchasePriceChange={(price) => {
+          onPurchasePriceChange?.(selectedCard.id, price);
+          setSelectedCard({ ...selectedCard, purchase_price: price });
         }}
         onDelete={() => {
           onDelete(selectedCard.id);
