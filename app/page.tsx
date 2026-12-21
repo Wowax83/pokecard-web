@@ -13,8 +13,9 @@ import {
   getMe,
   type AuthUser,
 } from '@/lib/api';
-import PortfolioHeader from '@/components/PortfolioHeader';
 import CollectionList from '@/components/CollectionList';
+import HomeDashboard from '@/components/HomeDashboard';
+import BackButton from '@/components/BackButton';
 import SearchBar from '@/components/SearchBar';
 import SetBrowser from '@/components/SetBrowser';
 import CameraScanner from '@/components/CameraScanner';
@@ -25,7 +26,7 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
   const [cards, setCards] = useState<Card[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('value');
-  const [timeRange, setTimeRange] = useState<TimeRange>('1M');
+  const [timeRange] = useState<TimeRange>('1M');
   const [wishlistFilter, setWishlistFilter] = useState<'all' | 'collection' | 'wishlist'>('all');
   const [browsingSet, setBrowsingSet] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,6 +34,7 @@ export default function Home() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [notice, setNotice] = useState('');
   const [homeResetKey, setHomeResetKey] = useState(0);
+  const [showAllCards, setShowAllCards] = useState(false);
   const { t } = useLanguage();
 
   const reload = useCallback(async () => {
@@ -140,7 +142,7 @@ export default function Home() {
     try {
       await addToCollection(r, opts);
       await reload();
-      setTab('collection');
+      setTab('home');
     } catch (e) {
       console.error('Scan-Fehler:', e);
       setTab('home');
@@ -168,6 +170,56 @@ export default function Home() {
       )}
       {tab === 'home' && (
         <>
+          {showAllCards ? (
+            <>
+              <div className="px-4 pt-4">
+                <BackButton onClick={() => setShowAllCards(false)} label="Home" />
+              </div>
+              <div className="flex gap-1.5 px-5 pt-2">
+                {(['all', 'collection', 'wishlist'] as const).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setWishlistFilter(f)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      wishlistFilter === f ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+                    }`}
+                  >
+                    {f === 'all' ? t('filter.all') : f === 'collection' ? t('filter.collection') : t('filter.wishlist')}
+                  </button>
+                ))}
+              </div>
+              <div className="px-5 pt-2 text-xs font-bold uppercase tracking-wider text-dim">
+                {filteredCards.length ? t('collection.count', { n: filteredCards.length }) : t('collection.empty')}
+              </div>
+              <CollectionList
+                cards={filteredCards}
+                sortMode={sortMode}
+                onSort={setSortMode}
+                withDelete
+                onDelete={handleDelete}
+                onQuantityChange={handleQuantityChange}
+                onLanguageChange={handleLanguageChange}
+                onConditionChange={handleConditionChange}
+                timeRange={timeRange}
+              />
+            </>
+          ) : (
+            <HomeDashboard
+              cards={cards}
+              onShowAll={() => setShowAllCards(true)}
+              onQuantityChange={handleQuantityChange}
+              onLanguageChange={handleLanguageChange}
+              onConditionChange={handleConditionChange}
+              onDelete={handleDelete}
+            />
+          )}
+        </>
+      )}
+
+      {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
+
+      {tab === 'collection' && (
+        <>
           {!browsingSet && (
             <>
               <div className="px-5 pt-9 text-center">
@@ -186,45 +238,6 @@ export default function Home() {
             onSelectionChange={setBrowsingSet}
             collectionInfo={collectionInfo}
             resetKey={homeResetKey}
-          />
-        </>
-      )}
-
-      {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
-
-      {tab === 'collection' && (
-        <>
-          <PortfolioHeader
-            cards={cards}
-            activePill={timeRange}
-            onTimeRangeChange={setTimeRange}
-          />
-          <div className="flex gap-1.5 px-5 pt-4">
-            {(['all', 'collection', 'wishlist'] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setWishlistFilter(f)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  wishlistFilter === f ? 'bg-primary text-background' : 'bg-surface-light text-dim'
-                }`}
-              >
-                {f === 'all' ? t('filter.all') : f === 'collection' ? t('filter.collection') : t('filter.wishlist')}
-              </button>
-            ))}
-          </div>
-          <div className="px-5 pt-2 text-xs font-bold uppercase tracking-wider text-dim">
-            {filteredCards.length ? t('collection.count', { n: filteredCards.length }) : t('collection.empty')}
-          </div>
-          <CollectionList
-            cards={filteredCards}
-            sortMode={sortMode}
-            onSort={setSortMode}
-            withDelete
-            onDelete={handleDelete}
-            onQuantityChange={handleQuantityChange}
-            onLanguageChange={handleLanguageChange}
-            onConditionChange={handleConditionChange}
-            timeRange={timeRange}
           />
         </>
       )}
@@ -248,7 +261,12 @@ export default function Home() {
         active={tab}
         onChange={(next) => {
           if (next === 'home') {
-            // auch wenn Home schon aktiv ist: zurück zur Startseite + nach oben scrollen
+            // auch wenn Home schon aktiv ist: zurück zum Dashboard + nach oben scrollen
+            setShowAllCards(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          if (next === 'collection') {
+            // auch wenn Sammlung schon aktiv ist: zurück zur Suche/Set-Liste + nach oben scrollen
             setHomeResetKey((k) => k + 1);
             setSearchQuery('');
             window.scrollTo({ top: 0, behavior: 'smooth' });

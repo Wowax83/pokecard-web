@@ -6,8 +6,8 @@ import { useLanguage } from '@/lib/i18n';
 
 const TABS: { id: Tab; labelKey: string; Icon: typeof Home }[] = [
   { id: 'home', labelKey: 'nav.home', Icon: Home },
-  { id: 'scan', labelKey: 'nav.scan', Icon: Camera },
   { id: 'collection', labelKey: 'nav.collection', Icon: Library },
+  { id: 'scan', labelKey: 'nav.scan', Icon: Camera },
   { id: 'settings', labelKey: 'nav.settings', Icon: Settings },
 ];
 
