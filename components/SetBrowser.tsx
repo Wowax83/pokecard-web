@@ -155,6 +155,12 @@ export default function SetBrowser({
           card={selectedCard}
           onBack={() => setSelectedCard(null)}
           onAdd={(c) => setPendingCard(c)}
+          wishlisted={!!wishlistIds?.has(selectedCard.id)}
+          onToggleWishlist={
+            (collectionInfo.get(selectedCard.id)?.qty || 0) === 0 && onToggleWishlist
+              ? () => onToggleWishlist(selectedCard)
+              : undefined
+          }
         />
         {pendingCard && (
           <AddCardSheet
@@ -263,10 +269,6 @@ export default function SetBrowser({
                   quantity={info?.qty || 0}
                   grades={info?.grades || []}
                   onClick={() => setSelectedCard(c)}
-                  wishlisted={!!wishlistIds?.has(c.id)}
-                  onToggleWishlist={
-                    !owned && onToggleWishlist ? () => onToggleWishlist(c) : undefined
-                  }
                   onAdd={() => setPendingCard(c)}
                 />
               );
@@ -300,28 +302,6 @@ export default function SetBrowser({
                   </div>
                 )}
               </div>
-              {(collectionInfo.get(c.id)?.qty || 0) === 0 && onToggleWishlist && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleWishlist(c);
-                  }}
-                  aria-label={
-                    wishlistIds?.has(c.id) ? 'Von Wunschliste entfernen' : 'Als Favorit merken'
-                  }
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-light"
-                >
-                  <span
-                    className={
-                      wishlistIds?.has(c.id)
-                        ? 'text-red-500'
-                        : 'text-dim'
-                    }
-                  >
-                    {wishlistIds?.has(c.id) ? '♥' : '♡'}
-                  </span>
-                </button>
-              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();

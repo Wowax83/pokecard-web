@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Heart } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import useSwipeBack from '@/lib/useSwipeBack';
@@ -52,6 +53,8 @@ export default function CardDetail<T extends CardDetailData>({
   purchasePrice,
   onPurchasePriceChange,
   onRefreshPrice,
+  wishlisted,
+  onToggleWishlist,
 }: {
   card: T;
   onBack: () => void;
@@ -67,6 +70,8 @@ export default function CardDetail<T extends CardDetailData>({
   purchasePrice?: number;
   onPurchasePriceChange?: (price: number) => void;
   onRefreshPrice?: () => Promise<void> | void;
+  wishlisted?: boolean;
+  onToggleWishlist?: () => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -109,8 +114,19 @@ export default function CardDetail<T extends CardDetailData>({
     (variants || []).reduce((n, v) => n + (v.price_eur || 0) * (v.quantity || 1), 0);
 
   return (
-    <div className="px-4 pb-5 pt-1" {...swipe}>
+    <div className="relative px-4 pb-5 pt-1" {...swipe}>
       <BackButton onClick={onBack} />
+      {onToggleWishlist && (
+        <button
+          onClick={onToggleWishlist}
+          aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Als Favorit merken'}
+          className={`absolute right-4 top-1 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface-light shadow transition active:scale-90 ${
+            wishlisted ? 'text-red-500' : 'text-dim'
+          }`}
+        >
+          <Heart size={17} className={wishlisted ? 'fill-red-500 text-red-500' : ''} />
+        </button>
+      )}
       <div className="mb-4">
         <h3 className="truncate text-center text-lg font-bold">{displayName}</h3>
       </div>
