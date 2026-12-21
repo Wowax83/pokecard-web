@@ -127,13 +127,24 @@ export default function AddCardSheet({
     setGradeNum((n) => Math.min(10, Math.max(1, Math.round((n + dir * step) * 2) / 2)));
   const gradeNumStr = gradeNum % 1 === 0 ? String(gradeNum) : gradeNum.toFixed(1);
   const grade = graded ? `${company} ${gradeNumStr}` : '';
-  // Marktwert in der gewählten Sprache (Flagge im Tile), Fallback price_eur
+  // Marktwert: gewählte Druckvariante (Normal/Holo/Reverse) geht vor,
+  // sonst sprachspezifischer Preis, sonst price_eur
+  const variantPrice =
+    variant === 'normal'
+      ? card.price_normal || 0
+      : variant === 'holo'
+        ? card.price_holo || 0
+        : variant === 'reverse'
+          ? card.price_reverse || 0
+          : 0;
   const marketPrice =
-    lang === 'EN' && (card.price_en || 0) > 0
-      ? card.price_en || 0
-      : lang === 'DE' && (card.price_de || 0) > 0
-        ? card.price_de || 0
-        : card.price_eur || 0;
+    variantPrice > 0
+      ? variantPrice
+      : lang === 'EN' && (card.price_en || 0) > 0
+        ? card.price_en || 0
+        : lang === 'DE' && (card.price_de || 0) > 0
+          ? card.price_de || 0
+          : card.price_eur || 0;
   const parsedManual = parseFloat(manualPrice.replace(',', '.')) || 0;
   const purchasePrice = purchaseMode === 'manual' && parsedManual > 0 ? parsedManual : 0;
 

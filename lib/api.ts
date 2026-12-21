@@ -28,9 +28,20 @@ export const effectiveValue = (c: Card): number => {
   const base = effectivePrice(c);
   const priceDe = c.price_de || 0;
   const priceEn = c.price_en || 0;
-  let market = base;
-  if (c.language === 'EN') market = priceEn > 0 ? priceEn : base;
-  else market = priceDe > 0 ? priceDe : base;
+  // Variantenspezifischer Preis (Normal/Holo/Reverse) hat Vorrang vor Sprachpreisen
+  const variantPrice =
+    c.variant === 'normal'
+      ? c.price_normal || 0
+      : c.variant === 'holo'
+        ? c.price_holo || 0
+        : c.variant === 'reverse'
+          ? c.price_reverse || 0
+          : 0;
+  let market = variantPrice > 0 ? variantPrice : base;
+  if (variantPrice <= 0) {
+    if (c.language === 'EN') market = priceEn > 0 ? priceEn : base;
+    else market = priceDe > 0 ? priceDe : base;
+  }
   const factor = CONDITION_FACTORS[c.condition || 'NM'] ?? 1.0;
   market = market * factor;
   // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
@@ -126,7 +137,14 @@ export async function addToCollection(
       name: card.name,
       set_name: card.set_name,
       number: card.number,
-      price_eur: card.price_eur,
+      price_eur:
+        (opts?.variant === 'normal'
+          ? card.price_normal || 0
+          : opts?.variant === 'holo'
+            ? card.price_holo || 0
+            : opts?.variant === 'reverse'
+              ? card.price_reverse || 0
+              : 0) || card.price_eur,
       price_usd: card.price_usd,
       avg7: card.avg7,
       avg30: card.avg30,

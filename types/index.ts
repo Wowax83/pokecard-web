@@ -18,6 +18,9 @@ export interface Card {
   wishlist?: number;
   price_de?: number;
   price_en?: number;
+  price_normal?: number;
+  price_holo?: number;
+  price_reverse?: number;
   ebay_sold?: number;
   edition?: string;
   edition_possible?: boolean;
@@ -39,6 +42,9 @@ export interface SearchResult {
   image_url: string;
   price_de?: number;
   price_en?: number;
+  price_normal?: number;
+  price_holo?: number;
+  price_reverse?: number;
   rarity?: string;
   ebay_sold?: number;
   edition_possible?: boolean;
