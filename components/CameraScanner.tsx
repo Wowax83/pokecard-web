@@ -196,6 +196,22 @@ export default function CameraScanner({
     }
   }
 
+  async function takePhoto(): Promise<Blob | null> {
+    // Wenn der Browser ImageCapture kann: echtes Foto in voller Kamera-Auflösung statt Videoframe
+    const track = streamRef.current?.getVideoTracks()[0];
+    try {
+      const w = window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => { takePhoto: () => Promise<Blob> } };
+      if (track && w.ImageCapture) {
+        const ic = new w.ImageCapture(track);
+        const blob = await ic.takePhoto();
+        if (blob && blob.size > 0) return blob;
+      }
+    } catch {
+      /* ImageCapture nicht verfügbar/erlaubt → Videoframe-Fallback */
+    }
+    return grabBlob(1920, 0.92, false);
+  }
+
   async function snap() {
     const video = videoRef.current;
     if (!video) return;
@@ -210,7 +226,8 @@ export default function CameraScanner({
         /* ignorieren */
       }
     }
-    const blob = await grabBlob(1920, 0.92, false);
+    setStatus('Foto wird aufgenommen …');
+    const blob = await takePhoto();
     applyBestFocus();
     if (!blob) {
       setStatus('Fehler: Bild konnte nicht erstellt werden.');
