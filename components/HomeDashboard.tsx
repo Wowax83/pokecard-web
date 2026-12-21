@@ -241,8 +241,9 @@ export default function HomeDashboard({
         </div>
       </div>
 
-      {/* Vorschau */}
-      <div className="mt-7 flex items-center justify-between">
+      {/* Vorschau (umrandete Kategorie) */}
+      <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
+      <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
         <button
           onClick={onShowAll}
@@ -253,7 +254,7 @@ export default function HomeDashboard({
       </div>
 
       {top.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">
+        <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">
           Noch keine Karten in der Sammlung.
         </div>
       ) : (
@@ -304,11 +305,12 @@ export default function HomeDashboard({
           })}
         </div>
       )}
+      </section>
 
-      {/* Zuletzt hinzugefügt – horizontal scrollbar */}
+      {/* Zuletzt hinzugefügt – umrandete Kategorie, horizontal scrollbar */}
       {recent.length > 0 && (
-        <>
-          <div className="mt-7 flex items-center justify-between">
+        <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
+          <div className="flex items-center justify-between">
             <h2 className="text-[13px] font-bold tracking-tight">Zuletzt hinzugefügt</h2>
             <button
               onClick={onShowAll}
@@ -317,7 +319,7 @@ export default function HomeDashboard({
               Alle anzeigen
             </button>
           </div>
-          <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {recent.map((c) => {
               const p = effectiveValue(c);
               const flag = langFlag(c.language);
@@ -325,7 +327,7 @@ export default function HomeDashboard({
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
-                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-white/70 bg-surface text-left shadow-[0_8px_18px_-10px_rgba(0,0,0,0.95)] transition hover:border-white active:scale-[0.98]"
+                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
                 >
                   {c.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -365,12 +367,12 @@ export default function HomeDashboard({
               );
             })}
           </div>
-        </>
+        </section>
       )}
 
       {/* Top-Performances des Monats */}
       {perf.length > 0 && (
-        <div className="mt-7">
+        <section className="mt-7 rounded-3xl border border-edge bg-surface/40 p-4">
           <h2 className="text-[15px] font-bold tracking-tight">Top-Performances des Monats</h2>
           <div className="mt-2.5 flex items-center justify-between gap-2">
             <div className="flex gap-1.5">
@@ -455,7 +457,7 @@ export default function HomeDashboard({
               );
             })}
           </div>
-        </div>
+        </section>
       )}
       </div>
     </div>
