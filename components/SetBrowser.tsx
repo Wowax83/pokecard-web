@@ -126,13 +126,15 @@ export default function SetBrowser({
     setCollapsed(new Set(grouped.map((g) => g.name)));
   }, [grouped]);
 
-  // Era-Logo: Logo des Haupt-Sets der Ära (oder erstes Set mit Logo)
+  // Era-Logo: Serien-Logo vom Server (auch für ja/ko/zh, via DE/EN-Fallback),
+  // sonst Haupt-Set der Ära, sonst Basis-Set
   const eraLogo = (items: CardSet[], eraName: string): string | null => {
+    const srv = items.find((s) => !!s.series_logo)?.series_logo;
+    if (srv) return srv;
     const byName = items.find(
       (s) => s.logo_url && (s.name === eraName || (s.name_en || '') === eraName),
     );
     if (byName?.logo_url) return byName.logo_url;
-    // sonst: Basis-Set der Ära (ältestes Set mit Logo)
     const sorted = [...items].sort((a, b) =>
       (a.release_date || '9999').localeCompare(b.release_date || '9999'),
     );
@@ -477,7 +479,7 @@ export default function SetBrowser({
                         <img
                           src={lg}
                           alt={g.name}
-                          className="h-11 w-11 shrink-0 rounded-xl bg-background object-contain p-1"
+                          className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
