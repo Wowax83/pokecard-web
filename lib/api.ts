@@ -69,6 +69,44 @@ export type AuthUser = { id: number; username: string };
 
 const TOKEN_KEY = 'pokecard_token';
 
+export type PregradeResult = {
+  ok: boolean;
+  error?: string;
+  hint?: string;
+  centering?:
+    | { left: number; right: number; top: number; bottom: number; worst_side: number }
+    | null;
+  centering_score?: number | null;
+  corners?: Record<string, number>;
+  edges?: Record<string, number>;
+  surface?: number;
+  corner_score?: number;
+  edge_score?: number;
+  estimated_grade?: number;
+  estimated_label?: string;
+  grade_range?: string;
+  warnings?: string[];
+  disclaimer?: string;
+};
+
+export async function pregradeCards(front: File, back?: File | null): Promise<PregradeResult> {
+  const fd = new FormData();
+  fd.append('front', front);
+  if (back) fd.append('back', back);
+  const r = await fetch(`${API_URL}/api/pregrade`, { method: 'POST', body: fd });
+  if (!r.ok) {
+    let msg = `Fehler ${r.status}`;
+    try {
+      const j = await r.json();
+      if (j?.error) msg = j.error;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {

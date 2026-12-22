@@ -1,0 +1,307 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, Camera, Info, RotateCcw, Sparkles } from 'lucide-react';
+import { pregradeCards, type PregradeResult } from '@/lib/api';
+import BackButton from '@/components/BackButton';
+
+function ScoreBar({ value }: { value: number }) {
+  const pct = Math.max(0, Math.min(100, value * 10));
+  const color =
+    value >= 9 ? 'bg-gain' : value >= 7 ? 'bg-primary' : value >= 5 ? 'bg-amber-400' : 'bg-loss';
+  return (
+    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-light">
+      <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+function UploadBox({
+  label,
+  hint,
+  file,
+  onPick,
+  onClear,
+}: {
+  label: string;
+  hint: string;
+  file: File | null;
+  onPick: (f: File) => void;
+  onClear: () => void;
+}) {
+  const ref = useRef<HTMLInputElement | null>(null);
+  const url = file ? URL.createObjectURL(file) : null;
+  return (
+    <div>
+      <div className="mb-1.5 text-sm font-semibold">{label}</div>
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onPick(f);
+        }}
+      />
+      {file && url ? (
+        <div className="relative overflow-hidden rounded-2xl border border-edge bg-surface">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={label} className="h-44 w-full object-contain" />
+          <div className="flex gap-2 border-t border-edge p-2">
+            <button
+              onClick={() => ref.current?.click()}
+              className="flex-1 rounded-lg bg-surface-light py-2 text-xs font-semibold"
+            >
+              Ersetzen
+            </button>
+            <button
+              onClick={onClear}
+              className="flex-1 rounded-lg bg-loss/15 py-2 text-xs font-semibold text-loss"
+            >
+              Entfernen
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => ref.current?.click()}
+          className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-edge bg-surface text-dim transition active:scale-[0.99]"
+        >
+          <Camera size={26} />
+          <span className="text-xs font-semibold text-foreground/80">{hint}</span>
+          <span className="px-6 text-center text-[10px] leading-snug">
+            Dunkler Untergrund · ohne Sleeve · gerade von oben · ganzes Bild
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function PreGrading({ onBack }: { onBack: () => void }) {
+  const [front, setFront] = useState<File | null>(null);
+  const [back, setBack] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<PregradeResult | null>(null);
+
+  async function run() {
+    if (!front) return;
+    setError('');
+    setBusy(true);
+    try {
+      const res = await pregradeCards(front, back);
+      if (!res.ok) {
+        setError(res.hint ? `${res.error} ${res.hint}` : res.error || 'Analyse fehlgeschlagen');
+        setResult(null);
+      } else {
+        setResult(res);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Analyse fehlgeschlagen');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function reset() {
+    setResult(null);
+    setError('');
+    setFront(null);
+    setBack(null);
+  }
+
+  return (
+    <div className="px-4 pb-28 pt-4">
+      <BackButton onClick={onBack} label="Home" />
+      <div className="mt-2 flex items-start gap-2 px-1">
+        <div className="flex-1">
+          <h1 className="flex items-center gap-2 text-[22px] font-extrabold tracking-tight">
+            Pre-Grading
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+              Beta
+            </span>
+          </h1>
+          <p className="mt-0.5 text-xs text-dim">
+            Schätze Zustand, Zentrierung und mögliche Note – bevor du die Karte einschickst.
+          </p>
+        </div>
+      </div>
+
+      {!result && (
+        <div className="mt-5 space-y-4 rounded-3xl border border-edge/80 bg-surface/50 p-4">
+          <UploadBox
+            label="Vorderseite *"
+            hint="Vorderseite fotografieren"
+            file={front}
+            onPick={setFront}
+            onClear={() => setFront(null)}
+          />
+          <UploadBox
+            label="Rückseite (optional)"
+            hint="Rückseite fotografieren"
+            file={back}
+            onPick={setBack}
+            onClear={() => setBack(null)}
+          />
+
+          {error && (
+            <div className="flex items-start gap-2 rounded-xl bg-loss/15 px-3 py-2.5 text-xs text-loss">
+              <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button
+            onClick={run}
+            disabled={!front || busy}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-background disabled:opacity-40"
+          >
+            <Sparkles size={16} />
+            {busy ? 'Analysiere Karte …' : 'Vorbewertung starten'}
+          </button>
+
+          <div className="flex items-start gap-2 text-[11px] leading-snug text-dim">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            <span>
+              Heuristische Schätzung anhand des Fotos – ersetzt kein professionelles Grading.
+              Finale Note bestimmt die Grading-Firma.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {result && result.ok && (
+        <div className="mt-5 space-y-4">
+          <div className="rounded-3xl border border-edge/80 bg-surface/60 p-5 text-center">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-dim">
+              Geschätzte Note
+            </div>
+            <div className="mt-1 text-5xl font-extrabold tracking-tight text-primary">
+              {result.grade_range || result.estimated_grade}
+            </div>
+            <div className="mt-1 text-xs text-dim">
+              Wahrscheinlichste Note: PSA {result.estimated_grade}
+            </div>
+          </div>
+
+          {result.centering && (
+            <div className="rounded-2xl border border-edge bg-surface p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold">Zentrierung</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    result.centering.worst_side <= 55
+                      ? 'bg-gain/15 text-gain'
+                      : result.centering.worst_side <= 60
+                        ? 'bg-amber-400/15 text-amber-400'
+                        : 'bg-loss/15 text-loss'
+                  }`}
+                >
+                  {result.centering.worst_side <= 55
+                    ? 'PSA-10-tauglich'
+                    : result.centering.worst_side <= 60
+                      ? 'PSA-9-Bereich'
+                      : 'Abzug wahrscheinlich'}
+                </span>
+              </div>
+              <div className="mt-3 space-y-2.5 text-xs">
+                <div>
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-dim">Links / Rechts</span>
+                    <span className="font-bold">
+                      {Math.round(result.centering.left)} / {Math.round(result.centering.right)}
+                    </span>
+                  </div>
+                  <div className="flex h-2 overflow-hidden rounded-full bg-surface-light">
+                    <div
+                      className="bg-primary"
+                      style={{ width: `${result.centering.left}%` }}
+                    />
+                    <div
+                      className="bg-foreground/30"
+                      style={{ width: `${result.centering.right}%` }}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-dim">Oben / Unten</span>
+                    <span className="font-bold">
+                      {Math.round(result.centering.top)} / {Math.round(result.centering.bottom)}
+                    </span>
+                  </div>
+                  <div className="flex h-2 overflow-hidden rounded-full bg-surface-light">
+                    <div className="bg-primary" style={{ width: `${result.centering.top}%` }} />
+                    <div
+                      className="bg-foreground/30"
+                      style={{ width: `${result.centering.bottom}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-edge bg-surface p-4">
+            <div className="text-sm font-semibold">Teilbewertung (0–10)</div>
+            <div className="mt-3 space-y-2.5 text-xs">
+              {[
+                ['Zentrierung', result.centering_score],
+                ['Ecken', result.corner_score],
+                ['Kanten', result.edge_score],
+                ['Oberfläche', result.surface],
+              ].map(([label, val]) => (
+                <div key={String(label)} className="flex items-center gap-3">
+                  <span className="w-24 shrink-0 text-dim">{label}</span>
+                  <ScoreBar value={Number(val ?? 0)} />
+                  <span className="w-9 shrink-0 text-right font-bold">
+                    {val == null ? '—' : Number(val).toFixed(1)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {result.warnings && result.warnings.length > 0 && (
+            <div className="rounded-2xl border border-edge bg-surface p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <AlertTriangle size={15} className="text-amber-400" /> Hinweise
+              </div>
+              <ul className="mt-2 space-y-1.5 text-xs text-foreground/85">
+                {result.warnings.map((w, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="text-dim">•</span>
+                    <span>{w}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="flex items-start gap-2 px-1 text-[11px] leading-snug text-dim">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            <span>{result.disclaimer}</span>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={reset}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-surface-light py-3 text-sm font-semibold"
+            >
+              <RotateCcw size={15} /> Neue Bewertung
+            </button>
+            <button
+              onClick={onBack}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-background"
+            >
+              <ArrowLeft size={15} /> Zurück
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

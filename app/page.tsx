@@ -30,6 +30,7 @@ import PokedexBrowser from '@/components/PokedexBrowser';
 import SearchResults from '@/components/SearchResults';
 import BottomNav from '@/components/BottomNav';
 import Settings from '@/components/Settings';
+import PreGrading from '@/components/PreGrading';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -46,6 +47,7 @@ export default function Home() {
   const [showAllCards, setShowAllCards] = useState(false);
   const [listLang, setListLang] = useState<string>('all');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [preGradeOpen, setPreGradeOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -428,10 +430,17 @@ export default function Home() {
                 setSearchTerm(q);
                 setSearchOpen(true);
               }}
+              onOpenPreGrade={() => setPreGradeOpen(true)}
               resetKey={homeResetKey}
             />
           )}
         </>
+      )}
+
+      {preGradeOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-background pb-10">
+          <PreGrading onBack={() => setPreGradeOpen(false)} />
+        </div>
       )}
 
       {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
