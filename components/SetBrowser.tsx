@@ -121,6 +121,25 @@ export default function SetBrowser({
     return entries.map(([name, items]) => ({ name, items }));
   }, [filtered]);
 
+  // Beim Laden/Filterwechsel: alle Ären eingeklappt starten
+  useEffect(() => {
+    setCollapsed(new Set(grouped.map((g) => g.name)));
+  }, [grouped]);
+
+  // Era-Logo: Logo des Haupt-Sets der Ära (oder erstes Set mit Logo)
+  const eraLogo = (items: CardSet[], eraName: string): string | null => {
+    const byName = items.find(
+      (s) => s.logo_url && (s.name === eraName || (s.name_en || '') === eraName),
+    );
+    if (byName?.logo_url) return byName.logo_url;
+    // sonst: Basis-Set der Ära (ältestes Set mit Logo)
+    const sorted = [...items].sort((a, b) =>
+      (a.release_date || '9999').localeCompare(b.release_date || '9999'),
+    );
+    const withLogo = sorted.find((s) => s.logo_url);
+    return withLogo?.logo_url || null;
+  };
+
   // Seltenheit-Legende: Raritäts-Kategorien → Anzahl + Gesamtwert
   const rarityLegend = useMemo(() => {
     const map = new Map<string, { icon: string; label: string; count: number; total: number }>();
@@ -394,12 +413,19 @@ export default function SetBrowser({
                     return next;
                   });
                 }}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                   eraFilter === g.name
                     ? 'bg-primary text-background'
                     : 'border border-edge bg-surface text-dim'
                 }`}
               >
+                {(() => {
+                  const lg = eraLogo(g.items, g.name);
+                  return lg ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={lg} alt="" className="h-4 w-4 shrink-0 object-contain" />
+                  ) : null;
+                })()}
                 {g.name}
               </button>
             ))}
@@ -444,9 +470,24 @@ export default function SetBrowser({
                   className="w-full rounded-2xl border border-edge bg-surface px-3.5 py-3 text-left transition active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/30 to-primary/10 text-base font-extrabold text-primary">
-                      {g.name.slice(0, 1).toUpperCase()}
-                    </span>
+                    {(() => {
+                      const lg = eraLogo(g.items, g.name);
+                      return lg ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={lg}
+                          alt={g.name}
+                          className="h-11 w-11 shrink-0 rounded-xl bg-background object-contain p-1"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/30 to-primary/10 text-base font-extrabold text-primary">
+                          {g.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      );
+                    })()}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-bold text-foreground">
                         {g.name}
