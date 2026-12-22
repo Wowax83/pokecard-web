@@ -41,7 +41,7 @@ export default function SetTile({
   onClick: () => void;
 }) {
   const releaseDate = formatReleaseDate(set.release_date);
-  const logoSrc = set.logo_url || set.symbol || fallbackLogo || '';
+  const logoSrc = set.logo_url || fallbackLogo || set.symbol || '';
   const hasLogo = !!logoSrc;
 
   return (
