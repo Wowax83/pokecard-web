@@ -40,6 +40,7 @@ export default function SetBrowser({
   const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
   const [langFilter, setLangFilter] = useState<string>('de');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [eraFilter, setEraFilter] = useState<string>('all');
   const [rarityFilter, setRarityFilter] = useState<string | null>(null);
   const { cardName } = useLanguage();
 
@@ -368,6 +369,42 @@ export default function SetBrowser({
       </div>
 
       <div className="mt-3 px-4 pb-5">
+        {/* Schnellleiste: Ären horizontal scrollbar */}
+        {!loading && grouped.length > 0 && (
+          <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+            <button
+              onClick={() => setEraFilter('all')}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                eraFilter === 'all'
+                  ? 'bg-primary text-background'
+                  : 'border border-edge bg-surface text-dim'
+              }`}
+            >
+              Alle
+            </button>
+            {grouped.map((g) => (
+              <button
+                key={g.name}
+                onClick={() => {
+                  setEraFilter(g.name);
+                  setCollapsed((prev) => {
+                    if (!prev.has(g.name)) return prev;
+                    const next = new Set(prev);
+                    next.delete(g.name);
+                    return next;
+                  });
+                }}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  eraFilter === g.name
+                    ? 'bg-primary text-background'
+                    : 'border border-edge bg-surface text-dim'
+                }`}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
+        )}
         {loading ? (
           <div className="py-8 text-center text-sm text-dim">Lade Sets…</div>
         ) : filtered.length === 0 ? (
@@ -375,7 +412,7 @@ export default function SetBrowser({
             Keine Sets gefunden.
           </div>
         ) : (
-          grouped.map((g) => {
+          grouped.filter((g) => eraFilter === 'all' || g.name === eraFilter).map((g) => {
             const years = g.items
               .map((s) => (s.release_date || '').slice(0, 4))
               .filter((y) => /^\d{4}$/.test(y));
