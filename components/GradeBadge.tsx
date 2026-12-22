@@ -69,9 +69,11 @@ export default function GradeBadge({
               ? `w-auto rounded-[3px] object-cover ${
                   compact ? 'h-[12px] w-[12px]' : 'h-[15px] w-[15px]'
                 }`
-              : `w-auto object-contain ${
-                  compact ? 'h-[9px] max-w-[26px]' : 'h-[11px] max-w-[32px]'
-                }`
+              : key === 'GSG'
+                ? `w-auto object-contain ${compact ? 'h-[10px]' : 'h-[14px]'}`
+                : `w-auto object-contain ${
+                    compact ? 'h-[9px] max-w-[26px]' : 'h-[11px] max-w-[32px]'
+                  }`
           }
         />
       ) : (
