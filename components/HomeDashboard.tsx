@@ -437,32 +437,6 @@ export default function HomeDashboard({
         </div>
       </div>
 
-      {/* Pre-Grading (Beta) – Kategorie */}
-      {onOpenPreGrade && (
-        <section className="mt-7">
-          <button
-            onClick={onOpenPreGrade}
-            className="flex w-full items-center gap-3 rounded-2xl border border-edge/80 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary">
-              <Sparkles size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 text-sm font-bold">
-                Pre-Grading
-                <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary">
-                  Beta
-                </span>
-              </span>
-              <span className="mt-0.5 block text-[11px] text-dim">
-                Kartenfoto hochladen · Zustand, Zentrierung &amp; Note schätzen lassen
-              </span>
-            </span>
-            <ChevronRight size={18} className="shrink-0 text-dim" />
-          </button>
-        </section>
-      )}
-
       {/* Vorschau (umrandete Kategorie) */}
       <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
       <div className="flex items-center justify-between">
@@ -785,6 +759,32 @@ export default function HomeDashboard({
             })}
           </div>
           )}
+        </section>
+      )}
+
+      {/* Pre-Grading (Beta) – Kategorie */}
+      {onOpenPreGrade && (
+        <section className="mt-7">
+          <button
+            onClick={onOpenPreGrade}
+            className="flex w-full items-center gap-3 rounded-2xl border border-edge/80 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary">
+              <Sparkles size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-sm font-bold">
+                Pre-Grading
+                <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary">
+                  Beta
+                </span>
+              </span>
+              <span className="mt-0.5 block text-[11px] text-dim">
+                Kartenfoto hochladen · Zustand, Zentrierung &amp; Note schätzen lassen
+              </span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-dim" />
+          </button>
         </section>
       )}
 

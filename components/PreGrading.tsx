@@ -302,6 +302,41 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       )}
+
+      {/* Hinweis: so machst du gute Fotos */}
+      <div className="mt-4 rounded-2xl border border-edge bg-surface p-4">
+        <h2 className="text-sm font-bold">So machst du gute Fotos</h2>
+        <div className="mt-3 space-y-3 text-xs leading-relaxed text-foreground/85">
+          <div>
+            <div className="font-semibold">Bildausschnitt</div>
+            <p className="mt-0.5 text-dim">
+              Die ganze Karte, schnurgerade, bildfüllend und flach auf einem einfarbigen dunklen
+              Untergrund. Halte das Handy parallel zur Karte, direkt darüber.
+            </p>
+          </div>
+          <div>
+            <div className="font-semibold">Zentrierung</div>
+            <p className="mt-0.5 text-dim">
+              Wir vergleichen die Randbreiten: links gegen rechts (A und B), oben gegen unten. Für
+              eine 10 toleriert PSA 55/45 auf der Vorderseite und 75/25 auf der Rückseite. Der
+              ganze Rand muss sichtbar, scharf und ohne Spiegelung sein.
+            </p>
+          </div>
+          <ul className="list-disc space-y-1.5 pl-4 text-dim">
+            <li>Vorder- UND Rückseite: Die Note ist global, eine Seite allein reicht nicht.</li>
+            <li>Karte ohne Hülle, Toploader oder Slab.</li>
+            <li>
+              Einfarbiger, matter Hintergrund, am besten dunkel oder farbig (kein Weiß – die
+              Kartenränder gehen darin unter), weiches Licht, keine Reflexe.
+            </li>
+            <li>
+              Ganze Karte im Bild, flach liegend, von oben fotografiert, ohne Neigung – ein
+              schräges oder abgeschnittenes Foto lässt sich nicht auswerten.
+            </li>
+            <li>Scharfes, unbearbeitetes Foto in höchster verfügbarer Auflösung.</li>
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }
