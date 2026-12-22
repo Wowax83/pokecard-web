@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Camera, Info, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Camera, Info, RotateCcw, Sparkles, Video } from 'lucide-react';
 import { pregradeCards, type PregradeResult } from '@/lib/api';
 import BackButton from '@/components/BackButton';
 
@@ -47,6 +47,63 @@ async function rotate180(f: File): Promise<File> {
   } catch {
     return f;
   }
+}
+
+function VideoBox({
+  file,
+  onPick,
+  onClear,
+}: {
+  file: File | null;
+  onPick: (f: File) => void;
+  onClear: () => void;
+}) {
+  const ref = useRef<HTMLInputElement | null>(null);
+  const url = file ? URL.createObjectURL(file) : null;
+  return (
+    <div>
+      <input
+        ref={ref}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onPick(f);
+        }}
+      />
+      {file && url ? (
+        <div className="overflow-hidden rounded-2xl border border-edge bg-surface">
+          <video src={url} className="h-40 w-full bg-black object-contain" controls muted playsInline />
+          <div className="flex gap-2 border-t border-edge p-2">
+            <button
+              onClick={() => ref.current?.click()}
+              className="flex-1 rounded-lg bg-surface-light py-2 text-xs font-semibold"
+            >
+              Ersetzen
+            </button>
+            <button
+              onClick={onClear}
+              className="flex-1 rounded-lg bg-loss/15 py-2 text-xs font-semibold text-loss"
+            >
+              Entfernen
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => ref.current?.click()}
+          className="flex h-28 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-edge bg-surface text-dim transition active:scale-[0.99]"
+        >
+          <Video size={20} />
+          <span className="text-xs font-semibold text-foreground/80">Video aufnehmen</span>
+          <span className="px-5 text-center text-[10px] leading-snug">
+            Karte flach halten, Handy leicht kippen, Licht bewegen · 5–8 s
+          </span>
+        </button>
+      )}
+    </div>
+  );
 }
 
 function ScoreBar({ value }: { value: number }) {
@@ -145,6 +202,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
   const [surfaceLeft, setSurfaceLeft] = useState<File | null>(null);
   const [surfaceRight, setSurfaceRight] = useState<File | null>(null);
   const [precise, setPrecise] = useState(false);
+  const [video, setVideo] = useState<File | null>(null);
   const [corners, setCorners] = useState<(File | null)[]>([null, null, null, null]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -163,6 +221,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
         surfaceLeft,
         surfaceRight,
         corners: precise ? corners : undefined,
+        video,
       });
       if (!res.ok) {
         setError(res.hint ? `${res.error} ${res.hint}` : res.error || 'Analyse fehlgeschlagen');
@@ -186,6 +245,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
     setSurfaceLeft(null);
     setSurfaceRight(null);
     setCorners([null, null, null, null]);
+    setVideo(null);
   }
 
   return (
@@ -257,6 +317,22 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Optionales Video für Oberfläche/Relief */}
+          <div>
+            <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+              Video
+              <span className="rounded-full bg-surface-light px-1.5 py-0.5 text-[9px] font-bold uppercase text-dim">
+                optional
+              </span>
+            </div>
+            <div className="mb-2 text-[11px] leading-snug text-dim">
+              5–8 Sekunden Clip: Karte flach auf dunklem Untergrund, Handy leicht kippen und Licht
+              von der Seite bewegen – daraus ziehen wir die schärfsten Frames und prüfen
+              Oberfläche/Relief über alle Winkel.
+            </div>
+            <VideoBox file={video} onPick={setVideo} onClear={() => setVideo(null)} />
           </div>
 
           {/* Präzisionsmodus: 4 Ecken-Nahaufnahmen */}
@@ -483,6 +559,25 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
               ))}
             </div>
           </div>
+
+          {result.video && (
+            <div className="rounded-2xl border border-edge bg-surface p-4 text-xs">
+              <div className="text-sm font-semibold">Video-Analyse</div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-dim">
+                <span>
+                  Frames genutzt: <span className="font-bold text-foreground">{result.video.frames_used}</span> /{' '}
+                  {result.video.frames_sampled}
+                </span>
+                <span>
+                  Relief: <span className="font-bold text-foreground">{result.video.relief}</span>
+                </span>
+                <span>
+                  Oberfläche Video:{' '}
+                  <span className="font-bold text-foreground">{result.video.surface}/10</span>
+                </span>
+              </div>
+            </div>
+          )}
 
           {result.warnings && result.warnings.length > 0 && (
             <div className="rounded-2xl border border-edge bg-surface p-4">

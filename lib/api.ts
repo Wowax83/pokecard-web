@@ -83,6 +83,14 @@ export type PregradeResult = {
   surface_photo?: { surface?: number; detail?: Record<string, unknown> } | null;
   corner_photos?: { scores?: Record<string, number>; min?: number } | null;
   raking_pair?: { surface?: number; scores?: Record<string, unknown> } | null;
+  video?: {
+    frames_sampled?: number;
+    frames_used?: number;
+    best_sharpness?: number;
+    surface?: number;
+    relief?: number;
+    warnings?: string[];
+  } | null;
   corner_score?: number;
   edge_score?: number;
   combined?: {
@@ -118,6 +126,7 @@ export type PregradeOptions = {
   surfaceLeft?: File | null;
   surfaceRight?: File | null;
   corners?: (File | null)[];
+  video?: File | null;
 };
 
 export async function pregradeCards(
@@ -134,6 +143,7 @@ export async function pregradeCards(
   (opts?.corners || []).forEach((c, i) => {
     if (c) fd.append(`corner_${i}`, c);
   });
+  if (opts?.video) fd.append('video', opts.video);
   const r = await fetch(`${API_URL}/api/pregrade`, { method: 'POST', body: fd });
   if (!r.ok) {
     let msg = `Fehler ${r.status}`;
