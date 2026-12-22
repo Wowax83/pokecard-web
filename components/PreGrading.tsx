@@ -66,12 +66,14 @@ function UploadBox({
   file,
   onPick,
   onClear,
+  small = false,
 }: {
   label: string;
   hint: string;
   file: File | null;
   onPick: (f: File) => void;
   onClear: () => void;
+  small?: boolean;
 }) {
   const ref = useRef<HTMLInputElement | null>(null);
   const url = file ? URL.createObjectURL(file) : null;
@@ -92,7 +94,7 @@ function UploadBox({
       {file && url ? (
         <div className="relative overflow-hidden rounded-2xl border border-edge bg-surface">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={label} className="h-44 w-full object-contain" />
+          <img src={url} alt={label} className={`${small ? 'h-28' : 'h-44'} w-full object-contain`} />
           <div className="flex gap-2 border-t border-edge p-2">
             <button
               onClick={() => ref.current?.click()}
@@ -119,13 +121,17 @@ function UploadBox({
       ) : (
         <button
           onClick={() => ref.current?.click()}
-          className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-edge bg-surface text-dim transition active:scale-[0.99]"
+          className={`flex ${
+            small ? 'h-28' : 'h-44'
+          } w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-edge bg-surface text-dim transition active:scale-[0.99]`}
         >
-          <Camera size={26} />
+          <Camera size={small ? 18 : 26} />
           <span className="text-xs font-semibold text-foreground/80">{hint}</span>
-          <span className="px-6 text-center text-[10px] leading-snug">
-            Dunkler Untergrund · ohne Sleeve · gerade von oben · ganzes Bild
-          </span>
+          {!small && (
+            <span className="px-6 text-center text-[10px] leading-snug">
+              Dunkler Untergrund · ohne Sleeve · gerade von oben · ganzes Bild
+            </span>
+          )}
         </button>
       )}
     </div>
@@ -136,6 +142,10 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [surfaceShot, setSurfaceShot] = useState<File | null>(null);
+  const [surfaceLeft, setSurfaceLeft] = useState<File | null>(null);
+  const [surfaceRight, setSurfaceRight] = useState<File | null>(null);
+  const [precise, setPrecise] = useState(false);
+  const [corners, setCorners] = useState<(File | null)[]>([null, null, null, null]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<PregradeResult | null>(null);
@@ -148,7 +158,12 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
     setError('');
     setBusy(true);
     try {
-      const res = await pregradeCards(front, back, surfaceShot);
+      const res = await pregradeCards(front, back, {
+        surface: surfaceShot,
+        surfaceLeft,
+        surfaceRight,
+        corners: precise ? corners : undefined,
+      });
       if (!res.ok) {
         setError(res.hint ? `${res.error} ${res.hint}` : res.error || 'Analyse fehlgeschlagen');
         setResult(null);
@@ -168,6 +183,9 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
     setFront(null);
     setBack(null);
     setSurfaceShot(null);
+    setSurfaceLeft(null);
+    setSurfaceRight(null);
+    setCorners([null, null, null, null]);
   }
 
   return (
@@ -205,22 +223,91 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
           />
           <div>
             <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
-              Oberflächen-Foto
+              Oberflächen-Fotos
               <span className="rounded-full bg-surface-light px-1.5 py-0.5 text-[9px] font-bold uppercase text-dim">
                 optional
               </span>
             </div>
-            <div className="mb-1.5 text-[11px] leading-snug text-dim">
-              Karte flach hinlegen, Licht flach von der Seite (Schräglicht) – so werden Kratzer,
-              Printlines und Dellen sichtbar. Verbessert die Oberflächen-Bewertung.
+            <div className="mb-2 text-[11px] leading-snug text-dim">
+              Karte flach hinlegen, Licht flach von links und von rechts (Schräglicht) – so werden
+              Kratzer, Printlines und Dellen sichtbar. Zwei Fotos (links/rechts) erlauben einen
+              Relief-Abgleich.
             </div>
-            <UploadBox
-              label=""
-              hint="Schräglicht-Foto aufnehmen"
-              file={surfaceShot}
-              onPick={async (f) => setSurfaceShot(await normalizeImage(f))}
-              onClear={() => setSurfaceShot(null)}
-            />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <div className="mb-1 text-[11px] font-semibold text-dim">Schräglicht links</div>
+                <UploadBox
+                  label=""
+                  hint="Von links beleuchten"
+                  file={surfaceLeft}
+                  onPick={async (f) => setSurfaceLeft(await normalizeImage(f))}
+                  onClear={() => setSurfaceLeft(null)}
+                  small
+                />
+              </div>
+              <div>
+                <div className="mb-1 text-[11px] font-semibold text-dim">Schräglicht rechts</div>
+                <UploadBox
+                  label=""
+                  hint="Von rechts beleuchten"
+                  file={surfaceRight}
+                  onPick={async (f) => setSurfaceRight(await normalizeImage(f))}
+                  onClear={() => setSurfaceRight(null)}
+                  small
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Präzisionsmodus: 4 Ecken-Nahaufnahmen */}
+          <div className="rounded-2xl border border-edge bg-surface-light/40 p-3">
+            <div className="flex items-center justify-between">
+              <div className="pr-3">
+                <div className="text-sm font-semibold">Präzisionsmodus</div>
+                <div className="text-[11px] leading-snug text-dim">
+                  Zusätzlich 4 Nahaufnahmen der Ecken – verbessert die Ecken-Bewertung deutlich.
+                </div>
+              </div>
+              <button
+                onClick={() => setPrecise((v) => !v)}
+                role="switch"
+                aria-checked={precise}
+                aria-label="Präzisionsmodus"
+                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                  precise ? 'bg-primary' : 'bg-edge'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-6 w-6 rounded-full bg-foreground shadow transition-all ${
+                    precise ? 'left-[22px]' : 'left-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+            {precise && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {(['links oben', 'rechts oben', 'links unten', 'rechts unten'] as const).map(
+                  (nm, i) => (
+                    <div key={nm}>
+                      <div className="mb-1 text-[11px] font-semibold text-dim">Ecke {nm}</div>
+                      <UploadBox
+                        label=""
+                        hint="Ecke nah fotografieren"
+                        file={corners[i]}
+                        onPick={async (f) => {
+                          const nf = await normalizeImage(f);
+                          setCorners((prev) => prev.map((c, idx) => (idx === i ? nf : c)));
+                        }}
+                        onClear={() =>
+                          setCorners((prev) => prev.map((c, idx) => (idx === i ? null : c)))
+                        }
+                        small
+                      />
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
           </div>
 
           {error && (

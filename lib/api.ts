@@ -81,6 +81,8 @@ export type PregradeResult = {
   edges?: Record<string, number>;
   surface?: number;
   surface_photo?: { surface?: number; detail?: Record<string, unknown> } | null;
+  corner_photos?: { scores?: Record<string, number>; min?: number } | null;
+  raking_pair?: { surface?: number; scores?: Record<string, unknown> } | null;
   corner_score?: number;
   edge_score?: number;
   combined?: {
@@ -111,15 +113,27 @@ export type PregradeResult = {
   disclaimer?: string;
 };
 
+export type PregradeOptions = {
+  surface?: File | null;
+  surfaceLeft?: File | null;
+  surfaceRight?: File | null;
+  corners?: (File | null)[];
+};
+
 export async function pregradeCards(
   front: File,
   back?: File | null,
-  surface?: File | null,
+  opts?: PregradeOptions,
 ): Promise<PregradeResult> {
   const fd = new FormData();
   fd.append('front', front);
   if (back) fd.append('back', back);
-  if (surface) fd.append('surface', surface);
+  if (opts?.surface) fd.append('surface', opts.surface);
+  if (opts?.surfaceLeft) fd.append('surface_left', opts.surfaceLeft);
+  if (opts?.surfaceRight) fd.append('surface_right', opts.surfaceRight);
+  (opts?.corners || []).forEach((c, i) => {
+    if (c) fd.append(`corner_${i}`, c);
+  });
   const r = await fetch(`${API_URL}/api/pregrade`, { method: 'POST', body: fd });
   if (!r.ok) {
     let msg = `Fehler ${r.status}`;
