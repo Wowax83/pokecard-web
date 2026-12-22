@@ -77,7 +77,7 @@ function UploadBox({
   const url = file ? URL.createObjectURL(file) : null;
   return (
     <div>
-      <div className="mb-1.5 text-sm font-semibold">{label}</div>
+      {label && <div className="mb-1.5 text-sm font-semibold">{label}</div>}
       <input
         ref={ref}
         type="file"
@@ -135,6 +135,7 @@ function UploadBox({
 export default function PreGrading({ onBack }: { onBack: () => void }) {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
+  const [surfaceShot, setSurfaceShot] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<PregradeResult | null>(null);
@@ -147,7 +148,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
     setError('');
     setBusy(true);
     try {
-      const res = await pregradeCards(front, back);
+      const res = await pregradeCards(front, back, surfaceShot);
       if (!res.ok) {
         setError(res.hint ? `${res.error} ${res.hint}` : res.error || 'Analyse fehlgeschlagen');
         setResult(null);
@@ -166,6 +167,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
     setError('');
     setFront(null);
     setBack(null);
+    setSurfaceShot(null);
   }
 
   return (
@@ -201,6 +203,25 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             onPick={async (f) => setBack(await normalizeImage(f))}
             onClear={() => setBack(null)}
           />
+          <div>
+            <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+              Oberflächen-Foto
+              <span className="rounded-full bg-surface-light px-1.5 py-0.5 text-[9px] font-bold uppercase text-dim">
+                optional
+              </span>
+            </div>
+            <div className="mb-1.5 text-[11px] leading-snug text-dim">
+              Karte flach hinlegen, Licht flach von der Seite (Schräglicht) – so werden Kratzer,
+              Printlines und Dellen sichtbar. Verbessert die Oberflächen-Bewertung.
+            </div>
+            <UploadBox
+              label=""
+              hint="Schräglicht-Foto aufnehmen"
+              file={surfaceShot}
+              onPick={async (f) => setSurfaceShot(await normalizeImage(f))}
+              onClear={() => setSurfaceShot(null)}
+            />
+          </div>
 
           {error && (
             <div className="flex items-start gap-2 rounded-xl bg-loss/15 px-3 py-2.5 text-xs text-loss">
