@@ -64,9 +64,15 @@ export default function GradeBadge({
         <img
           src={logo}
           alt={company}
-          className={`w-auto object-contain ${
-            compact ? 'h-[9px] max-w-[26px]' : 'h-[11px] max-w-[32px]'
-          }`}
+          className={
+            key === 'AOG'
+              ? `w-auto rounded-[3px] object-cover ${
+                  compact ? 'h-[12px] w-[12px]' : 'h-[15px] w-[15px]'
+                }`
+              : `w-auto object-contain ${
+                  compact ? 'h-[9px] max-w-[26px]' : 'h-[11px] max-w-[32px]'
+                }`
+          }
         />
       ) : (
         <span className={`uppercase ${color}`}>{company}</span>
