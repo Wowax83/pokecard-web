@@ -82,6 +82,27 @@ export type PregradeResult = {
   surface?: number;
   corner_score?: number;
   edge_score?: number;
+  combined?: {
+    centering_score?: number | null;
+    corner_score?: number;
+    edge_score?: number;
+    surface?: number;
+  };
+  quality?: { sharpness?: number; glare_pct?: number; notes?: string[] };
+  back?: {
+    recognized?: boolean;
+    centering?: {
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+      worst_side: number;
+    } | null;
+    centering_score?: number | null;
+    corner_score?: number;
+    edge_score?: number;
+    surface?: number;
+  } | null;
   estimated_grade?: number;
   estimated_label?: string;
   grade_range?: string;

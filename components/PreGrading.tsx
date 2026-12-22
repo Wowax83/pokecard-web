@@ -140,7 +140,10 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
   const [result, setResult] = useState<PregradeResult | null>(null);
 
   async function run() {
-    if (!front) return;
+    if (!front || !back) {
+      setError('Bitte Vorder- und Rückseite fotografieren.');
+      return;
+    }
     setError('');
     setBusy(true);
     try {
@@ -192,7 +195,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             onClear={() => setFront(null)}
           />
           <UploadBox
-            label="Rückseite (optional)"
+            label="Rückseite *"
             hint="Rückseite fotografieren"
             file={back}
             onPick={async (f) => setBack(await normalizeImage(f))}
@@ -206,9 +209,16 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
+          {(!front || !back) && (
+            <div className="rounded-xl bg-surface-light px-3 py-2 text-[11px] text-dim">
+              Für die Vorbewertung brauchst du <span className="font-semibold text-foreground/80">beide Seiten</span> –
+              Vorder- und Rückseite.
+            </div>
+          )}
+
           <button
             onClick={run}
-            disabled={!front || busy}
+            disabled={!front || !back || busy}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-background disabled:opacity-40"
           >
             <Sparkles size={16} />
@@ -262,7 +272,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
               <div className="mt-3 space-y-2.5 text-xs">
                 <div>
                   <div className="mb-1 flex justify-between">
-                    <span className="text-dim">Links / Rechts</span>
+                    <span className="text-dim">Vorderseite · Links / Rechts</span>
                     <span className="font-bold">
                       {Math.round(result.centering.left)} / {Math.round(result.centering.right)}
                     </span>
@@ -280,7 +290,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
                 </div>
                 <div>
                   <div className="mb-1 flex justify-between">
-                    <span className="text-dim">Oben / Unten</span>
+                    <span className="text-dim">Vorderseite · Oben / Unten</span>
                     <span className="font-bold">
                       {Math.round(result.centering.top)} / {Math.round(result.centering.bottom)}
                     </span>
@@ -297,14 +307,63 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
+          {result.back?.centering && (
+            <div className="rounded-2xl border border-edge bg-surface p-4">
+              <div className="text-sm font-semibold">Rückseite · Zentrierung</div>
+              <div className="mt-3 space-y-2.5 text-xs">
+                <div>
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-dim">Links / Rechts</span>
+                    <span className="font-bold">
+                      {Math.round(result.back.centering.left)} /{' '}
+                      {Math.round(result.back.centering.right)}
+                    </span>
+                  </div>
+                  <div className="flex h-2 overflow-hidden rounded-full bg-surface-light">
+                    <div
+                      className="bg-primary"
+                      style={{ width: `${result.back.centering.left}%` }}
+                    />
+                    <div
+                      className="bg-foreground/30"
+                      style={{ width: `${result.back.centering.right}%` }}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-dim">Oben / Unten</span>
+                    <span className="font-bold">
+                      {Math.round(result.back.centering.top)} /{' '}
+                      {Math.round(result.back.centering.bottom)}
+                    </span>
+                  </div>
+                  <div className="flex h-2 overflow-hidden rounded-full bg-surface-light">
+                    <div
+                      className="bg-primary"
+                      style={{ width: `${result.back.centering.top}%` }}
+                    />
+                    <div
+                      className="bg-foreground/30"
+                      style={{ width: `${result.back.centering.bottom}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="text-[10px] text-dim">
+                  Toleranz Rückseite: PSA 10 ≤ 75/25 · PSA 9 ≤ 90/10
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="rounded-2xl border border-edge bg-surface p-4">
-            <div className="text-sm font-semibold">Teilbewertung (0–10)</div>
+            <div className="text-sm font-semibold">Teilbewertung (0–10, schlechtere Seite)</div>
             <div className="mt-3 space-y-2.5 text-xs">
               {[
-                ['Zentrierung', result.centering_score],
-                ['Ecken', result.corner_score],
-                ['Kanten', result.edge_score],
-                ['Oberfläche', result.surface],
+                ['Zentrierung', result.combined?.centering_score ?? result.centering_score],
+                ['Ecken', result.combined?.corner_score ?? result.corner_score],
+                ['Kanten', result.combined?.edge_score ?? result.edge_score],
+                ['Oberfläche', result.combined?.surface ?? result.surface],
               ].map(([label, val]) => (
                 <div key={String(label)} className="flex items-center gap-3">
                   <span className="w-24 shrink-0 text-dim">{label}</span>
