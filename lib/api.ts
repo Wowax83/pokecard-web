@@ -130,12 +130,12 @@ export type PregradeOptions = {
 };
 
 export async function pregradeCards(
-  front: File,
+  front: File | null,
   back?: File | null,
   opts?: PregradeOptions,
 ): Promise<PregradeResult> {
   const fd = new FormData();
-  fd.append('front', front);
+  if (front) fd.append('front', front);
   if (back) fd.append('back', back);
   if (opts?.surface) fd.append('surface', opts.surface);
   if (opts?.surfaceLeft) fd.append('surface_left', opts.surfaceLeft);

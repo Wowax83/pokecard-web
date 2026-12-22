@@ -288,8 +288,9 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
   const [result, setResult] = useState<PregradeResult | null>(null);
 
   async function run() {
-    if (!front || !back) {
-      setError('Bitte Vorder- und Rückseite fotografieren.');
+    const photosComplete = !!(front && back);
+    if (!photosComplete && !video) {
+      setError('Bitte Vorder- und Rückseite fotografieren – oder ein Video aufnehmen.');
       return;
     }
     setError('');
@@ -472,16 +473,23 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
-          {(!front || !back) && (
+          {(!front || !back) && !video && (
             <div className="rounded-xl bg-surface-light px-3 py-2 text-[11px] text-dim">
-              Für die Vorbewertung brauchst du <span className="font-semibold text-foreground/80">beide Seiten</span> –
-              Vorder- und Rückseite.
+              Für die Vorbewertung brauchst du{' '}
+              <span className="font-semibold text-foreground/80">beide Seiten</span> (Vorder- und
+              Rückseite) – oder nimm ein Video auf, dann geht es auch ohne Fotos.
+            </div>
+          )}
+          {(!front || !back) && video && (
+            <div className="rounded-xl bg-primary/10 px-3 py-2 text-[11px] text-primary">
+              Video-Bewertung aktiv: die Karte wird aus dem schärfsten Frame bewertet — für die
+              Rückseiten-Zentrierung zusätzlich ein Rückseiten-Foto ergänzen.
             </div>
           )}
 
           <button
             onClick={run}
-            disabled={!front || !back || busy}
+            disabled={((!front || !back) && !video) || busy}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-background disabled:opacity-40"
           >
             <Sparkles size={16} />
