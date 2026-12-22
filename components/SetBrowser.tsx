@@ -425,7 +425,7 @@ export default function SetBrowser({
                   const lg = eraLogo(g.items, g.name);
                   return lg ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={lg} alt="" className="h-4 w-4 shrink-0 object-contain" />
+                    <img src={lg} alt="" className="h-5 w-auto max-w-[46px] shrink-0 object-contain" />
                   ) : null;
                 })()}
                 {g.name}
@@ -479,7 +479,7 @@ export default function SetBrowser({
                         <img
                           src={lg}
                           alt={g.name}
-                          className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                          className="h-14 w-auto max-w-[120px] shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
