@@ -580,9 +580,16 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
-          {result.back?.centering && (
+          {result.back && (
             <div className="rounded-2xl border border-edge bg-surface p-4">
               <div className="text-sm font-semibold">Rückseite · Zentrierung</div>
+              {!result.back.centering ? (
+                <div className="mt-2 text-xs text-dim">
+                  Nicht erkannt – bitte Rückseite gerade, ganz im Bild und ohne Reflexion fotografieren
+                  (dunkler, matter Untergrund). Die Ecken/Kanten der Rückseite werden trotzdem
+                  bewertet.
+                </div>
+              ) : (
               <div className="mt-3 space-y-2.5 text-xs">
                 <div>
                   <div className="mb-1 flex justify-between">
@@ -626,6 +633,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
                   Toleranz Rückseite: PSA 10 ≤ 75/25 · PSA 9 ≤ 90/10
                 </div>
               </div>
+              )}
             </div>
           )}
 
