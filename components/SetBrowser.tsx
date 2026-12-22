@@ -304,13 +304,19 @@ export default function SetBrowser({
               onClick={() => setSelectedCard(c)}
               className="mb-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-edge bg-surface px-3 py-2.5 transition hover:border-primary/40 active:scale-[0.99]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={c.image_url}
-                alt={cardName(c.name, c.name_en)}
-                loading="lazy"
-                className="h-10 w-7 shrink-0 rounded bg-background object-contain"
-              />
+              {c.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={c.image_url}
+                  alt={cardName(c.name, c.name_en)}
+                  loading="lazy"
+                  className="h-10 w-7 shrink-0 rounded bg-background object-contain"
+                />
+              ) : (
+                <span className="flex h-10 w-7 shrink-0 items-center justify-center rounded bg-background text-[10px] font-bold text-dim">
+                  {c.number?.slice(0, 3) || '—'}
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold">{cardName(c.name, c.name_en)}</div>
                 <div className="text-xs text-dim">
@@ -529,6 +535,7 @@ export default function SetBrowser({
                           set={s}
                           name={cardName(s.name, s.name_en)}
                           nameEn={s.name_en}
+                          fallbackLogo={s.series_logo}
                           completion={comp}
                           onClick={() => openSet(s)}
                         />

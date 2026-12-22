@@ -29,17 +29,20 @@ export default function SetTile({
   set,
   name,
   nameEn,
+  fallbackLogo,
   completion,
   onClick,
 }: {
   set: CardSet;
   name: string;
   nameEn?: string;
+  fallbackLogo?: string;
   completion?: { total: number; owned: number };
   onClick: () => void;
 }) {
   const releaseDate = formatReleaseDate(set.release_date);
-  const hasLogo = !!(set.logo_url || set.symbol);
+  const logoSrc = set.logo_url || set.symbol || fallbackLogo || '';
+  const hasLogo = !!logoSrc;
 
   return (
     <div
@@ -55,7 +58,7 @@ export default function SetTile({
         {hasLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={set.logo_url || set.symbol}
+            src={logoSrc}
             alt={name}
             loading="lazy"
             className="h-full w-full object-contain"
@@ -64,8 +67,11 @@ export default function SetTile({
             }}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-center text-xs text-dim">
-            {name}
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-edge bg-background text-[11px] font-extrabold text-dim">
+              {(set.set_code || name.slice(0, 2)).slice(0, 3).toUpperCase()}
+            </span>
+            <span className="line-clamp-2 text-[10px] text-dim">{name}</span>
           </div>
         )}
       </div>

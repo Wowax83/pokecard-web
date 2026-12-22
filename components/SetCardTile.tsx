@@ -55,8 +55,13 @@ export default function SetCardTile({
             }`}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-center text-[11px] text-dim">
-            {name}
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-md bg-gradient-to-br from-[#1b3a8a] via-[#14286a] to-[#0d1a45] p-2 text-center">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/40 text-sm font-extrabold text-white/85">
+              ◓
+            </span>
+            <span className="line-clamp-3 text-[9px] font-semibold leading-tight text-white/75">
+              {name}
+            </span>
           </div>
         )}
         {number && (
