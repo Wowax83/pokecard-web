@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur, getSetCompletion } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -39,6 +39,7 @@ export default function SetBrowser({
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
   const [langFilter, setLangFilter] = useState<string>('de');
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [rarityFilter, setRarityFilter] = useState<string | null>(null);
   const { cardName } = useLanguage();
 
@@ -379,28 +380,82 @@ export default function SetBrowser({
               .map((s) => (s.release_date || '').slice(0, 4))
               .filter((y) => /^\d{4}$/.test(y));
             const minYear = years.length ? Math.min(...years.map((y) => Number(y))) : null;
+            const maxYear = years.length ? Math.max(...years.map((y) => Number(y))) : null;
+            const isCollapsed = collapsed.has(g.name);
+            const seriesTotal = g.items.reduce(
+              (n, s) => n + (completion.get(s.set_id)?.total || s.card_count || 0),
+              0,
+            );
+            const seriesOwned = g.items.reduce(
+              (n, s) => n + (completion.get(s.set_id)?.owned || 0),
+              0,
+            );
+            const pct = seriesTotal > 0 ? (seriesOwned / seriesTotal) * 100 : 0;
+            const pctLabel = pct === 0 ? '0 %' : pct < 1 ? '<1 %' : `${Math.round(pct)} %`;
             return (
               <div key={g.name} className="mb-5">
-                <div className="mb-2 px-1">
-                  <h3 className="text-lg font-bold text-foreground">{g.name}</h3>
-                  <div className="text-xs text-dim">
-                    {g.items.length} Erweiterungen{minYear ? ` · ${minYear} →` : ''}
+                {/* Serien-Kopf wie Sammlungs-Übersicht */}
+                <button
+                  onClick={() =>
+                    setCollapsed((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(g.name)) next.delete(g.name);
+                      else next.add(g.name);
+                      return next;
+                    })
+                  }
+                  className="w-full rounded-2xl border border-edge bg-surface px-3.5 py-3 text-left transition active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/30 to-primary/10 text-base font-extrabold text-primary">
+                      {g.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-bold text-foreground">
+                        {g.name}
+                      </span>
+                      <span className="block text-[11px] text-dim">
+                        {g.items.length} Erweiterungen
+                        {minYear
+                          ? ` · ${minYear === maxYear ? minYear : `${minYear} → ${maxYear}`}`
+                          : ''}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      className={`shrink-0 text-dim transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                    />
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {g.items.map((s) => {
-                    const comp = completion.get(s.set_id);
-                    return (
-                      <SetTile
-                        key={s.set_id}
-                        set={s}
-                        name={cardName(s.name, s.name_en)}
-                        completion={comp}
-                        onClick={() => openSet(s)}
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-background">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.min(100, pct)}%` }}
                       />
-                    );
-                  })}
-                </div>
+                    </div>
+                    <span className="shrink-0 text-[10px] font-bold tabular-nums text-dim">
+                      {seriesOwned}/{seriesTotal} · {pctLabel}
+                    </span>
+                  </div>
+                </button>
+
+                {!isCollapsed && (
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    {g.items.map((s) => {
+                      const comp = completion.get(s.set_id);
+                      return (
+                        <SetTile
+                          key={s.set_id}
+                          set={s}
+                          name={cardName(s.name, s.name_en)}
+                          nameEn={s.name_en}
+                          completion={comp}
+                          onClick={() => openSet(s)}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })
