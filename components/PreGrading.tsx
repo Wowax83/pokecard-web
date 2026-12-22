@@ -5,6 +5,50 @@ import { AlertTriangle, ArrowLeft, Camera, Info, RotateCcw, Sparkles } from 'luc
 import { pregradeCards, type PregradeResult } from '@/lib/api';
 import BackButton from '@/components/BackButton';
 
+/** EXIF-Orientierung anwenden + auf max. 2000 px verkleinern (verhindert verdrehte Vorschau/Uploads). */
+async function normalizeImage(f: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const maxSide = 2000;
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return f;
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
+    if (!blob) return f;
+    return new File([blob], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return f;
+  }
+}
+
+/** Bild um 180° drehen (z. B. Rückseite verkehrt fotografiert). */
+async function rotate180(f: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(f);
+    const canvas = document.createElement('canvas');
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return f;
+    ctx.translate(bmp.width, bmp.height);
+    ctx.rotate(Math.PI);
+    ctx.drawImage(bmp, 0, 0);
+    bmp.close?.();
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
+    if (!blob) return f;
+    return new File([blob], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return f;
+  }
+}
+
 function ScoreBar({ value }: { value: number }) {
   const pct = Math.max(0, Math.min(100, value * 10));
   const color =
@@ -55,6 +99,14 @@ function UploadBox({
               className="flex-1 rounded-lg bg-surface-light py-2 text-xs font-semibold"
             >
               Ersetzen
+            </button>
+            <button
+              onClick={async () => {
+                if (file) onPick(await rotate180(file));
+              }}
+              className="flex-1 rounded-lg bg-surface-light py-2 text-xs font-semibold"
+            >
+              Drehen
             </button>
             <button
               onClick={onClear}
@@ -136,14 +188,14 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             label="Vorderseite *"
             hint="Vorderseite fotografieren"
             file={front}
-            onPick={setFront}
+            onPick={async (f) => setFront(await normalizeImage(f))}
             onClear={() => setFront(null)}
           />
           <UploadBox
             label="Rückseite (optional)"
             hint="Rückseite fotografieren"
             file={back}
-            onPick={setBack}
+            onPick={async (f) => setBack(await normalizeImage(f))}
             onClear={() => setBack(null)}
           />
 
