@@ -86,6 +86,8 @@ export type PregradeResult = {
   video?: {
     frames_sampled?: number;
     frames_used?: number;
+    frames_front?: number;
+    frames_back?: number;
     best_sharpness?: number;
     surface?: number;
     relief?: number;

@@ -408,9 +408,11 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
               </span>
             </div>
             <div className="mb-2 text-[11px] leading-snug text-dim">
-              5–8 Sekunden Clip: Karte flach auf dunklem Untergrund, Handy leicht kippen und Licht
-              von der Seite bewegen – daraus ziehen wir die schärfsten Frames und prüfen
-              Oberfläche/Relief über alle Winkel.
+              5–8 Sekunden Clip: Karte flach auf dunklem Untergrund, kurz{' '}
+              <span className="font-semibold text-foreground/80">Vorder- und Rückseite</span> zeigen,
+              Handy leicht kippen und Licht von der Seite bewegen – daraus ziehen wir die
+              schärfsten Frames, erkennen beide Seiten automatisch und prüfen Oberfläche/Relief
+              über alle Winkel.
             </div>
             <VideoBox file={video} onPick={setVideo} onClear={() => setVideo(null)} />
           </div>
@@ -662,6 +664,14 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
                   Oberfläche Video:{' '}
                   <span className="font-bold text-foreground">{result.video.surface}/10</span>
                 </span>
+                {(result.video.frames_front !== undefined || result.video.frames_back !== undefined) && (
+                  <span>
+                    Vorne/Hinten:{' '}
+                    <span className="font-bold text-foreground">
+                      {result.video.frames_front ?? 0} / {result.video.frames_back ?? 0} Frames
+                    </span>
+                  </span>
+                )}
               </div>
             </div>
           )}
