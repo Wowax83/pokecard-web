@@ -5,20 +5,99 @@ import { AlertTriangle, ArrowLeft, Camera, Info, RotateCcw, Sparkles, Video } fr
 import { pregradeCards, type PregradeResult } from '@/lib/api';
 import BackButton from '@/components/BackButton';
 
-/** EXIF-Orientierung anwenden + auf max. 2000 px verkleinern (verhindert verdrehte Vorschau/Uploads). */
+/** EXIF-Orientierung (Tag 0x0112) aus JPEG lesen. */
+async function getExifOrientation(file: File): Promise<number> {
+  try {
+    const buf = await file.slice(0, 256 * 1024).arrayBuffer();
+    const dv = new DataView(buf);
+    if (dv.byteLength < 4 || dv.getUint16(0) !== 0xffd8) return 1;
+    let off = 2;
+    while (off + 4 <= dv.byteLength) {
+      const marker = dv.getUint16(off);
+      if (marker === 0xffe1) {
+        const size = dv.getUint16(off + 2);
+        if (off + 10 < dv.byteLength && dv.getUint32(off + 4) === 0x45786966) {
+          const tiff = off + 10;
+          const little = dv.getUint16(tiff) === 0x4949;
+          const u16 = (o: number) => dv.getUint16(o, little);
+          const u32 = (o: number) => dv.getUint32(o, little);
+          const ifd0 = tiff + u32(tiff + 4);
+          const count = u16(ifd0);
+          for (let i = 0; i < count; i++) {
+            const e = ifd0 + 2 + i * 12;
+            if (u16(e) === 0x0112) return u16(e + 8);
+          }
+        }
+        off += 2 + size;
+        continue;
+      }
+      if (marker === 0xffda) break;
+      off += 2 + dv.getUint16(off + 2);
+    }
+  } catch {
+    /* ignore */
+  }
+  return 1;
+}
+
+/**
+ * Foto robust geraderücken + auf max. 2000 px verkleinern.
+ * EXIF-Orientierung wird selbst angewandt (unabhängig davon, ob der Browser sie
+ * beim Decodieren schon anwendet oder nicht) → nie mehr verdrehte Bilder.
+ */
 async function normalizeImage(f: File): Promise<File> {
   try {
-    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const orient = await getExifOrientation(f);
+    let bmp: ImageBitmap;
+    let alreadyOriented = false;
+    try {
+      // 'none' = Rohbytes ohne EXIF-Drehung
+      bmp = await createImageBitmap(f, { imageOrientation: 'none' });
+    } catch {
+      bmp = await createImageBitmap(f);
+      alreadyOriented = true;
+    }
+    const swap = orient >= 5 && orient <= 8;
+    // Falls der Browser die EXIF-Drehung trotzdem angewandt hat: Seitenverhältnis verrät es
+    if (swap && bmp.height > bmp.width) alreadyOriented = true;
+    const eff = alreadyOriented ? 1 : orient;
+    const swapEff = eff >= 5 && eff <= 8;
+    const ow = swapEff ? bmp.height : bmp.width;
+    const oh = swapEff ? bmp.width : bmp.height;
     const maxSide = 2000;
-    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-    const w = Math.max(1, Math.round(bmp.width * scale));
-    const h = Math.max(1, Math.round(bmp.height * scale));
+    const scale = Math.min(1, maxSide / Math.max(ow, oh));
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = Math.max(1, Math.round(ow * scale));
+    canvas.height = Math.max(1, Math.round(oh * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) return f;
-    ctx.drawImage(bmp, 0, 0, w, h);
+    ctx.scale(scale, scale);
+    switch (eff) {
+      case 2:
+        ctx.transform(-1, 0, 0, 1, ow, 0);
+        break;
+      case 3:
+        ctx.transform(-1, 0, 0, -1, ow, oh);
+        break;
+      case 4:
+        ctx.transform(1, 0, 0, -1, 0, oh);
+        break;
+      case 5:
+        ctx.transform(0, 1, 1, 0, 0, 0);
+        break;
+      case 6:
+        ctx.transform(0, 1, -1, 0, oh, 0);
+        break;
+      case 7:
+        ctx.transform(0, -1, -1, 0, oh, ow);
+        break;
+      case 8:
+        ctx.transform(0, -1, 1, 0, 0, ow);
+        break;
+      default:
+        break;
+    }
+    ctx.drawImage(bmp, 0, 0);
     bmp.close?.();
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
     if (!blob) return f;
