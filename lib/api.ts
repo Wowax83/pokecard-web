@@ -116,6 +116,8 @@ export type PregradeResult = {
     edge_score?: number;
     surface?: number;
   } | null;
+  front_from_video?: boolean;
+  back_from_video?: boolean;
   estimated_grade?: number;
   estimated_label?: string;
   grade_range?: string;
