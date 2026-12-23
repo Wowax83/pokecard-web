@@ -130,7 +130,7 @@ export default function CardDetail<T extends CardDetailData>({
     ? hist30
     : avg30 > 0 ? ((price - avg30) / avg30) * 100 : 0;
   const absChange = hist30 != null && Number.isFinite(hist30)
-    ? (price * hist30) / 100
+    ? 100 + hist30 !== 0 ? (price * hist30) / (100 + hist30) : 0
     : avg30 > 0 ? price - avg30 : 0;
   const down = change < 0;
   const variantQty = (variants || []).reduce((n, v) => n + (v.quantity || 1), 0);

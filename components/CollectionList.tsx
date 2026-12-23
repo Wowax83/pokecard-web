@@ -198,7 +198,7 @@ export default function CollectionList({
     const histPct = timeRange === '7D' ? c.hist_pct_7d : timeRange === '1M' ? c.hist_pct_30d : null;
     if (histPct != null && Number.isFinite(histPct) && p > 0) {
       const pct = histPct;
-      const abs = (p * pct) / 100;
+      const abs = 100 + pct !== 0 ? (p * pct) / (100 + pct) : 0;
       if (pct > 1) trend = { cls: 'up', text: `↗ +${fmtEur(abs)} (+${pct.toFixed(0)}%)` };
       else if (pct < -1) trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
       else trend = { cls: 'flat', text: '→ 0%' };

@@ -157,8 +157,8 @@ export default function HomeDashboard({
     let n = 0;
     for (const c of owned) {
       const pct = c.hist_pct_30d;
-      if (pct != null && Number.isFinite(pct)) {
-        d += (effectiveValue(c) * (c.quantity || 1) * pct) / 100;
+      if (pct != null && Number.isFinite(pct) && 100 + pct !== 0) {
+        d += (effectiveValue(c) * (c.quantity || 1) * pct) / (100 + pct);
         n += 1;
       }
     }
@@ -242,8 +242,9 @@ export default function HomeDashboard({
         if (!(p > 0)) return null;
         const pct = perfRange === '24h' ? c.hist_pct_24h : c.hist_pct_30d;
         if (pct == null || !Number.isFinite(pct)) return null;
-        if (Math.abs(pct) < minPct) return null;
-        const abs = ((p * pct) / 100) * (c.quantity || 1);
+        if (Math.abs(pct) < minPct || 100 + pct === 0) return null;
+        // Basis = p / (1 + pct/100); absolute Änderung = p * pct / (100 + pct)
+        const abs = ((p * pct) / (100 + pct)) * (c.quantity || 1);
         return { c, pct, abs };
       })
       .filter(Boolean) as { c: Card; pct: number; abs: number }[];
