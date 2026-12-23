@@ -14,6 +14,7 @@ import {
   updateEdition,
   updateGrade,
   updateTargetPrice,
+  updateSealed,
   updateVariant,
   refreshCardPrice,
   getMe,
@@ -123,7 +124,7 @@ export default function Home() {
 
   async function handleAdd(
     r: SearchResult,
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number; sealed?: boolean }
   ) {
     if (!user) {
       setNotice(t('login.first'));
@@ -223,6 +224,15 @@ export default function Home() {
     }
   }
 
+  async function handleSealedChange(id: number, sealed: boolean) {
+    try {
+      await updateSealed(id, sealed);
+      await reload();
+    } catch (e) {
+      console.error('Versiegelt ändern fehlgeschlagen:', e);
+    }
+  }
+
   async function handleTargetPriceChange(id: number, price: number) {
     try {
       await updateTargetPrice(id, price);
@@ -279,7 +289,7 @@ export default function Home() {
 
   async function handleScanResult(
     r: SearchResult,
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number; sealed?: boolean }
   ) {
     if (!user) {
       setNotice(t('login.first'));
@@ -423,6 +433,7 @@ export default function Home() {
                 onVariantChange={handleVariantChange}
                 onReload={reload}
                 onTargetPriceChange={handleTargetPriceChange}
+                onSealedChange={handleSealedChange}
                 timeRange={timeRange}
               />
             </>
@@ -441,6 +452,7 @@ export default function Home() {
               onVariantChange={handleVariantChange}
               onReload={reload}
               onTargetPriceChange={handleTargetPriceChange}
+              onSealedChange={handleSealedChange}
               onShowWishlist={() => {
                 setWishlistFilter('wishlist');
                 setShowAllCards(true);

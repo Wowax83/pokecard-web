@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink, Heart } from 'lucide-react';
+import { ExternalLink, Heart, Package } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import GradingMeta from '@/components/GradingMeta';
@@ -40,6 +40,7 @@ export interface CardDetailData {
   manual_price?: number;
   quantity?: number;
   target_price?: number;
+  sealed?: number;
   price_de?: number;
   price_en?: number;
   price_normal?: number;
@@ -85,6 +86,7 @@ export default function CardDetail<T extends CardDetailData>({
   onSell,
   targetPrice,
   onTargetPriceChange,
+  onSealedChange,
 }: {
   card: T;
   onBack: () => void;
@@ -108,6 +110,7 @@ export default function CardDetail<T extends CardDetailData>({
   onSell?: () => void;
   targetPrice?: number;
   onTargetPriceChange?: (price: number) => void;
+  onSealedChange?: (sealed: boolean) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -237,6 +240,7 @@ export default function CardDetail<T extends CardDetailData>({
             ? t('detail.unlimited')
             : '',
           vName,
+          card.sealed ? 'Versiegelt' : '',
           card.grade,
         ].filter(Boolean) as string[];
         if (bits.length === 0) return null;
@@ -553,6 +557,41 @@ export default function CardDetail<T extends CardDetailData>({
             </span>
           </div>
         )
+      )}
+
+      {(card.sealed || onSealedChange) && (
+        <div className="mt-4 flex items-center justify-between gap-3 panel px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="icon-badge h-8 w-8 shrink-0">
+              <Package size={15} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Versiegelt</div>
+              <div className="text-[11px] text-dim">Originalverpackung (z. B. Promo-Folientüte)</div>
+            </div>
+          </div>
+          {onSealedChange ? (
+            <button
+              role="switch"
+              aria-checked={!!card.sealed}
+              aria-label="Versiegelt"
+              onClick={() => onSealedChange(!card.sealed)}
+              className={`relative h-7 w-12 shrink-0 rounded-full ring-1 ring-inset transition-colors ${
+                card.sealed ? 'bg-primary/90 ring-primary/40' : 'bg-surface-light ring-edge'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-all duration-200 ${
+                  card.sealed ? 'left-[22px]' : 'left-0.5'
+                }`}
+              />
+            </button>
+          ) : (
+            <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-primary">
+              Versiegelt
+            </span>
+          )}
+        </div>
       )}
 
       {onVariantChange && (() => {

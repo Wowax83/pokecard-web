@@ -59,6 +59,7 @@ export default function CollectionList({
   onVariantChange,
   onReload,
   onTargetPriceChange,
+  onSealedChange,
   timeRange,
 }: {
   cards: Card[];
@@ -78,6 +79,7 @@ export default function CollectionList({
   onVariantChange?: (id: number, variant: string) => void;
   onReload?: () => void | Promise<void>;
   onTargetPriceChange?: (id: number, price: number) => void;
+  onSealedChange?: (id: number, sealed: boolean) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -138,6 +140,7 @@ export default function CollectionList({
       <CardDetail
         card={{
           ...liveCard,
+          sealed: selectedCard.sealed,
           grade: selectedCard.grade,
           variant: selectedCard.variant,
           language: selectedCard.language,
@@ -201,6 +204,14 @@ export default function CollectionList({
             : undefined
         }
         onSell={() => setSellCard(liveCard)}
+        onSealedChange={
+          onSealedChange
+            ? (v) => {
+                onSealedChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, sealed: v ? 1 : 0 });
+              }
+            : undefined
+        }
         targetPrice={selectedCard.target_price}
         onTargetPriceChange={
           onTargetPriceChange
@@ -257,7 +268,7 @@ export default function CollectionList({
   const grouped = (() => {
     const map = new Map<string, Card[]>();
     for (const c of sorted) {
-      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}|${c.edition || ''}|${c.variant || ''}`;
+      const key = `${c.card_id}|${c.language || ''}|${c.condition || ''}|${c.grade || ''}|${c.edition || ''}|${c.variant || ''}|${c.sealed || 0}`;
       const arr = map.get(key) || [];
       arr.push(c);
       map.set(key, arr);
@@ -294,6 +305,7 @@ export default function CollectionList({
     )
       .concat(c.edition === '1st' ? ['1. Edition'] : [])
       .concat(c.variant ? [variantName(c.variant)] : [])
+      .concat(c.sealed ? ['Versiegelt'] : [])
       .filter(Boolean)
       .join(' · ');
     const details = variant ? (c.set_name ? `${variant} · ${c.set_name}` : variant) : c.set_name || '';
@@ -434,6 +446,20 @@ export default function CollectionList({
             ))}
             <button
               disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { sealed: 1 })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              Versiegelt
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { sealed: 0 })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              Nicht versiegelt
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
               onClick={() => bulkPromptMoney('purchase_price', 'Kaufpreis')}
               className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
             >
@@ -507,6 +533,7 @@ export default function CollectionList({
                   badge={c.quantity > 1 ? `${c.quantity}×` : undefined}
                   grade={c.grade || undefined}
                   condition={c.condition || undefined}
+                  sealed={!!c.sealed}
                   onClick={() => (selectMode ? toggleSelect(c.id) : setSelectedCard(c))}
                   wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
                   onToggleWishlist={
@@ -639,6 +666,7 @@ export default function CollectionList({
                           {c.language === 'EN' ? '🇬🇧' : c.language === 'DE' ? '🇩🇪' : ''} {langName(c.language)} · {c.grade || 'ungraded'}
                           {c.edition ? ` · ${editionName(c.edition)}` : ''}
                           {c.variant ? ` · ${variantName(c.variant)}` : ''}
+                          {c.sealed ? ' · versiegelt' : ''}
                         </span>
                         <span className="shrink-0 text-sm font-bold">
                           {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}

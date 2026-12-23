@@ -227,7 +227,7 @@ export const getSetCards = (setId: string) =>
 
 export async function addToCollection(
   card: SearchResult,
-  opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }
+  opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number; sealed?: boolean }
 ): Promise<void> {
   await fetchJson('/api/collection', {
     method: 'POST',
@@ -255,6 +255,7 @@ export async function addToCollection(
       grade: opts?.grade || '',
       edition: opts?.edition || '',
       variant: opts?.variant || '',
+      sealed: opts?.sealed ? 1 : 0,
       purchase_price: opts?.purchasePrice || 0,
       wishlist: opts?.wishlist ? 1 : 0,
     }),
@@ -503,6 +504,14 @@ export interface CardInfo {
 
 export async function getCardInfo(cardId: string): Promise<CardInfo> {
   return fetchJson<CardInfo>(`/api/card-info?card_id=${encodeURIComponent(cardId)}`);
+}
+
+export async function updateSealed(id: number, sealed: boolean): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sealed: sealed ? 1 : 0 }),
+  });
 }
 
 export async function updateTargetPrice(id: number, price: number): Promise<void> {

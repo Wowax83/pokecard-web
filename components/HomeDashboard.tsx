@@ -90,6 +90,7 @@ export default function HomeDashboard({
   onShowWishlist,
   onReload,
   onTargetPriceChange,
+  onSealedChange,
   onDelete,
   searchQuery,
   onSearchChange,
@@ -112,6 +113,7 @@ export default function HomeDashboard({
   onShowWishlist?: () => void;
   onReload?: () => void | Promise<void>;
   onTargetPriceChange?: (id: number, price: number) => void;
+  onSealedChange?: (id: number, sealed: boolean) => void;
   onDelete: (id: number) => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
@@ -457,6 +459,7 @@ export default function HomeDashboard({
       <CardDetail
         card={{
           ...liveCard,
+          sealed: selectedCard.sealed,
           grade: selectedCard.grade,
           variant: selectedCard.variant,
           language: selectedCard.language,
@@ -517,6 +520,14 @@ export default function HomeDashboard({
             : undefined
         }
         onSell={() => setSellCard(liveCard)}
+        onSealedChange={
+          onSealedChange
+            ? (v) => {
+                onSealedChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, sealed: v ? 1 : 0 });
+              }
+            : undefined
+        }
         targetPrice={selectedCard.target_price}
         onTargetPriceChange={
           onTargetPriceChange

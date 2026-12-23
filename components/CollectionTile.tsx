@@ -23,6 +23,7 @@ export default function CollectionTile({
   badge,
   grade,
   condition,
+  sealed,
   wishlisted,
   onToggleWishlist,
   onClick,
@@ -34,6 +35,7 @@ export default function CollectionTile({
   badge?: string;
   grade?: string;
   condition?: string;
+  sealed?: boolean;
   wishlisted?: boolean;
   onToggleWishlist?: () => void;
   onClick: () => void;
@@ -103,9 +105,13 @@ export default function CollectionTile({
       </div>
       <div className="px-2 pb-2 pt-1.5">
         <div className="truncate text-[11.5px] font-semibold leading-tight text-foreground/95">{name}</div>
-        {condition && !grade && (
+        {sealed ? (
+          <div className="mt-0.5 flex items-center gap-1 truncate text-[9px] font-extrabold uppercase tracking-wide text-primary">
+            Versiegelt
+          </div>
+        ) : condition && !grade ? (
           <div className="mt-0.5 truncate text-[10px] leading-none text-dim">{condition}</div>
-        )}
+        ) : null}
       </div>
     </div>
   );

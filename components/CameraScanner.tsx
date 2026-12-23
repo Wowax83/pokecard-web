@@ -17,7 +17,7 @@ export default function CameraScanner({
   onResult,
   onClose,
 }: {
-  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
+  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number; sealed?: boolean }) => void;
   onClose?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -40,7 +40,7 @@ export default function CameraScanner({
   type ScanEntry = {
     ts: number;
     card: SearchResult;
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number };
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number; sealed?: boolean };
   };
   const HIST_KEY = 'pokecard_scan_history';
   const [historyOpen, setHistoryOpen] = useState(false);

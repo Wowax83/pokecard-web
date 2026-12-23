@@ -34,6 +34,7 @@ export interface Card {
   hist_pct_30d?: number | null;
   target_price?: number;
   rarity?: string;
+  sealed?: number;
 }
 
 export interface SearchResult {

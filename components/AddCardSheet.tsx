@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Minus, Plus, Heart } from 'lucide-react';
+import { X, Minus, Plus, Heart, Package } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -27,6 +27,7 @@ export interface AddCardOptions {
   edition: string; // "1st" | "unlimited" | "" (Set ohne 1st-Edition-Auflage)
   variant: string; // "normal" | "holo" | "reverse" | ""
   purchasePrice: number; // 0 = kein Einkaufspreis erfasst
+  sealed?: boolean; // Karte noch in der versiegelten Originalverpackung (z. B. Promo-Tüte)
   wishlist: boolean;
 }
 
@@ -94,6 +95,7 @@ export default function AddCardSheet({
   const [company, setCompany] = useState(hintGrade?.company || hintCompany || 'PSA');
   const [gradeNum, setGradeNum] = useState<number>(hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
   const [wishlist, setWishlist] = useState(false);
+  const [sealed, setSealed] = useState(false);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>('market');
   const [manualPrice, setManualPrice] = useState('');
   const editionPossible = !!card.edition_possible;
@@ -298,8 +300,8 @@ export default function AddCardSheet({
           </div>
         </div>
 
-        {/* ZUSTAND DER KARTE (Kreise, nur ungraded) */}
-        {!graded && (
+        {/* ZUSTAND DER KARTE (Kreise, nur ungraded & nicht versiegelt) */}
+        {!graded && !sealed && (
           <div className="mb-5">
             <Label>{t('add.condition')}</Label>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -350,6 +352,7 @@ export default function AddCardSheet({
         )}
 
         {/* GRADING */}
+        {!sealed && (
         <div className="mb-5">
           <Label>{t('add.grading')}</Label>
           <div className="flex gap-1 rounded-2xl bg-surface-light/70 p-1">
@@ -388,6 +391,42 @@ export default function AddCardSheet({
               />
             </div>
           )}
+        </div>
+        )}
+
+        {/* VERSIEGELT: Karte noch in der Originalverpackung (z. B. Promo-Folientüte) */}
+        <div className="mb-5">
+          <div className="flex items-start justify-between gap-4 rounded-2xl border border-edge/70 bg-surface/70 px-4 py-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="icon-badge h-8 w-8 shrink-0">
+                <Package size={15} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">Versiegelt</div>
+                <div className="mt-0.5 text-[11px] leading-snug text-dim">
+                  Noch in der Originalverpackung (z. B. Promo-Folientüte) – wird als eigene Variante geführt.
+                </div>
+              </div>
+            </div>
+            <button
+              role="switch"
+              aria-checked={sealed}
+              aria-label="Versiegelt"
+              onClick={() => {
+                if (!sealed) setGraded(false);
+                setSealed((v) => !v);
+              }}
+              className={`relative mt-1 h-7 w-12 shrink-0 rounded-full ring-1 ring-inset transition-colors ${
+                sealed ? 'bg-primary/90 ring-primary/40' : 'bg-surface-light ring-edge'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-all duration-200 ${
+                  sealed ? 'left-[22px]' : 'left-0.5'
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* KAUFPREIS */}
@@ -456,13 +495,14 @@ export default function AddCardSheet({
           onClick={() =>
             onConfirm({
               language: lang,
-              condition: cond,
+              condition: sealed ? 'NM' : cond,
               quantity: qty,
-              grade,
+              grade: sealed ? '' : grade,
               edition: editionPossible ? edition : '',
               variant,
               purchasePrice,
               wishlist,
+              sealed,
             })
           }
           className="w-full rounded-full bg-primary py-3.5 text-base font-bold text-background transition active:scale-[0.99]"
