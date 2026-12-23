@@ -566,6 +566,49 @@ export async function getSharedCollection(token: string): Promise<SharedCollecti
   return fetchJson<SharedCollection>(`/api/shared/${encodeURIComponent(token)}`);
 }
 
+export async function bulkCollection(
+  ids: number[],
+  action: 'update' | 'delete',
+  patch?: Record<string, unknown>,
+): Promise<void> {
+  await fetchJson('/api/collection/bulk', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, action, ...(patch || {}) }),
+  });
+}
+
+export async function getPushKey(): Promise<{ enabled: boolean; key: string }> {
+  return fetchJson('/api/push/key');
+}
+
+export async function getPushStatus(): Promise<{ devices: number; enabled: boolean }> {
+  return fetchJson('/api/push/status');
+}
+
+export async function subscribePush(subscription: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}): Promise<{ ok: boolean }> {
+  return fetchJson('/api/push/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscription }),
+  });
+}
+
+export async function unsubscribePush(endpoint?: string): Promise<{ ok: boolean }> {
+  return fetchJson('/api/push/unsubscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
+export async function sendTestPush(): Promise<{ ok: boolean; sent?: number; error?: string }> {
+  return fetchJson('/api/push/test', { method: 'POST' });
+}
+
 export async function exportCollectionCsv(): Promise<Blob> {
   const r = await fetch(`${API_URL}/api/export/collection.csv`, {
     headers: authHeaders(),

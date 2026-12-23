@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchResult } from '@/types';
 import { scanCard } from '@/lib/api';
 import AddCardSheet from '@/components/AddCardSheet';
-import { ChevronLeft, Image as ImageIcon, Zap, HelpCircle } from 'lucide-react';
+import { ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle } from 'lucide-react';
 
 const ZOOM_SCALE: Record<string, number> = {
   '.6x': 0.6,
@@ -37,6 +37,35 @@ export default function CameraScanner({
   const [busy, setBusy] = useState(false);
   const [shotUrl, setShotUrl] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
+  type ScanEntry = {
+    ts: number;
+    card: SearchResult;
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number };
+  };
+  const HIST_KEY = 'pokecard_scan_history';
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<ScanEntry[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(HIST_KEY);
+      if (raw) setHistory(JSON.parse(raw));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const pushHistory = (card: SearchResult, opts?: ScanEntry['opts']) => {
+    setHistory((prev) => {
+      const next = [{ ts: Date.now(), card, opts }, ...prev.filter((e) => e.card.id !== card.id)].slice(0, 20);
+      try {
+        localStorage.setItem(HIST_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     start();
@@ -312,14 +341,94 @@ export default function CameraScanner({
           />
           <span className="truncate">{status}</span>
         </div>
-        <button
-          onClick={() => setShowHelp((v) => !v)}
-          aria-label="Hilfe"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-sm"
-        >
-          <HelpCircle size={20} />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => setHistoryOpen(true)}
+            aria-label="Scan-Verlauf"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-sm"
+          >
+            <History size={20} />
+            {history.length > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-extrabold text-black">
+                {history.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setShowHelp((v) => !v)}
+            aria-label="Hilfe"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-sm"
+          >
+            <HelpCircle size={20} />
+          </button>
+        </div>
       </div>
+
+      {historyOpen && (
+        <div
+          className="absolute inset-0 z-40 flex items-end justify-center bg-black/60"
+          onClick={() => setHistoryOpen(false)}
+        >
+          <div
+            className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3 text-foreground"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-bold">Zuletzt gescannt</h2>
+              <button
+                onClick={() => setHistoryOpen(false)}
+                className="rounded-full bg-surface-light px-3 py-1.5 text-xs font-bold text-dim"
+              >
+                Schließen
+              </button>
+            </div>
+            {history.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-edge py-6 text-center text-xs text-dim">
+                Noch keine Scans – die zuletzt erkannten Karten erscheinen hier (max. 20, nur auf diesem Gerät).
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {history.map((h) => (
+                  <button
+                    key={`${h.card.id}-${h.ts}`}
+                    onClick={() => {
+                      setHistoryOpen(false);
+                      onResult(h.card, h.opts);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl border border-edge bg-surface px-3 py-2 text-left active:scale-[0.99]"
+                  >
+                    {h.card.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={h.card.image_url}
+                        alt={h.card.name}
+                        className="h-14 w-10 shrink-0 rounded bg-background object-contain"
+                      />
+                    ) : (
+                      <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded bg-background text-[9px] text-dim">
+                        —
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold">{h.card.name}</span>
+                      <span className="block truncate text-[11px] text-dim">
+                        {h.card.set_name} {h.card.number ? `· ${h.card.number}` : ''} ·{' '}
+                        {new Date(h.ts).toLocaleString('de-DE', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {showHelp && (
         <div className="absolute right-4 top-16 z-20 w-64 rounded-2xl bg-black/60 p-4 text-[12px] leading-relaxed text-white ring-1 ring-white/10 backdrop-blur">
@@ -481,6 +590,7 @@ export default function CameraScanner({
             lastProbeRef.current = Date.now() + 1500;
           }}
           onConfirm={(opts) => {
+            pushHistory(pendingCard, opts);
             onResult(pendingCard, opts);
             setPendingCard(null);
             setReady(false);

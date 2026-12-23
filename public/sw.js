@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v1';
+const CACHE = 'pokecard-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -55,4 +55,40 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+/* Push-Benachrichtigungen (Preisalarm) */
+self.addEventListener('push', (event) => {
+  let data = { title: 'PokéScan', body: 'Neue Preisänderung', url: '/' };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch (e) {
+    /* ignore */
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'PokéScan', {
+      body: data.body || '',
+      icon: '/icon.png',
+      badge: '/icon.png',
+      tag: 'pokecard-alert',
+      data: { url: data.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.includes(self.location.origin)) {
+          c.focus();
+          if (c.navigate) c.navigate(url);
+          return;
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
 });

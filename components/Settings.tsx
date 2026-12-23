@@ -16,7 +16,20 @@ import {
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
-import { AuthUser, getCollection, login, register, logout, exportCollectionCsv, createShareLink } from '@/lib/api';
+import {
+  AuthUser,
+  getCollection,
+  login,
+  register,
+  logout,
+  exportCollectionCsv,
+  createShareLink,
+  getPushKey,
+  getPushStatus,
+  subscribePush,
+  unsubscribePush,
+  sendTestPush,
+} from '@/lib/api';
 import SalesSection from '@/components/SalesSection';
 import { useLanguage } from '@/lib/i18n';
 
@@ -129,6 +142,100 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   const [notice, setNotice] = useState('');
   const [online, setOnline] = useState<boolean | null>(null);
   const [sharedUrl, setSharedUrl] = useState('');
+  const [pushDevices, setPushDevices] = useState<number | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    getPushStatus()
+      .then((d) => setPushDevices(d.devices))
+      .catch(() => setPushDevices(0));
+  }, [user]);
+
+  function urlBase64ToUint8Array(base64String: string): Uint8Array {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(base64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  async function enablePush() {
+    setPushBusy(true);
+    try {
+      if (
+        typeof window === 'undefined' ||
+        !('serviceWorker' in navigator) ||
+        !('PushManager' in window) ||
+        !('Notification' in window)
+      ) {
+        setNotice('Push nicht unterstützt – iOS: erst „Zum Home-Bildschirm", dann hier aktivieren');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        setNotice('Benachrichtigungen wurden nicht erlaubt');
+        return;
+      }
+      const { key } = await getPushKey();
+      if (!key) {
+        setNotice('Push ist serverseitig nicht verfügbar');
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(key) as BufferSource,
+        });
+      }
+      await subscribePush(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } });
+      const st = await getPushStatus();
+      setPushDevices(st.devices);
+      setNotice('Push-Benachrichtigungen aktiviert');
+    } catch (e) {
+      setNotice('Push konnte nicht aktiviert werden');
+      console.error(e);
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function disablePush() {
+    setPushBusy(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await unsubscribePush(sub.endpoint).catch(() => {});
+          await sub.unsubscribe().catch(() => {});
+        }
+      }
+      await unsubscribePush().catch(() => {});
+      const st = await getPushStatus();
+      setPushDevices(st.devices);
+      setNotice('Push-Benachrichtigungen deaktiviert');
+    } catch {
+      setNotice('Deaktivieren fehlgeschlagen');
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function testPush() {
+    setPushBusy(true);
+    try {
+      const r = await sendTestPush();
+      setNotice(r.sent ? 'Test-Benachrichtigung gesendet' : 'Kein Gerät abonniert – erst aktivieren');
+    } catch {
+      setNotice('Test fehlgeschlagen');
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   useEffect(() => {
     const th = readStoredTheme();
@@ -424,6 +531,56 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
               onChange={(v) => setNotif('notif_wishlist', v)}
               label="Wunschliste"
             />
+          </div>
+          <div className="border-t border-edge pt-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="pr-2">
+                <div className="text-sm font-semibold">Push aufs Gerät</div>
+                <div className="text-xs text-dim">
+                  Preisalarm bei Wunschziel &amp; Tagesbewegungen ab 10 % – auch wenn die App geschlossen ist
+                </div>
+              </div>
+              {pushDevices !== null && pushDevices > 0 ? (
+                <span className="shrink-0 rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-bold text-gain">
+                  aktiv{pushDevices > 1 ? ` · ${pushDevices} Geräte` : ''}
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full bg-surface-light px-2 py-0.5 text-[10px] font-bold text-dim">
+                  aus
+                </span>
+              )}
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {pushDevices !== null && pushDevices > 0 ? (
+                <>
+                  <button
+                    onClick={testPush}
+                    disabled={pushBusy}
+                    className="rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-bold text-primary disabled:opacity-50"
+                  >
+                    Test senden
+                  </button>
+                  <button
+                    onClick={disablePush}
+                    disabled={pushBusy}
+                    className="rounded-lg bg-surface-light px-3 py-1.5 text-xs font-bold text-dim disabled:opacity-50"
+                  >
+                    Deaktivieren
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={enablePush}
+                  disabled={pushBusy}
+                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-background disabled:opacity-50"
+                >
+                  Push aktivieren
+                </button>
+              )}
+            </div>
+            <div className="mt-2 text-[10px] text-dim">
+              iPhone: Seite zuerst „Zum Home-Bildschirm“ hinzufügen und aus der installierten App aktivieren.
+            </div>
           </div>
         </div>
       </div>

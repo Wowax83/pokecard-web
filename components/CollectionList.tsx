@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
 import { Heart } from 'lucide-react';
-import { fmtEur, effectiveValue, imageUrl, cardGain, addSale } from '@/lib/api';
+import { fmtEur, effectiveValue, imageUrl, cardGain, addSale, bulkCollection } from '@/lib/api';
 import SellSheet from '@/components/SellSheet';
+import CompareChart from '@/components/CompareChart';
 import { useLanguage } from '@/lib/i18n';
 
 function langName(l?: string) {
@@ -82,6 +83,37 @@ export default function CollectionList({
   const [sellCard, setSellCard] = useState<Card | null>(null);
   const [gradeFilter, setGradeFilter] = useState<'all' | 'graded' | 'raw'>('all');
   const [ppOnly, setPpOnly] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const runBulk = async (action: 'update' | 'delete', patch?: Record<string, unknown>) => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await bulkCollection(ids, action, patch);
+      setSelectedIds(new Set());
+      setConfirmBulkDelete(false);
+      if (action === 'delete') setSelectMode(false);
+      await onReload?.();
+    } catch {
+      /* ignore */
+    } finally {
+      setBulkBusy(false);
+    }
+  };
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const { cardName, t } = useLanguage();
 
@@ -309,6 +341,102 @@ export default function CollectionList({
           >
             mit Kaufpreis
           </button>
+          <button
+            onClick={() => {
+              setSelectMode((v) => !v);
+              setSelectedIds(new Set());
+              setConfirmBulkDelete(false);
+            }}
+            className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+              selectMode ? 'bg-primary text-background' : 'border border-edge bg-surface text-dim'
+            }`}
+          >
+            {selectMode ? 'Fertig' : 'Auswählen'}
+          </button>
+        </div>
+      )}
+      {selectMode && (
+        <div className="mx-4 mb-2 mt-2 rounded-2xl border border-primary/30 bg-surface p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold">{selectedIds.size} ausgewählt</span>
+            <span className="text-[10px] text-dim">Tippen zum Aus-/Abwählen</span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { wishlist: 1 })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              ☆ Wunschliste
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { wishlist: 0 })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              ★ Kein Wunsch
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { language: 'DE' })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              🇩🇪 DE
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { language: 'EN' })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              🇬🇧 EN
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { condition: 'NM' })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              Zustand NM
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { grade: '' })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              Grading entfernen
+            </button>
+            <button
+              disabled={selectedIds.size < 2 || selectedIds.size > 3}
+              onClick={() => setCompareOpen(true)}
+              className="rounded-lg bg-primary/15 px-2.5 py-1.5 text-[11px] font-bold text-primary disabled:opacity-40"
+            >
+              Verlauf vergleichen (2–3)
+            </button>
+            {confirmBulkDelete ? (
+              <span className="flex items-center gap-1">
+                <button
+                  disabled={bulkBusy}
+                  onClick={() => runBulk('delete')}
+                  className="rounded-lg bg-loss/20 px-2.5 py-1.5 text-[11px] font-bold text-loss"
+                >
+                  Wirklich löschen ({selectedIds.size})
+                </button>
+                <button
+                  onClick={() => setConfirmBulkDelete(false)}
+                  className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-dim"
+                >
+                  Nein
+                </button>
+              </span>
+            ) : (
+              <button
+                disabled={bulkBusy || selectedIds.size === 0}
+                onClick={() => setConfirmBulkDelete(true)}
+                className="rounded-lg bg-loss/15 px-2.5 py-1.5 text-[11px] font-bold text-loss disabled:opacity-40"
+              >
+                Löschen
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -316,20 +444,36 @@ export default function CollectionList({
         <div className="grid grid-cols-3 gap-2.5 px-4 pb-5 pt-3">
           {sorted.map((c) => {
             const r = renderCard(c);
+            const sel = selectedIds.has(c.id);
             return (
-              <CollectionTile
+              <div
                 key={c.id}
-                name={cardName(c.name, c.name_en)}
-                image_url={c.image_url || (c.card_id ? imageUrl(c.card_id) : undefined)}
-                language={c.language}
-                priceText={r.priceText}
-                badge={c.quantity > 1 ? `${c.quantity}×` : undefined}
-                grade={c.grade || undefined}
-                condition={c.condition || undefined}
-                onClick={() => setSelectedCard(c)}
-                wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
-                onToggleWishlist={onToggleWishlist ? () => onToggleWishlist(c) : undefined}
-              />
+                className={`relative ${sel ? 'rounded-2xl ring-2 ring-primary' : ''}`}
+              >
+                <CollectionTile
+                  name={cardName(c.name, c.name_en)}
+                  image_url={c.image_url || (c.card_id ? imageUrl(c.card_id) : undefined)}
+                  language={c.language}
+                  priceText={r.priceText}
+                  badge={c.quantity > 1 ? `${c.quantity}×` : undefined}
+                  grade={c.grade || undefined}
+                  condition={c.condition || undefined}
+                  onClick={() => (selectMode ? toggleSelect(c.id) : setSelectedCard(c))}
+                  wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
+                  onToggleWishlist={
+                    !selectMode && onToggleWishlist ? () => onToggleWishlist(c) : undefined
+                  }
+                />
+                {selectMode && (
+                  <span
+                    className={`pointer-events-none absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                      sel ? 'bg-primary text-background' : 'border border-white/50 bg-black/40 text-white/80'
+                    }`}
+                  >
+                    {sel ? '✓' : ''}
+                  </span>
+                )}
+              </div>
             );
           })}
         </div>
@@ -345,8 +489,14 @@ export default function CollectionList({
             return (
               <div key={key} className="mb-2.5 rounded-2xl border border-edge bg-surface transition hover:border-primary/30">
                 <div
-                  onClick={() => setSelectedCard(main)}
-                  className="flex cursor-pointer items-center gap-3 px-3.5 py-3 transition active:bg-surface-light/40"
+                  onClick={() =>
+                    selectMode
+                      ? group.forEach((g) => toggleSelect(g.id))
+                      : setSelectedCard(main)
+                  }
+                  className={`flex cursor-pointer items-center gap-3 px-3.5 py-3 transition active:bg-surface-light/40 ${
+                    selectMode && group.some((g) => selectedIds.has(g.id)) ? 'bg-primary/10' : ''
+                  }`}
                 >
                   {(main.image_url || main.card_id) && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -423,8 +573,10 @@ export default function CollectionList({
                     {group.map((c) => (
                       <div
                         key={c.id}
-                        onClick={() => setSelectedCard(c)}
-                        className="flex cursor-pointer items-center gap-3 px-3.5 py-2"
+                        onClick={() => (selectMode ? toggleSelect(c.id) : setSelectedCard(c))}
+                        className={`flex cursor-pointer items-center gap-3 px-3.5 py-2 ${
+                          selectMode && selectedIds.has(c.id) ? 'bg-primary/10' : ''
+                        }`}
                       >
                         <span className="flex-1 truncate text-sm text-dim">
                           <span className="font-semibold text-foreground">
@@ -445,6 +597,13 @@ export default function CollectionList({
             );
           })}
         </div>
+      )}
+
+      {compareOpen && (
+        <CompareChart
+          cards={cards.filter((c) => selectedIds.has(c.id) && !!c.card_id).slice(0, 3)}
+          onClose={() => setCompareOpen(false)}
+        />
       )}
     </div>
   );
