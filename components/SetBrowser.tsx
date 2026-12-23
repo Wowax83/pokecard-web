@@ -92,13 +92,13 @@ export default function SetBrowser({
   }, [sets, query, langFilter]);
 
   const LANG_FILTERS: { id: string; label: string; flag: string }[] = [
+    { id: 'all', label: 'Alle', flag: '' },
     { id: 'de', label: 'DE', flag: '🇩🇪' },
     { id: 'en', label: 'EN', flag: '🇬🇧' },
     { id: 'ja', label: 'JP', flag: '🇯🇵' },
     { id: 'ko', label: 'KR', flag: '🇰🇷' },
     { id: 'zh-cn', label: 'CN', flag: '🇨🇳' },
     { id: 'zh-tw', label: 'TW', flag: '🇹🇼' },
-    { id: 'all', label: 'Alle', flag: '' },
   ];
 
   // Sets nach Serie gruppieren; Serien chronologisch (neueste zuerst)
@@ -392,7 +392,7 @@ export default function SetBrowser({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Set suchen (Name oder Code)…"
-            className="w-full rounded-2xl border border-edge/80 bg-surface/85 py-2.5 pl-10 pr-4 text-[15px] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-dim outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-full border border-edge bg-surface-light py-3 pl-10 pr-4 text-[15px] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] outline-none transition-all duration-200 placeholder:text-dim focus:border-primary/60 focus:bg-surface-light/90 focus:shadow-[0_0_0_4px_rgba(52,196,164,0.12)]"
           />
         </div>
       </div>
