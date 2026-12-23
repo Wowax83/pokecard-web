@@ -413,20 +413,33 @@ export default function CardDetail<T extends CardDetailData>({
         <div className="mt-4 panel p-3.5">
           <div className="text-sm font-semibold text-foreground">Preise nach Variante &amp; Sprache</div>
           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-            {[
-              ['Normal', card.price_normal || 0],
-              ['Holo', card.price_holo || 0],
-              ['Reverse Holo', card.price_reverse || 0],
-              ['🇩🇪 Deutsch', card.price_de || 0],
-              ['🇬🇧 Englisch', card.price_en || 0],
-            ]
-              .filter(([, v]) => (v as number) > 0)
-              .map(([k, v]) => (
+            {(() => {
+              const pe = card.price_eur || 0;
+              const rows: [string, number, boolean][] = [
+                ['Normal', card.price_normal || 0, false],
+                ['Holo', card.price_holo || 0, false],
+                ['Reverse Holo', card.price_reverse || 0, false],
+                ['🇩🇪 Deutsch', card.price_de || 0, false],
+                ['🇬🇧 Englisch', card.price_en || 0, false],
+              ];
+              const out = rows.filter(([, v]) => v > 0);
+              // Fehlt ein Sprachpreis, Marktpreis als Näherung anzeigen (überall ein Wert)
+              if (pe > 0) {
+                if (!(card.price_de || 0)) out.push(['🇩🇪 Deutsch ≈', pe, true]);
+                if (!(card.price_en || 0)) out.push(['🇬🇧 Englisch ≈', pe, true]);
+              }
+              return out.map(([k, v, approx]) => (
                 <div key={String(k)} className="flex items-center justify-between gap-2 py-0.5">
                   <span className="text-dim">{k}</span>
-                  <span className="font-bold tabular-nums text-foreground">{fmtEur(Number(v))}</span>
+                  <span
+                    className={`font-bold tabular-nums ${approx ? 'text-foreground/75' : 'text-foreground'}`}
+                    title={approx ? 'Kein sprachspezifisches Angebot – allgemeiner Marktpreis als Näherung' : undefined}
+                  >
+                    {fmtEur(Number(v))}
+                  </span>
                 </div>
-              ))}
+              ));
+            })()}
           </div>
           <div className="mt-2 border-t border-edge/70 pt-2 text-[10px] text-dim">
             Zustand: M/NM 100 % · EX 85 % · GD 70 % · LP 50 % · PL 30 % · PO 15 %
