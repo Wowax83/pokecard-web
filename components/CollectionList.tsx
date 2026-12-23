@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
 import { Heart } from 'lucide-react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { fmtEur, effectiveValue, imageUrl, cardGain, addSale, bulkCollection } from '@/lib/api';
+import { fmtEur, effectiveValue, imageUrl, cardGain, addSale, bulkCollection, updateCollectionItem } from '@/lib/api';
 import SellSheet from '@/components/SellSheet';
+import AddCardSheet from '@/components/AddCardSheet';
 import CompareChart from '@/components/CompareChart';
 import { useLanguage } from '@/lib/i18n';
 
@@ -84,6 +85,7 @@ export default function CollectionList({
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [sellCard, setSellCard] = useState<Card | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [gradeFilter, setGradeFilter] = useState<'all' | 'graded' | 'raw'>('all');
   const [ppOnly, setPpOnly] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
@@ -203,6 +205,7 @@ export default function CollectionList({
               }
             : undefined
         }
+        onEdit={() => setEditOpen(true)}
         onSell={() => setSellCard(liveCard)}
         onSealedChange={
           onSealedChange
@@ -226,6 +229,75 @@ export default function CollectionList({
           setSelectedCard(null);
         }}
       />
+      {editOpen && (
+        <AddCardSheet
+          card={{
+            id: liveCard.card_id || '',
+            name: liveCard.name,
+            name_en: liveCard.name_en,
+            set_name: liveCard.set_name || '',
+            number: liveCard.number || '',
+            price_eur: effectiveValue(liveCard),
+            price_usd: liveCard.price_usd || 0,
+            avg7: liveCard.avg7 || 0,
+            avg30: liveCard.avg30 || 0,
+            image_url: liveCard.image_url,
+            price_de: liveCard.price_de,
+            price_en: liveCard.price_en,
+            price_normal: liveCard.price_normal,
+            price_holo: liveCard.price_holo,
+            price_reverse: liveCard.price_reverse,
+            variants: liveCard.variants,
+            rarity: liveCard.rarity,
+            edition_possible: liveCard.edition_possible,
+            sealed_promo: liveCard.sealed_promo,
+            lang: liveCard.language ? liveCard.language.toLowerCase() : undefined,
+          }}
+          mode="edit"
+          initial={{
+            language: liveCard.language || 'DE',
+            condition: liveCard.condition || 'NM',
+            quantity: liveCard.quantity || 1,
+            grade: liveCard.grade || '',
+            edition: liveCard.edition || '',
+            variant: liveCard.variant || '',
+            purchasePrice: liveCard.purchase_price || 0,
+            sealed: !!liveCard.sealed,
+            wishlist: false,
+          }}
+          onClose={() => setEditOpen(false)}
+          onConfirm={async (opts) => {
+            try {
+              await updateCollectionItem(liveCard.id, {
+                language: opts.language,
+                condition: opts.condition,
+                quantity: opts.quantity,
+                grade: opts.grade,
+                edition: opts.edition,
+                variant: opts.variant,
+                purchase_price: opts.purchasePrice,
+                sealed: opts.sealed ? 1 : 0,
+              });
+              setSelectedCard({
+                ...liveCard,
+                language: opts.language,
+                condition: opts.condition,
+                quantity: opts.quantity,
+                grade: opts.grade,
+                edition: opts.edition,
+                variant: opts.variant,
+                purchase_price: opts.purchasePrice,
+                sealed: opts.sealed ? 1 : 0,
+              });
+              await onReload?.();
+            } catch (e) {
+              console.error('Karte bearbeiten fehlgeschlagen:', e);
+            } finally {
+              setEditOpen(false);
+            }
+          }}
+        />
+      )}
       {sellCard && (
         <SellSheet
           card={sellCard}

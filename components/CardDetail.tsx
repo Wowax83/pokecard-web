@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink, Heart, Package } from 'lucide-react';
+import { ChevronRight, ExternalLink, Heart, Package } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import GradingMeta from '@/components/GradingMeta';
@@ -71,6 +71,7 @@ export default function CardDetail<T extends CardDetailData>({
   onDelete,
   quantity,
   onQuantityChange,
+  onEdit,
   language,
   onLanguageChange,
   condition,
@@ -95,6 +96,7 @@ export default function CardDetail<T extends CardDetailData>({
   onDelete?: () => void;
   quantity?: number;
   onQuantityChange?: (qty: number) => void;
+  onEdit?: () => void;
   language?: string;
   onLanguageChange?: (lang: string) => void;
   condition?: string;
@@ -486,27 +488,39 @@ export default function CardDetail<T extends CardDetailData>({
 
       {card.card_id && <CardInfoBox cardId={card.card_id} />}
 
-      {onQuantityChange && (
-        <div className="mt-4 flex items-center justify-between panel px-4 py-2.5">
+      {onEdit ? (
+        <button
+          onClick={onEdit}
+          className="mt-4 flex w-full items-center justify-between panel px-4 py-3 text-left transition active:scale-[0.99]"
+        >
           <span className="text-sm font-semibold text-dim">{t('detail.quantity')}</span>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => onQuantityChange((quantity || 1) - 1)}
-              aria-label="Anzahl verringern"
-              className="h-9 w-9 rounded-full border border-edge bg-surface-light text-lg font-bold text-foreground"
-            >
-              −
-            </button>
-            <span className="w-8 text-center text-lg font-bold">{quantity || 1}×</span>
-            <button
-              onClick={() => onQuantityChange((quantity || 1) + 1)}
-              aria-label="Anzahl erhöhen"
-              className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
-            >
-              +
-            </button>
+          <span className="flex items-center gap-1.5 text-lg font-bold">
+            {quantity || 1}× <ChevronRight size={16} className="text-dim" />
+          </span>
+        </button>
+      ) : (
+        onQuantityChange && (
+          <div className="mt-4 flex items-center justify-between panel px-4 py-2.5">
+            <span className="text-sm font-semibold text-dim">{t('detail.quantity')}</span>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => onQuantityChange((quantity || 1) - 1)}
+                aria-label="Anzahl verringern"
+                className="h-9 w-9 rounded-full border border-edge bg-surface-light text-lg font-bold text-foreground"
+              >
+                −
+              </button>
+              <span className="w-8 text-center text-lg font-bold">{quantity || 1}×</span>
+              <button
+                onClick={() => onQuantityChange((quantity || 1) + 1)}
+                aria-label="Anzahl erhöhen"
+                className="h-9 w-9 rounded-full bg-primary text-lg font-bold text-background"
+              >
+                +
+              </button>
+            </div>
           </div>
-        </div>
+        )
       )}
 
       {onLanguageChange && (

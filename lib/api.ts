@@ -266,6 +266,26 @@ export async function deleteFromCollection(id: number): Promise<void> {
   await fetchJson(`/api/collection/${id}`, { method: 'DELETE' });
 }
 
+export async function updateCollectionItem(
+  id: number,
+  patch: Partial<{
+    language: string;
+    condition: string;
+    quantity: number;
+    grade: string;
+    edition: string;
+    variant: string;
+    purchase_price: number;
+    sealed: number;
+  }>,
+): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+}
+
 export async function updateQuantity(id: number, quantity: number): Promise<void> {
   await fetchJson(`/api/collection/${id}`, {
     method: 'PATCH',

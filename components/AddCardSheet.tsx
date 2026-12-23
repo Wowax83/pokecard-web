@@ -74,43 +74,59 @@ export default function AddCardSheet({
   card,
   onClose,
   onConfirm,
+  mode = 'add',
+  initial,
 }: {
   card: SearchResult;
   onClose: () => void;
   onConfirm: (opts: AddCardOptions) => void;
+  mode?: 'add' | 'edit';
+  initial?: Partial<AddCardOptions>;
 }) {
   const { t, cardName } = useLanguage();
   const hints = card.scan_hints || {};
+  const init = initial || {};
+  const isEdit = mode === 'edit';
   const [imgOk, setImgOk] = useState(true);
   const hintGrade = parseHintGrade(hints.grade);
+  const initGrade = parseHintGrade(init.grade);
   const hintCompany =
     hints.grade_company && COMPANIES.includes(hints.grade_company) ? hints.grade_company : undefined;
   const [lang, setLang] = useState(
-    hints.language === 'EN' ? 'EN' : hints.language && hints.language !== 'DE' ? hints.language : 'DE',
+    init.language ||
+      (hints.language === 'EN' ? 'EN' : hints.language && hints.language !== 'DE' ? hints.language : 'DE'),
   );
   const extraLang = card.lang ? EXTRA_LANGS[card.lang] : undefined;
-  const [cond, setCond] = useState('NM');
-  const [qty, setQty] = useState(1);
-  const [graded, setGraded] = useState(!!(hintGrade || hintCompany));
-  const [company, setCompany] = useState(hintGrade?.company || hintCompany || 'PSA');
-  const [gradeNum, setGradeNum] = useState<number>(hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
-  const [wishlist, setWishlist] = useState(false);
-  const [sealed, setSealed] = useState(false);
-  const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>('market');
-  const [manualPrice, setManualPrice] = useState('');
+  const [cond, setCond] = useState(init.condition || 'NM');
+  const [qty, setQty] = useState(init.quantity || 1);
+  const [graded, setGraded] = useState(isEdit ? !!initGrade : !!(hintGrade || hintCompany));
+  const [company, setCompany] = useState(initGrade?.company || hintGrade?.company || hintCompany || 'PSA');
+  const [gradeNum, setGradeNum] = useState<number>(initGrade?.num || hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
+  const [wishlist, setWishlist] = useState(!!init.wishlist);
+  const [sealed, setSealed] = useState(!!init.sealed);
+  const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>(
+    init.purchasePrice && init.purchasePrice > 0 ? 'manual' : 'market',
+  );
+  const [manualPrice, setManualPrice] = useState(
+    init.purchasePrice && init.purchasePrice > 0 ? String(init.purchasePrice).replace('.', ',') : '',
+  );
   const editionPossible = !!card.edition_possible;
-  const [edition, setEdition] = useState(hints.first_edition && editionPossible ? '1st' : 'unlimited');
+  const [edition, setEdition] = useState(
+    init.edition || (hints.first_edition && editionPossible ? '1st' : 'unlimited'),
+  );
   // Druckvarianten laut TCGdex (z. B. "normal,holo,reverse") – Schalter nur bei >1 Option
   const variantOpts = (card.variants || '')
     .split(',')
     .map((v) => v.trim())
     .filter((v) => v in VARIANT_LABEL);
   const [variant, setVariant] = useState(
-    hints.variant && variantOpts.includes(hints.variant)
-      ? hints.variant
-      : variantOpts.length === 1
-        ? variantOpts[0]
-        : '',
+    init.variant !== undefined
+      ? init.variant
+      : hints.variant && variantOpts.includes(hints.variant)
+        ? hints.variant
+        : variantOpts.length === 1
+          ? variantOpts[0]
+          : '',
   );
   const hintParts = [
     hints.language ? LANG_LABEL[hints.language] || hints.language : '',
@@ -167,7 +183,8 @@ export default function AddCardSheet({
                 onError={() => setImgOk(false)}
                 className="h-24 w-[74px] rounded-lg border border-edge bg-surface object-cover"
               />
-              {/* Herz oben rechts: Wunschliste markieren */}
+              {/* Herz oben rechts: Wunschliste markieren (nur beim Hinzufügen) */}
+              {!isEdit && (
               <button
                 type="button"
                 onClick={() => setWishlist((v) => !v)}
@@ -178,11 +195,12 @@ export default function AddCardSheet({
               >
                 <Heart size={13} className={wishlist ? 'fill-red-500 text-red-500' : ''} />
               </button>
+              )}
             </div>
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[18px] font-bold leading-tight">
-              {wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
+              {isEdit ? 'Karte bearbeiten' : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
             </div>
             <div className="mt-0.5 truncate text-sm font-semibold text-foreground">
               {cardName(card.name, card.name_en)}
@@ -471,7 +489,8 @@ export default function AddCardSheet({
           </div>
         </div>
 
-        {/* WUNSCHLISTE-Toggle */}
+        {/* WUNSCHLISTE-Toggle (nur beim Hinzufügen) */}
+        {!isEdit && (
         <div className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-edge bg-surface px-4 py-3">
           <div className="min-w-0">
             <div className="text-sm font-semibold">{t('add.wishlistToggle')}</div>
@@ -492,6 +511,7 @@ export default function AddCardSheet({
             />
           </button>
         </div>
+        )}
 
         <button
           onClick={() =>
@@ -500,8 +520,8 @@ export default function AddCardSheet({
               condition: sealed ? 'NM' : cond,
               quantity: qty,
               grade: sealed ? '' : grade,
-              edition: editionPossible ? edition : '',
-              variant,
+              edition: editionPossible ? edition : init.edition || '',
+              variant: variant || init.variant || '',
               purchasePrice,
               wishlist,
               sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
@@ -509,7 +529,7 @@ export default function AddCardSheet({
           }
           className="w-full rounded-full bg-primary py-3.5 text-base font-bold text-background transition active:scale-[0.99]"
         >
-          {wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
+          {isEdit ? 'Speichern' : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
         </button>
       </div>
     </div>
