@@ -168,20 +168,20 @@ export default function AddCardSheet({
       onClick={onClose}
     >
       <div
-        className="sheet-in max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3 md:max-h-[82vh] md:rounded-3xl md:border"
+        className="sheet-in max-h-[84vh] w-full max-w-sm overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-4 pb-5 pt-2.5 md:max-h-[80vh] md:rounded-3xl md:border"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge" />
 
         {/* Header: Bild + Titel + Kartenname + Schließen */}
-        <div className="mb-5 flex items-start gap-3">
+        <div className="mb-4 flex items-start gap-3">
           {card.image_url && imgOk && (
             <div className="relative shrink-0">
               <img
                 src={card.image_url}
                 alt={card.name}
                 onError={() => setImgOk(false)}
-                className="h-24 w-[74px] rounded-lg border border-edge bg-surface object-cover"
+                className="h-[68px] w-[52px] rounded-lg border border-edge bg-surface object-cover"
               />
               {/* Herz oben rechts: Wunschliste markieren (nur beim Hinzufügen) */}
               {!isEdit && (
@@ -199,7 +199,7 @@ export default function AddCardSheet({
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[18px] font-bold leading-tight">
+            <div className="text-[16px] font-bold leading-tight">
               {isEdit ? 'Karte bearbeiten' : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
             </div>
             <div className="mt-0.5 truncate text-sm font-semibold text-foreground">
@@ -228,12 +228,12 @@ export default function AddCardSheet({
 
         {/* VERSION (1. Edition / Unlimitiert) — nur bei WotC-/e-Card-Sets */}
         {editionPossible && (
-          <div className="mb-5">
+          <div className="mb-4">
             <Label>{t('add.version')}</Label>
             <div className="flex gap-2">
               <button
                 onClick={() => setEdition('unlimited')}
-                className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                className={`flex-1 rounded-full border py-2 text-[13px] font-semibold transition-colors ${
                   edition === 'unlimited'
                     ? 'border-primary bg-primary/10 text-foreground'
                     : 'border-edge bg-surface text-dim'
@@ -243,7 +243,7 @@ export default function AddCardSheet({
               </button>
               <button
                 onClick={() => setEdition('1st')}
-                className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                className={`flex-1 rounded-full border py-2 text-[13px] font-semibold transition-colors ${
                   edition === '1st'
                     ? 'border-primary bg-primary/10 text-foreground'
                     : 'border-edge bg-surface text-dim'
@@ -256,23 +256,23 @@ export default function AddCardSheet({
         )}
 
         {/* ANZAHL */}
-        <div className="mb-5">
+        <div className="mb-4">
           <Label>{t('add.quantity')}</Label>
           <div className="flex items-center justify-center gap-3">
             <button
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               aria-label="Anzahl verringern"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-light text-foreground transition active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-foreground transition active:scale-95"
             >
               <Minus size={18} />
             </button>
-            <div className="flex h-11 w-20 items-center justify-center rounded-full bg-surface text-lg font-bold tabular-nums">
+            <div className="flex h-9 w-16 items-center justify-center rounded-full bg-surface text-base font-bold tabular-nums">
               {qty}
             </div>
             <button
               onClick={() => setQty((q) => q + 1)}
               aria-label="Anzahl erhöhen"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-light text-foreground transition active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-foreground transition active:scale-95"
             >
               <Plus size={18} />
             </button>
@@ -280,12 +280,12 @@ export default function AddCardSheet({
         </div>
 
         {/* SPRACHE */}
-        <div className="mb-5">
+        <div className="mb-4">
           <Label>{t('add.language')}</Label>
           <div className="flex gap-2">
             <button
               onClick={() => setLang('DE')}
-              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+              className={`flex-1 rounded-full border py-2 text-[13px] font-semibold transition-colors ${
                 lang === 'DE'
                   ? 'border-primary bg-primary/10 text-foreground'
                   : 'border-edge bg-surface text-dim'
@@ -295,7 +295,7 @@ export default function AddCardSheet({
             </button>
             <button
               onClick={() => setLang('EN')}
-              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+              className={`flex-1 rounded-full border py-2 text-[13px] font-semibold transition-colors ${
                 lang === 'EN'
                   ? 'border-primary bg-primary/10 text-foreground'
                   : 'border-edge bg-surface text-dim'
@@ -306,7 +306,7 @@ export default function AddCardSheet({
             {extraLang && (
               <button
                 onClick={() => setLang(extraLang.code)}
-                className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                className={`flex-1 rounded-full border py-2 text-[13px] font-semibold transition-colors ${
                   lang === extraLang.code
                     ? 'border-primary bg-primary/10 text-foreground'
                     : 'border-edge bg-surface text-dim'
@@ -320,7 +320,7 @@ export default function AddCardSheet({
 
         {/* ZUSTAND DER KARTE (Kreise, nur ungraded & nicht versiegelt) */}
         {!graded && !sealed && (
-          <div className="mb-5">
+          <div className="mb-4">
             <Label>{t('add.condition')}</Label>
             <div className="flex flex-wrap items-center gap-2.5">
               {CONDITIONS.map(({ code, label, color }) => {
@@ -331,7 +331,7 @@ export default function AddCardSheet({
                     onClick={() => setCond(code)}
                     title={label}
                     aria-label={label}
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-[11px] font-bold transition active:scale-95"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-[10px] font-bold transition active:scale-95"
                     style={{
                       backgroundColor: active ? color : `${color}22`,
                       color: active ? '#0b0f14' : color,
@@ -349,14 +349,14 @@ export default function AddCardSheet({
 
         {/* DRUCK-VARIANTE (nur wenn die Karte mehrere Druckarten hat) */}
         {variantOpts.length > 1 && (
-          <div className="mb-5">
+          <div className="mb-4">
             <Label>Variante</Label>
             <div className="flex gap-2">
               {variantOpts.map((v) => (
                 <button
                   key={v}
                   onClick={() => setVariant(v)}
-                  className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
+                  className={`flex-1 rounded-full border py-2 text-[13px] font-semibold transition-colors ${
                     variant === v
                       ? 'border-primary bg-primary/10 text-foreground'
                       : 'border-edge bg-surface text-dim'
@@ -371,12 +371,12 @@ export default function AddCardSheet({
 
         {/* GRADING */}
         {!sealed && (
-        <div className="mb-5">
+        <div className="mb-4">
           <Label>{t('add.grading')}</Label>
           <div className="flex gap-1 rounded-2xl bg-surface-light/70 p-1">
             <button
               onClick={() => setGraded(false)}
-              className={`flex-1 rounded-xl py-2 text-sm font-bold transition ${
+              className={`flex-1 rounded-xl py-1.5 text-[13px] font-bold transition ${
                 !graded ? 'bg-primary text-background shadow-[0_6px_14px_-8px_var(--primary)]' : 'text-dim'
               }`}
             >
@@ -384,7 +384,7 @@ export default function AddCardSheet({
             </button>
             <button
               onClick={() => setGraded(true)}
-              className={`flex-1 rounded-xl py-2 text-sm font-bold transition ${
+              className={`flex-1 rounded-xl py-1.5 text-[13px] font-bold transition ${
                 graded ? 'bg-primary text-background shadow-[0_6px_14px_-8px_var(--primary)]' : 'text-dim'
               }`}
             >
@@ -414,8 +414,8 @@ export default function AddCardSheet({
 
         {/* VERSIEGELT: nur bei Karten, die es wirklich als Sealed Promo gibt */}
         {!!(card as SearchResult & { sealed_promo?: number }).sealed_promo && (
-        <div className="mb-5">
-          <div className="flex items-start justify-between gap-4 rounded-2xl border border-edge/70 bg-surface/70 px-4 py-3">
+        <div className="mb-4">
+          <div className="flex items-start justify-between gap-3 rounded-2xl border border-edge/70 bg-surface/70 px-3 py-2.5">
             <div className="flex min-w-0 items-start gap-3">
               <span className="icon-badge h-8 w-8 shrink-0">
                 <Package size={15} />
@@ -435,12 +435,12 @@ export default function AddCardSheet({
                 if (!sealed) setGraded(false);
                 setSealed((v) => !v);
               }}
-              className={`relative mt-1 h-7 w-12 shrink-0 rounded-full ring-1 ring-inset transition-colors ${
+              className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full ring-1 ring-inset transition-colors ${
                 sealed ? 'bg-primary/90 ring-primary/40' : 'bg-surface-light ring-edge'
               }`}
             >
               <span
-                className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-all duration-200 ${
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-all duration-200 ${
                   sealed ? 'left-[22px]' : 'left-0.5'
                 }`}
               />
@@ -450,12 +450,12 @@ export default function AddCardSheet({
         )}
 
         {/* KAUFPREIS */}
-        <div className="mb-5">
+        <div className="mb-4">
           <Label>{t('add.purchase')}</Label>
           <div className="flex gap-2">
             <button
               onClick={() => setPurchaseMode('market')}
-              className={`flex flex-1 flex-col items-start gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+              className={`flex flex-1 flex-col items-start gap-0.5 rounded-xl border px-2.5 py-2 text-left transition-colors ${
                 purchaseMode === 'market'
                   ? 'border-primary bg-primary/10'
                   : 'border-edge bg-surface'
@@ -466,7 +466,7 @@ export default function AddCardSheet({
             </button>
             <button
               onClick={() => setPurchaseMode('manual')}
-              className={`flex flex-1 flex-col items-start gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+              className={`flex flex-1 flex-col items-start gap-0.5 rounded-xl border px-2.5 py-2 text-left transition-colors ${
                 purchaseMode === 'manual'
                   ? 'border-primary bg-primary/10'
                   : 'border-edge bg-surface'
@@ -491,7 +491,7 @@ export default function AddCardSheet({
 
         {/* WUNSCHLISTE-Toggle (nur beim Hinzufügen) */}
         {!isEdit && (
-        <div className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-edge bg-surface px-4 py-3">
+        <div className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-edge bg-surface px-3 py-2.5">
           <div className="min-w-0">
             <div className="text-sm font-semibold">{t('add.wishlistToggle')}</div>
             <div className="mt-0.5 text-[11px] text-dim">{t('add.wishlistHint')}</div>
@@ -527,7 +527,7 @@ export default function AddCardSheet({
               sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
             })
           }
-          className="w-full rounded-full bg-primary py-3.5 text-base font-bold text-background transition active:scale-[0.99]"
+          className="w-full rounded-full bg-primary py-3 text-[15px] font-bold text-background transition active:scale-[0.99]"
         >
           {isEdit ? 'Speichern' : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
         </button>

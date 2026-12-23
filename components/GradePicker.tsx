@@ -49,7 +49,7 @@ export default function GradePicker({
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {GRADE_COMPANIES.map(({ id, logo }) => {
           const on = active && comp === id;
           return (
@@ -59,7 +59,7 @@ export default function GradePicker({
               onClick={() => pickCompany(id)}
               aria-label={id}
               aria-pressed={on}
-              className={`relative flex h-[52px] items-center justify-center rounded-2xl border px-2 transition-all duration-150 active:scale-[0.97] ${
+              className={`relative flex h-[42px] items-center justify-center rounded-xl border px-2 transition-all duration-150 active:scale-[0.97] ${
                 on
                   ? 'border-primary bg-primary/10 shadow-[0_10px_22px_-14px_var(--primary)] ring-1 ring-primary/60'
                   : 'border-edge/70 bg-surface/70 hover:border-primary/40'
@@ -70,7 +70,7 @@ export default function GradePicker({
                 src={logo}
                 alt={id}
                 loading="lazy"
-                className={`max-h-[26px] w-auto max-w-[76%] object-contain transition duration-150 ${
+                className={`max-h-[20px] w-auto max-w-[68%] object-contain transition duration-150 ${
                   on ? '' : 'opacity-70 grayscale-[30%] hover:opacity-90'
                 }`}
                 onError={(e) => {
@@ -78,7 +78,7 @@ export default function GradePicker({
                 }}
               />
               {on && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-background shadow">
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-extrabold text-background shadow">
                   ✓
                 </span>
               )}
@@ -89,7 +89,7 @@ export default function GradePicker({
 
       {active && (
         <>
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {gradeValues(comp).map((n) => {
               const on = num === n;
               return (
@@ -98,7 +98,7 @@ export default function GradePicker({
                   type="button"
                   onClick={() => onChange(`${comp} ${n}`)}
                   aria-pressed={on}
-                  className={`num min-w-[2.7rem] rounded-xl px-2.5 py-2 text-[13px] font-extrabold transition-all duration-150 active:scale-95 ${
+                  className={`num min-w-[2.3rem] rounded-lg px-2 py-1.5 text-[12px] font-extrabold transition-all duration-150 active:scale-95 ${
                     on
                       ? 'bg-primary text-background shadow-[0_6px_16px_-8px_var(--primary)]'
                       : 'bg-surface-light text-foreground/75 hover:text-foreground'
