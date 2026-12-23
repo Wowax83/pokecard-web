@@ -150,11 +150,11 @@ export default function AddCardSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 md:items-center"
       onClick={onClose}
     >
       <div
-        className="sheet-in max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3"
+        className="sheet-in max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3 md:max-h-[82vh] md:rounded-3xl md:border"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge" />

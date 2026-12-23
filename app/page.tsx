@@ -315,7 +315,7 @@ export default function Home() {
     <div className="app-shell app-fade-in relative min-h-screen bg-background pb-28 text-foreground">
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
+        className="app-bg-glow pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
       />
       <div
         aria-hidden

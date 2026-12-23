@@ -185,7 +185,7 @@ export default function CardDetail<T extends CardDetailData>({
           <img
             src={card.image_url}
             alt={displayName}
-            className="w-56 rounded-2xl shadow-[0_28px_55px_-26px_rgba(0,0,0,0.95)] ring-1 ring-white/10 sm:w-64"
+            className="w-56 rounded-2xl shadow-[0_28px_55px_-26px_rgba(0,0,0,0.55)] ring-1 ring-edge/50 sm:w-64"
           />
           {onToggleWishlist && (
             <button

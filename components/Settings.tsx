@@ -207,6 +207,8 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#0d1117' : '#f5f5f7');
     try {
       localStorage.setItem('theme', next);
     } catch {

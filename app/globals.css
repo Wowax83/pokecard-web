@@ -254,3 +254,21 @@ html {
     max-width: 72rem;
   }
 }
+
+/* ---- Light-Theme Feinschliff ---- */
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='light'] .shimmer::after {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.06), transparent);
+}
+[data-theme='light'] .bottom-nav {
+  border-color: var(--edge);
+  box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.3);
+}
+[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+}
+[data-theme='light'] .app-bg-glow {
+  opacity: 0.55;
+}
