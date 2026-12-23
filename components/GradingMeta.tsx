@@ -85,7 +85,8 @@ export default function GradingMeta({
         {(() => {
           const entries = Object.entries(meta.pop || {})
             .map(([k, v]) => ({ g: parseFloat(k), v: Number(v) }))
-            .filter((e) => Number.isFinite(e.g) && Number.isFinite(e.v))
+            // PSA vergibt nur ganze Noten → Zwischenschritte (8.5, 9.5 …) nicht anzeigen
+            .filter((e) => Number.isFinite(e.g) && Number.isFinite(e.v) && Number.isInteger(e.g))
             .sort((a, b) => b.g - a.g);
           if (entries.length === 0) return null;
           const gm = grade ? grade.match(/\d+(?:[.,]\d+)?/) : null;

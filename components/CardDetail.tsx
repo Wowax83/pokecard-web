@@ -422,7 +422,10 @@ export default function CardDetail<T extends CardDetailData>({
                   ))}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {['10', '9.5', '9', '8.5', '8', '7.5', '7', '6', '5', '4', '3', '2', '1'].map(
+                  {(comp === 'PSA'
+                    ? ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1']
+                    : ['10', '9.5', '9', '8.5', '8', '7.5', '7', '6', '5', '4', '3', '2', '1']
+                  ).map(
                     (n) => (
                       <button
                         key={n}
