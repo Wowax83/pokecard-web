@@ -484,6 +484,52 @@ export async function deleteSale(id: number): Promise<void> {
   await fetchJson(`/api/sales/${id}`, { method: 'DELETE' });
 }
 
+export interface GradedMeta {
+  ok: boolean;
+  psa10_eur?: number | null;
+  psa9_eur?: number | null;
+  grade_eur?: number | null;
+  pop?: Record<string, number>;
+  pop_psa10?: number | null;
+  pop_grade?: number | null;
+  last_sale_eur?: number | null;
+  last_sale_date?: string | null;
+}
+
+export async function getGradedMeta(cardId: string, grade?: string): Promise<GradedMeta> {
+  const g = grade ? `&grade=${encodeURIComponent(grade)}` : '';
+  return fetchJson<GradedMeta>(`/api/graded-meta?card_id=${encodeURIComponent(cardId)}${g}`);
+}
+
+export async function createShareLink(): Promise<{ ok: boolean; token: string }> {
+  return fetchJson('/api/share', { method: 'POST' });
+}
+
+export interface SharedCollection {
+  username: string;
+  count: number;
+  units: number;
+  total: number;
+  updated: string;
+  cards: {
+    name: string;
+    name_en: string;
+    set_name: string;
+    number: string;
+    language: string;
+    grade: string;
+    condition: string;
+    quantity: number;
+    value_eur: number;
+    image_url: string;
+    card_id: string;
+  }[];
+}
+
+export async function getSharedCollection(token: string): Promise<SharedCollection> {
+  return fetchJson<SharedCollection>(`/api/shared/${encodeURIComponent(token)}`);
+}
+
 export async function exportCollectionCsv(): Promise<Blob> {
   const r = await fetch(`${API_URL}/api/export/collection.csv`, {
     headers: authHeaders(),

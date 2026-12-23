@@ -11,11 +11,12 @@ import {
   Moon,
   Palette,
   RefreshCw,
+  Share2,
   Sun,
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
-import { AuthUser, getCollection, login, register, logout, exportCollectionCsv } from '@/lib/api';
+import { AuthUser, getCollection, login, register, logout, exportCollectionCsv, createShareLink } from '@/lib/api';
 import SalesSection from '@/components/SalesSection';
 import { useLanguage } from '@/lib/i18n';
 
@@ -127,6 +128,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   const [notifWishlist, setNotifWishlist] = useState(false);
   const [notice, setNotice] = useState('');
   const [online, setOnline] = useState<boolean | null>(null);
+  const [sharedUrl, setSharedUrl] = useState('');
 
   useEffect(() => {
     const th = readStoredTheme();
@@ -224,6 +226,22 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       setNotice('Sammlung als CSV exportiert');
     } catch {
       setNotice('CSV-Export fehlgeschlagen');
+    }
+  }
+
+  async function shareCollection() {
+    try {
+      const r = await createShareLink();
+      const url = `${window.location.origin}/share/${r.token}`;
+      setSharedUrl(url);
+      try {
+        await navigator.clipboard.writeText(url);
+        setNotice('Sammlungs-Link erstellt & kopiert');
+      } catch {
+        setNotice('Sammlungs-Link erstellt');
+      }
+    } catch {
+      setNotice('Link konnte nicht erstellt werden');
     }
   }
 
@@ -452,6 +470,45 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
               </span>
             </span>
           </button>
+          <button
+            onClick={shareCollection}
+            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+          >
+            <span className="flex items-center gap-3">
+              <Share2 size={16} className="text-dim" />
+              <span>
+                <span className="block text-sm font-semibold">Sammlungs-Link teilen</span>
+                <span className="block text-xs text-dim">
+                  Öffentliche Ansicht (ohne Login) – zeigt Karten &amp; Gesamtwert
+                </span>
+              </span>
+            </span>
+          </button>
+          {sharedUrl && (
+            <div className="border-t border-edge px-4 py-3">
+              <div className="break-all rounded-lg bg-background px-2.5 py-2 text-[11px] text-dim">
+                {sharedUrl}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(sharedUrl).then(() => setNotice('Link kopiert')).catch(() => {});
+                  }}
+                  className="flex-1 rounded-lg bg-primary/15 py-2 text-xs font-bold text-primary"
+                >
+                  Kopieren
+                </button>
+                <a
+                  href={sharedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 rounded-lg bg-surface-light py-2 text-center text-xs font-bold text-foreground"
+                >
+                  Öffnen
+                </a>
+              </div>
+            </div>
+          )}
           <button
             onClick={clearCache}
             className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"

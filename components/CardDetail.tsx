@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, Heart } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
+import GradingMeta from '@/components/GradingMeta';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 import { splitGrade } from '@/components/GradeBadge';
@@ -336,6 +337,10 @@ export default function CardDetail<T extends CardDetailData>({
 
       {card.card_id && (
         <PriceChart cardId={card.card_id} language={language} value={card.price_eur} grade={card.grade} />
+      )}
+
+      {card.card_id && (
+        <GradingMeta cardId={card.card_id} grade={card.grade} rawValue={card.price_eur} />
       )}
 
       {onQuantityChange && (
