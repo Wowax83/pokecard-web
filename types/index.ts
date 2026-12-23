@@ -29,6 +29,9 @@ export interface Card {
   variants?: string;
   purchase_price?: number;
   added_at: string;
+  hist_pct_24h?: number | null;
+  hist_pct_7d?: number | null;
+  hist_pct_30d?: number | null;
 }
 
 export interface SearchResult {

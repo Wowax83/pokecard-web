@@ -152,8 +152,18 @@ export default function HomeDashboard({
   let hasDelta = prevHist > 0;
   let deltaLabel = '24 h';
   if (activeLang !== 'all') {
-    delta24 = avg30 > 0 ? total - avg30 : 0;
-    hasDelta = avg30 > 0;
+    // Sprachfilter: 30-Tage-Änderung aus der Historie je Karte (skaliert auf effektiven Wert)
+    let d = 0;
+    let n = 0;
+    for (const c of owned) {
+      const pct = c.hist_pct_30d;
+      if (pct != null && Number.isFinite(pct)) {
+        d += (effectiveValue(c) * (c.quantity || 1) * pct) / 100;
+        n += 1;
+      }
+    }
+    delta24 = d;
+    hasDelta = n > 0;
     deltaLabel = '30 Tage';
   }
   const sparkPoints =
@@ -222,17 +232,18 @@ export default function HomeDashboard({
     [owned],
   );
 
-  // Top-Performances: 24 h (Vortagespreis) oder 1 Monat (30-Tage-Schnitt avg30)
+  // Top-Performances: % aus der echten Tageshistorie (24 h = Vortag, Monat = ~30 T),
+  // auf den aktuellen effektiven Wert skaliert (funktioniert auch für Graded/Sprache/Variante)
   const perf = useMemo(() => {
     const minPct = perfRange === '24h' ? 0.2 : 0.5;
     const rows = owned
       .map((c) => {
         const p = effectiveValue(c);
-        const base = perfRange === '24h' ? c.price_prev || 0 : c.avg30 || 0;
-        if (!(p > 0) || !(base > 0)) return null;
-        const abs = (p - base) * (c.quantity || 1);
-        const pct = ((p - base) / base) * 100;
+        if (!(p > 0)) return null;
+        const pct = perfRange === '24h' ? c.hist_pct_24h : c.hist_pct_30d;
+        if (pct == null || !Number.isFinite(pct)) return null;
         if (Math.abs(pct) < minPct) return null;
+        const abs = ((p * pct) / 100) * (c.quantity || 1);
         return { c, pct, abs };
       })
       .filter(Boolean) as { c: Card; pct: number; abs: number }[];

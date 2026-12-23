@@ -195,10 +195,10 @@ export default function CollectionList({
       ? `${cardName(c.name, c.name_en)} | ${c.number}`
       : cardName(c.name, c.name_en);
     let trend: CardTileTrend | null = null;
-    const base = timeRange === '7D' ? c.avg7 : c.avg30;
-    if (base > 0 && p > 0) {
-      const pct = ((p - base) / base) * 100;
-      const abs = p - base;
+    const histPct = timeRange === '7D' ? c.hist_pct_7d : timeRange === '1M' ? c.hist_pct_30d : null;
+    if (histPct != null && Number.isFinite(histPct) && p > 0) {
+      const pct = histPct;
+      const abs = (p * pct) / 100;
       if (pct > 1) trend = { cls: 'up', text: `↗ +${fmtEur(abs)} (+${pct.toFixed(0)}%)` };
       else if (pct < -1) trend = { cls: 'down', text: `↘ ${fmtEur(abs)} (${pct.toFixed(0)}%)` };
       else trend = { cls: 'flat', text: '→ 0%' };
