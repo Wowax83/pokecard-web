@@ -31,15 +31,6 @@ import { basePokemonName, loadPokedex } from '@/lib/pokedex';
 const CHART_PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
 const CHART_DAYS: Record<TimeRange, number> = { '7D': 7, '1M': 30, '3M': 90, '6M': 180, All: 365 };
 
-function langCode(l?: string): string {
-  const k = (l || 'DE').toUpperCase();
-  if (k === 'ZH-CN') return 'CN';
-  if (k === 'ZH-TW') return 'TW';
-  if (k === 'JA' || k === 'JP') return 'JP';
-  if (k === 'KO' || k === 'KR') return 'KR';
-  return k.slice(0, 2);
-}
-
 function langFlag(l?: string): string {
   const k = (l || 'DE').toUpperCase();
   if (k === 'DE') return '🇩🇪';
@@ -803,9 +794,9 @@ export default function HomeDashboard({
                   </span>
                 )}
                 <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                  {langCode(c.language) && (
-                    <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
-                      {langCode(c.language)}
+                  {langFlag(c.language) && (
+                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                      {langFlag(c.language)}
                     </span>
                   )}
                   <span className="truncate text-[11px] font-extrabold leading-none text-white">
@@ -1028,9 +1019,9 @@ export default function HomeDashboard({
                     </span>
                     {/* Preis-Bubble wie bei „Zuletzt hinzugefügt“ */}
                     <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                      {langCode(c.language) && (
-                        <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
-                          {langCode(c.language)}
+                      {langFlag(c.language) && (
+                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                          {langFlag(c.language)}
                         </span>
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
@@ -1184,9 +1175,9 @@ export default function HomeDashboard({
                       </span>
                     )}
                     <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                      {langCode(c.language) && (
-                        <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
-                          {langCode(c.language)}
+                      {langFlag(c.language) && (
+                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                          {langFlag(c.language)}
                         </span>
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">

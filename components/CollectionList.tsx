@@ -636,7 +636,7 @@ export default function CollectionList({
                           <span className="font-semibold text-foreground">
                             {c.quantity > 1 ? `${c.quantity}× ` : ''}
                           </span>
-                          {langName(c.language)} · {c.grade || 'ungraded'}
+                          {c.language === 'EN' ? '🇬🇧' : c.language === 'DE' ? '🇩🇪' : ''} {langName(c.language)} · {c.grade || 'ungraded'}
                           {c.edition ? ` · ${editionName(c.edition)}` : ''}
                           {c.variant ? ` · ${variantName(c.variant)}` : ''}
                         </span>

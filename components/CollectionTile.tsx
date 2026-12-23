@@ -3,12 +3,16 @@
 import { Heart } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 
-function langCode(l?: string): string {
+function langFlag(l?: string): string {
   if (!l) return '';
   const u = l.toUpperCase();
-  if (u === 'ZH-CN') return 'CN';
-  if (u === 'ZH-TW') return 'TW';
-  return u.slice(0, 2);
+  if (u === 'DE') return '🇩🇪';
+  if (u === 'EN') return '🇬🇧';
+  if (u === 'JA' || u === 'JP') return '🇯🇵';
+  if (u === 'KO' || u === 'KR') return '🇰🇷';
+  if (u === 'ZH-CN') return '🇨🇳';
+  if (u === 'ZH-TW') return '🇹🇼';
+  return '';
 }
 
 export default function CollectionTile({
@@ -34,7 +38,7 @@ export default function CollectionTile({
   onToggleWishlist?: () => void;
   onClick: () => void;
 }) {
-  const code = langCode(language);
+  const flag = langFlag(language);
   return (
     <div
       onClick={onClick}
@@ -88,9 +92,9 @@ export default function CollectionTile({
 
         {priceText && priceText !== '—' && (
           <span className="num absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-full bg-black/60 py-0.5 pl-1 pr-2 text-[11px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-md">
-            {code && (
-              <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
-                {code}
+            {flag && (
+              <span className="flex h-[15px] w-[15px] items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
+                {flag}
               </span>
             )}
             {priceText}
