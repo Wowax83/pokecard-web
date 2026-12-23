@@ -125,6 +125,27 @@ export default function HomeDashboard({
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [sellCard, setSellCard] = useState<Card | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
+  const [seenHints, setSeenHints] = useState<Record<string, string>>({});
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('hints_seen_v1');
+      if (raw) setSeenHints(JSON.parse(raw));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const markHintsSeen = (list: { id: string; sig: string }[]) => {
+    setSeenHints((prev) => {
+      const next = { ...prev };
+      for (const h of list) next[h.id] = h.sig;
+      try {
+        localStorage.setItem('hints_seen_v1', JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
   const [distOpen, setDistOpen] = useState(false);
   const [showPushBanner, setShowPushBanner] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
@@ -289,13 +310,14 @@ export default function HomeDashboard({
 
   // In-App-Hinweise: Zielpreis erreicht + starke Preisbewegungen
   const hints = useMemo(() => {
-    const out: { id: string; text: string; tone: 'gain' | 'loss'; card: Card }[] = [];
+    const out: { id: string; text: string; sig: string; tone: 'gain' | 'loss'; card: Card }[] = [];
     for (const c of cards) {
       const tpv = c.target_price || 0;
       const p = effectiveValue(c);
       if (c.wishlist && tpv > 0 && p > 0 && p <= tpv) {
         out.push({
           id: `t${c.id}`,
+          sig: 'ziel',
           tone: 'gain',
           text: `Zielpreis erreicht: ${cardName(c.name, c.name_en)} · ${fmtEur(p)} ≤ Ziel ${fmtEur(tpv)}`,
           card: c,
@@ -308,17 +330,24 @@ export default function HomeDashboard({
       .slice(0, 4);
     for (const c of movers) {
       const pct = c.hist_pct_30d as number;
+      const txt = `${cardName(c.name, c.name_en)}: ${pct >= 0 ? '+' : ''}${pct
+        .toFixed(1)
+        .replace('.', ',')} % im Monat`;
       out.push({
         id: `m${c.id}`,
+        sig: txt,
         tone: pct >= 0 ? 'gain' : 'loss',
-        text: `${cardName(c.name, c.name_en)}: ${pct >= 0 ? '+' : ''}${pct
-          .toFixed(1)
-          .replace('.', ',')} % im Monat`,
+        text: txt,
         card: c,
       });
     }
     return out;
   }, [cards, owned, cardName]);
+
+  const unreadHints = useMemo(
+    () => hints.filter((h) => seenHints[h.id] !== h.sig),
+    [hints, seenHints],
+  );
 
   // Wertverteilung (Sprache, Graded/Roh, Top-Sets)
   const dist = useMemo(() => {
@@ -567,14 +596,17 @@ export default function HomeDashboard({
           <p className="mt-0.5 text-[11px] text-dim">Stand: {now}</p>
         </div>
         <button
-          onClick={() => setHintsOpen(true)}
+          onClick={() => {
+            setHintsOpen(true);
+            if (unreadHints.length > 0) markHintsSeen(hints);
+          }}
           aria-label="Hinweise"
           className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-dim transition hover:text-foreground"
         >
           <Bell size={17} />
-          {hints.length > 0 && (
+          {unreadHints.length > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-extrabold text-background">
-              {hints.length}
+              {unreadHints.length}
             </span>
           )}
         </button>
