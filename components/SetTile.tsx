@@ -1,6 +1,7 @@
 'use client';
 
 import { CardSet } from '@/types';
+import { fmtEur } from '@/lib/api';
 
 const MONTHS_DE = [
   'Jan.',
@@ -37,7 +38,7 @@ export default function SetTile({
   name: string;
   nameEn?: string;
   fallbackLogo?: string;
-  completion?: { total: number; owned: number };
+  completion?: { total: number; owned: number; missing_value?: number };
   onClick: () => void;
 }) {
   const releaseDate = formatReleaseDate(set.release_date);
@@ -102,6 +103,11 @@ export default function SetTile({
             <span className="shrink-0 rounded-full bg-surface-light/80 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-foreground/80">
               {completion.owned}/{completion.total}
             </span>
+          </div>
+        )}
+        {completion && completion.total > 0 && completion.owned < completion.total && (completion.missing_value || 0) > 0 && (
+          <div className="mt-1 truncate text-[10px] text-dim">
+            fehlt {completion.total - completion.owned} · ~{fmtEur(completion.missing_value || 0)}
           </div>
         )}
       </div>

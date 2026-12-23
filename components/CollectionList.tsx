@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
 import { Heart } from 'lucide-react';
-import { fmtEur, effectiveValue, imageUrl, cardGain } from '@/lib/api';
+import { fmtEur, effectiveValue, imageUrl, cardGain, addSale } from '@/lib/api';
+import SellSheet from '@/components/SellSheet';
 import { useLanguage } from '@/lib/i18n';
 
 function langName(l?: string) {
@@ -53,6 +54,7 @@ export default function CollectionList({
   onEditionChange,
   onGradeChange,
   onVariantChange,
+  onReload,
   timeRange,
 }: {
   cards: Card[];
@@ -70,9 +72,11 @@ export default function CollectionList({
   onEditionChange?: (id: number, ed: string) => void;
   onGradeChange?: (id: number, grade: string) => void;
   onVariantChange?: (id: number, variant: string) => void;
+  onReload?: () => void | Promise<void>;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [sellCard, setSellCard] = useState<Card | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const { cardName, t } = useLanguage();
 
@@ -84,6 +88,7 @@ export default function CollectionList({
       .filter((c) => c.card_id === liveCard.card_id && c.id !== liveCard.id)
       .map((v) => ({ ...v, price_eur: effectiveValue(v) }));
     return (
+      <>
       <CardDetail
         card={{
           ...liveCard,
@@ -149,11 +154,25 @@ export default function CollectionList({
               }
             : undefined
         }
+        onSell={() => setSellCard(liveCard)}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
         }}
       />
+      {sellCard && (
+        <SellSheet
+          card={sellCard}
+          onClose={() => setSellCard(null)}
+          onConfirm={async (opts) => {
+            await addSale({ collection_id: sellCard.id, quantity: opts.quantity, sale_price: opts.sale_price, fees: opts.fees, sold_at: opts.sold_at, note: opts.note });
+            setSellCard(null);
+            setSelectedCard(null);
+            await onReload?.();
+          }}
+        />
+      )}
+      </>
     );
   }
 

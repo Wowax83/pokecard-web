@@ -37,7 +37,10 @@ export default function SetBrowser({
   const [selectedCard, setSelectedCard] = useState<SearchResult | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
-  const [completion, setCompletion] = useState<Map<string, { total: number; owned: number }>>(new Map());
+  const [completion, setCompletion] = useState<
+    Map<string, { total: number; owned: number; missing_value?: number }>
+  >(new Map());
+  const [setFilter, setSetFilter] = useState<'all' | 'missing' | 'owned'>('all');
   const [langFilter, setLangFilter] = useState<string>('de');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [eraFilter, setEraFilter] = useState<string>('all');
@@ -73,8 +76,8 @@ export default function SetBrowser({
   useEffect(() => {
     getSetCompletion()
       .then((data) => {
-        const m = new Map<string, { total: number; owned: number }>();
-        for (const c of data) m.set(c.set_id, { total: c.total, owned: c.owned });
+        const m = new Map<string, { total: number; owned: number; missing_value?: number }>();
+        for (const c of data) m.set(c.set_id, { total: c.total, owned: c.owned, missing_value: c.missing_value || 0 });
         setCompletion(m);
       })
       .catch(() => {});
@@ -158,6 +161,7 @@ export default function SetBrowser({
   function openSet(s: CardSet) {
     setSelected(s);
     setRarityFilter(null);
+    setSetFilter('all');
     setCardsLoading(true);
     getSetCards(s.set_id)
       .then((d) => setCards(d))
@@ -165,10 +169,18 @@ export default function SetBrowser({
       .finally(() => setCardsLoading(false));
   }
 
-  // Nach Raritäts-Stufe gefilterte Karten (Klick auf die Legende oben)
+  // Besitz-Filter (Alle / Fehlt / Besitz) + Raritäts-Filter
+  const ownedCountInSet = cards.filter((c) => (collectionInfo.get(c.id)?.qty || 0) > 0).length;
+  const missingCountInSet = cards.length - ownedCountInSet;
+  const byOwn = cards.filter((c) => {
+    const q = collectionInfo.get(c.id)?.qty || 0;
+    if (setFilter === 'missing') return q <= 0;
+    if (setFilter === 'owned') return q > 0;
+    return true;
+  });
   const shownCards = rarityFilter
-    ? cards.filter((c) => rarityTier(c.rarity).icon === rarityFilter)
-    : cards;
+    ? byOwn.filter((c) => rarityTier(c.rarity).icon === rarityFilter)
+    : byOwn;
 
   // Karten-Detailansicht (beim Antippen einer Karte)
   if (selectedCard) {
@@ -233,8 +245,46 @@ export default function SetBrowser({
                 : ''}
               {selected.set_code || '—'} · {selected.card_count} Karten
             </div>
+            {!cardsLoading && cards.length > 0 && (() => {
+              const compSel = completion.get(selected.set_id);
+              const owned = compSel?.owned ?? ownedCountInSet;
+              const total = compSel?.total ?? cards.length;
+              const mv = compSel?.missing_value || 0;
+              if (owned >= total && total > 0) {
+                return <div className="mt-0.5 text-[11px] font-bold text-gain">Set komplett 🎉</div>;
+              }
+              return (
+                <div className="mt-0.5 text-[11px] font-semibold text-dim">
+                  Noch {Math.max(0, total - owned)} Karten
+                  {mv > 0 ? ` · ca. ${fmtEur(mv)} bis komplett` : ''}
+                </div>
+              );
+            })()}
           </div>
         </div>
+        {!cardsLoading && cards.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {(
+              [
+                ['all', `Alle (${cards.length})`],
+                ['missing', `Fehlt (${missingCountInSet})`],
+                ['owned', `Besitz (${ownedCountInSet})`],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setSetFilter(id)}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-all duration-150 ${
+                  setFilter === id
+                    ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
+                    : 'border border-edge/80 bg-surface/80 text-dim hover:text-foreground'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {!cardsLoading && rarityLegend.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {rarityLegend.map((e) => {

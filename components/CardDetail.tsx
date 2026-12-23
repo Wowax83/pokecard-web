@@ -73,6 +73,7 @@ export default function CardDetail<T extends CardDetailData>({
   onEditionChange,
   onGradeChange,
   onVariantChange,
+  onSell,
 }: {
   card: T;
   onBack: () => void;
@@ -93,6 +94,7 @@ export default function CardDetail<T extends CardDetailData>({
   onEditionChange?: (ed: string) => void;
   onGradeChange?: (grade: string) => void;
   onVariantChange?: (variant: string) => void;
+  onSell?: () => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -511,6 +513,14 @@ export default function CardDetail<T extends CardDetailData>({
           className="mt-4 w-full rounded-xl bg-primary py-3 text-base font-bold text-background"
         >
           {t('detail.add')}
+        </button>
+      )}
+      {onSell && (
+        <button
+          onClick={onSell}
+          className="mt-3 w-full rounded-xl border border-primary/40 py-3 text-base font-bold text-primary"
+        >
+          Verkauf erfassen
         </button>
       )}
       {onDelete && (

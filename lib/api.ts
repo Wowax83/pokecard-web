@@ -430,6 +430,67 @@ export interface SetCompletion {
   set_code: string;
   total: number;
   owned: number;
+  missing_value?: number;
+}
+
+export interface Sale {
+  id: number;
+  collection_id?: number;
+  card_id?: string;
+  name: string;
+  set_name: string;
+  number: string;
+  language: string;
+  condition: string;
+  grade: string;
+  variant: string;
+  quantity: number;
+  sale_price: number;
+  purchase_price: number;
+  fees: number;
+  sold_at: string;
+  note: string;
+  created_at?: string;
+}
+
+export interface SalesStats {
+  count: number;
+  units: number;
+  revenue: number;
+  cost: number;
+  profit: number;
+}
+
+export async function getSales(): Promise<{ sales: Sale[]; stats: SalesStats }> {
+  return fetchJson<{ sales: Sale[]; stats: SalesStats }>('/api/sales');
+}
+
+export async function addSale(payload: {
+  collection_id: number;
+  quantity: number;
+  sale_price: number;
+  fees?: number;
+  sold_at?: string;
+  note?: string;
+}): Promise<{ ok: boolean; id: number }> {
+  return fetchJson('/api/sales', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteSale(id: number): Promise<void> {
+  await fetchJson(`/api/sales/${id}`, { method: 'DELETE' });
+}
+
+export async function exportCollectionCsv(): Promise<Blob> {
+  const r = await fetch(`${API_URL}/api/export/collection.csv`, {
+    headers: authHeaders(),
+    cache: 'no-store',
+  });
+  if (!r.ok) throw new Error('CSV Export fehlgeschlagen');
+  return r.blob();
 }
 
 export async function getSetCompletion(): Promise<SetCompletion[]> {

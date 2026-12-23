@@ -402,6 +402,7 @@ export default function Home() {
                 onEditionChange={handleEditionChange}
                 onGradeChange={handleGradeChange}
                 onVariantChange={handleVariantChange}
+                onReload={reload}
                 timeRange={timeRange}
               />
             </>
@@ -418,6 +419,7 @@ export default function Home() {
               onEditionChange={handleEditionChange}
               onGradeChange={handleGradeChange}
               onVariantChange={handleVariantChange}
+              onReload={reload}
               onShowWishlist={() => {
                 setWishlistFilter('wishlist');
                 setShowAllCards(true);

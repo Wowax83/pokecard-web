@@ -15,7 +15,8 @@ import {
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
-import { AuthUser, getCollection, login, register, logout } from '@/lib/api';
+import { AuthUser, getCollection, login, register, logout, exportCollectionCsv } from '@/lib/api';
+import SalesSection from '@/components/SalesSection';
 import { useLanguage } from '@/lib/i18n';
 
 type Theme = 'dark' | 'light';
@@ -208,6 +209,21 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       setNotice('Sammlung als JSON exportiert');
     } catch {
       setNotice('Export fehlgeschlagen');
+    }
+  }
+
+  async function exportCollectionCsvFile() {
+    try {
+      const blob = await exportCollectionCsv();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pokecard-sammlung-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice('Sammlung als CSV exportiert');
+    } catch {
+      setNotice('CSV-Export fehlgeschlagen');
     }
   }
 
@@ -417,8 +433,22 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <span className="flex items-center gap-3">
               <Download size={16} className="text-dim" />
               <span>
-                <span className="block text-sm font-semibold">Sammlung exportieren</span>
+                <span className="block text-sm font-semibold">Sammlung exportieren (JSON)</span>
                 <span className="block text-xs text-dim">Alle Karten als JSON-Datei sichern</span>
+              </span>
+            </span>
+          </button>
+          <button
+            onClick={exportCollectionCsvFile}
+            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+          >
+            <span className="flex items-center gap-3">
+              <Download size={16} className="text-dim" />
+              <span>
+                <span className="block text-sm font-semibold">Sammlung exportieren (CSV)</span>
+                <span className="block text-xs text-dim">
+                  Tabelle für Excel/Sheets (Name, Set, Preis, Kaufpreis, Wert …)
+                </span>
               </span>
             </span>
           </button>
@@ -438,6 +468,8 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           </button>
         </div>
       </div>
+
+      <SalesSection />
 
       {/* Über */}
       <div className="mt-6">

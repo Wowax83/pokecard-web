@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Eye, EyeOff, Heart, Sparkles } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
-import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
+import { fmtEur, effectiveValue, getPortfolioHistory, addSale, type PortfolioHistoryPoint } from '@/lib/api';
+import SellSheet from '@/components/SellSheet';
 import { useLanguage } from '@/lib/i18n';
 import Sparkline from '@/components/Sparkline';
 import PortfolioChart from '@/components/PortfolioChart';
@@ -46,6 +47,7 @@ export default function HomeDashboard({
   onGradeChange,
   onVariantChange,
   onShowWishlist,
+  onReload,
   onDelete,
   searchQuery,
   onSearchChange,
@@ -66,6 +68,7 @@ export default function HomeDashboard({
   onGradeChange?: (id: number, grade: string) => void;
   onVariantChange?: (id: number, variant: string) => void;
   onShowWishlist?: () => void;
+  onReload?: () => void | Promise<void>;
   onDelete: (id: number) => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
@@ -77,6 +80,7 @@ export default function HomeDashboard({
   const { cardName } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [sellCard, setSellCard] = useState<Card | null>(null);
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
   const [langFilter, setLangFilter] = useState<string>('all');
@@ -277,6 +281,7 @@ export default function HomeDashboard({
       .filter((c) => c.card_id === liveCard.card_id && c.id !== liveCard.id)
       .map((v) => ({ ...v, price_eur: effectiveValue(v) }));
     return (
+      <>
       <CardDetail
         card={{
           ...liveCard,
@@ -339,11 +344,25 @@ export default function HomeDashboard({
               }
             : undefined
         }
+        onSell={() => setSellCard(liveCard)}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
         }}
       />
+      {sellCard && (
+        <SellSheet
+          card={sellCard}
+          onClose={() => setSellCard(null)}
+          onConfirm={async (opts) => {
+            await addSale({ collection_id: sellCard.id, quantity: opts.quantity, sale_price: opts.sale_price, fees: opts.fees, sold_at: opts.sold_at, note: opts.note });
+            setSellCard(null);
+            setSelectedCard(null);
+            await onReload?.();
+          }}
+        />
+      )}
+      </>
     );
   }
 
