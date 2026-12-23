@@ -111,3 +111,83 @@ body {
 .app-pulse-soft {
   animation: app-pulse-soft 1.6s ease-in-out infinite;
 }
+
+/* ---- Design-Politur ---- */
+html {
+  color-scheme: dark;
+}
+
+@layer components {
+  /* Einheitliche Karten-Fläche (Sektionen, Panels, Sheets) */
+  .card {
+    border-radius: 1.5rem;
+    border: 1px solid color-mix(in srgb, var(--edge) 75%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--surface) 70%, transparent));
+    box-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(6px);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    background: var(--surface-light);
+    padding: 0.3rem 0.65rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--dim);
+    transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+  .chip:hover {
+    color: var(--foreground);
+  }
+  .chip-on {
+    background: var(--primary);
+    color: var(--background);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Skelett-Ladeoptik */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-light) 85%, transparent), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+/* Dezente Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--edge) 90%, transparent);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

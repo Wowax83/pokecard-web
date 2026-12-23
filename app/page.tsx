@@ -298,8 +298,15 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-dim">
-        {t('loading')}
+      <div className="min-h-screen bg-background px-5 pb-10 pt-10 text-foreground">
+        <div className="shimmer h-5 w-40 rounded-full" />
+        <div className="shimmer mt-4 h-[228px] rounded-[28px]" />
+        <div className="shimmer mt-6 h-4 w-32 rounded-full" />
+        <div className="mt-3 grid grid-cols-3 gap-2.5">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i} className="shimmer aspect-[3/4] rounded-[20px]" />
+          ))}
+        </div>
       </div>
     );
   }

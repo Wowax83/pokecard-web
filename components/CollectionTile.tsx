@@ -3,10 +3,12 @@
 import { Heart } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 
-function langFlag(l?: string): string {
-  if (l === 'DE') return '🇩🇪';
-  if (l === 'EN') return '🇬🇧';
-  return '';
+function langCode(l?: string): string {
+  if (!l) return '';
+  const u = l.toUpperCase();
+  if (u === 'ZH-CN') return 'CN';
+  if (u === 'ZH-TW') return 'TW';
+  return u.slice(0, 2);
 }
 
 export default function CollectionTile({
@@ -32,71 +34,74 @@ export default function CollectionTile({
   onToggleWishlist?: () => void;
   onClick: () => void;
 }) {
-  const flag = langFlag(language);
+  const code = langCode(language);
   return (
     <div
       onClick={onClick}
-      className="relative cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface transition duration-150 hover:border-primary/40 active:scale-[0.98]"
+      className="group relative cursor-pointer overflow-hidden rounded-[20px] border border-edge/70 bg-gradient-to-b from-surface to-surface/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(0,0,0,0.95)] active:scale-[0.98]"
     >
-      <div className="flex aspect-[3/4] items-center justify-center bg-background p-1.5">
+      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[radial-gradient(120%_85%_at_50%_25%,color-mix(in_srgb,var(--primary)_9%,var(--background))_0%,var(--background)_72%)] p-1.5">
         {image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={image_url}
             alt={name}
             loading="lazy"
-            className="h-full w-full rounded-md object-contain"
+            className="h-full w-full rounded-lg object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:scale-[1.03]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-center text-[11px] text-dim">
             {name}
           </div>
         )}
+
+        {/* Verlauf unten für Lesbarkeit der Preise */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+
+        {/* oben links: Grading-Emblem */}
+        {grade && <GradeBadge grade={grade} className="absolute left-1.5 top-1.5 z-10" />}
+
+        {/* oben rechts: Herz (Wunschliste) */}
+        {onToggleWishlist && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist();
+            }}
+            aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
+            className="absolute right-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 shadow-md ring-1 ring-white/15 backdrop-blur-md transition active:scale-90"
+          >
+            <Heart
+              size={13}
+              strokeWidth={2.2}
+              className={wishlisted ? 'fill-red-500 text-red-500' : 'fill-none text-white'}
+            />
+          </button>
+        )}
+
+        {/* Menge: unten rechts */}
+        {badge && (
+          <span className="num absolute bottom-1.5 right-1.5 z-10 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-md">
+            {badge}
+          </span>
+        )}
+
+        {priceText && priceText !== '—' && (
+          <span className="num absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-full bg-black/60 py-0.5 pl-1 pr-2 text-[11px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-md">
+            {code && (
+              <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
+                {code}
+              </span>
+            )}
+            {priceText}
+          </span>
+        )}
       </div>
-
-      {/* oben links: Grading-Emblem */}
-      {grade && <GradeBadge grade={grade} className="absolute left-1 top-1" />}
-
-      {/* oben rechts: Herz (Wunschliste) */}
-      {onToggleWishlist && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleWishlist();
-          }}
-          aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
-          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 shadow-md ring-1 ring-white/15 backdrop-blur-sm transition active:scale-90"
-        >
-          <Heart
-            size={14}
-            strokeWidth={2.2}
-            className={
-              wishlisted ? 'fill-red-500 text-red-500' : 'fill-none text-white'
-            }
-          />
-        </button>
-      )}
-
-      {/* Menge: unten rechts */}
-      {badge && (
-        <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-sm">
-          {badge}
-        </span>
-      )}
-
-      {priceText && priceText !== '—' && (
-        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm ring-1 ring-white/15 backdrop-blur-sm">
-          {flag && <span className="text-[10px] leading-none">{flag}</span>}
-          {priceText}
-        </span>
-      )}
       <div className="px-2 pb-2 pt-1.5">
-        <div className="truncate text-xs font-semibold text-foreground">{name}</div>
-        <div className="mt-0.5 flex min-h-[14px] items-center gap-1 text-xs leading-none">
-          {condition && !grade ? (
-            <span className="truncate text-[10px] text-dim">{condition}</span>
-          ) : null}
-        </div>
+        <div className="truncate text-[11.5px] font-semibold leading-tight text-foreground/95">{name}</div>
+        {condition && !grade && (
+          <div className="mt-0.5 truncate text-[10px] leading-none text-dim">{condition}</div>
+        )}
       </div>
     </div>
   );

@@ -48,7 +48,10 @@ export default function BottomNav({
   };
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 items-center rounded-3xl border border-edge/80 bg-surface/85 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.95)] backdrop-blur-2xl">
+    <nav
+      style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 items-center rounded-[26px] border border-white/[0.07] bg-surface/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+    >
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
       <button

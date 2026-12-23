@@ -53,7 +53,7 @@ export default function SetTile({
       <div className="relative flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-background via-background to-surface/60 p-2.5">
         {set.lang && set.lang !== 'de' && (
           <span className="absolute left-2 top-2 rounded-full bg-background/80 px-1.5 py-0.5 text-[10px] font-bold text-foreground shadow-sm ring-1 ring-edge/60 backdrop-blur-sm">
-            {set.lang === 'ja' ? '🇯🇵' : set.lang === 'ko' ? '🇰🇷' : set.lang === 'zh-cn' ? '🇨🇳' : set.lang === 'zh-tw' ? '🇹🇼' : set.lang}
+            {set.lang === 'ja' ? 'JP' : set.lang === 'ko' ? 'KR' : set.lang === 'zh-cn' ? 'CN' : set.lang === 'zh-tw' ? 'TW' : set.lang.toUpperCase()}
           </span>
         )}
         {hasLogo ? (

@@ -1,7 +1,21 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, ChevronRight, Eye, EyeOff, Heart, Sparkles, X } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  Heart,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, addSale, getPushStatus, type PortfolioHistoryPoint } from '@/lib/api';
@@ -16,6 +30,15 @@ import { basePokemonName, loadPokedex } from '@/lib/pokedex';
 
 const CHART_PILLS: TimeRange[] = ['7D', '1M', '3M', '6M', 'All'];
 const CHART_DAYS: Record<TimeRange, number> = { '7D': 7, '1M': 30, '3M': 90, '6M': 180, All: 365 };
+
+function langCode(l?: string): string {
+  const k = (l || 'DE').toUpperCase();
+  if (k === 'ZH-CN') return 'CN';
+  if (k === 'ZH-TW') return 'TW';
+  if (k === 'JA' || k === 'JP') return 'JP';
+  if (k === 'KO' || k === 'KR') return 'KR';
+  return k.slice(0, 2);
+}
 
 function langFlag(l?: string): string {
   const k = (l || 'DE').toUpperCase();
@@ -271,9 +294,9 @@ export default function HomeDashboard({
       out.push({
         id: `m${c.id}`,
         tone: pct >= 0 ? 'gain' : 'loss',
-        text: `${
-          pct >= 0 ? '▲' : '▼'
-        } ${cardName(c.name, c.name_en)}: ${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')} % im Monat`,
+        text: `${cardName(c.name, c.name_en)}: ${pct >= 0 ? '+' : ''}${pct
+          .toFixed(1)
+          .replace('.', ',')} % im Monat`,
         card: c,
       });
     }
@@ -561,11 +584,12 @@ export default function HomeDashboard({
             <span className="flex items-center gap-1.5">
               {hasDelta && !hideTotal && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  className={`num inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                     delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
                   }`}
                 >
-                  {delta24 >= 0 ? '▲' : '▼'} {fmtEur(Math.abs(delta24))} · {deltaLabel}
+                  {delta24 >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                  {fmtEur(Math.abs(delta24))} · {deltaLabel}
                 </span>
               )}
               <button
@@ -589,8 +613,8 @@ export default function HomeDashboard({
               return (
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums">
                   <span className="text-dim">Einsatz {fmtEur(totalCost)}</span>
-                  <span className={up ? 'text-gain' : 'text-loss'}>
-                    {up ? '▲' : '▼'} {up ? '+' : '−'}
+                  <span className={`inline-flex items-center gap-1 ${up ? 'text-gain' : 'text-loss'}`}>
+                    {up ? <TrendingUp size={11} /> : <TrendingDown size={11} />} {up ? '+' : '−'}
                     {fmtEur(Math.abs(gain))} ({up ? '+' : '−'}
                     {Math.abs(pct).toFixed(1).replace('.', ',')} %)
                   </span>
@@ -753,9 +777,9 @@ export default function HomeDashboard({
                   </span>
                 )}
                 <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                  {langFlag(c.language) && (
-                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                      {langFlag(c.language)}
+                  {langCode(c.language) && (
+                    <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
+                      {langCode(c.language)}
                     </span>
                   )}
                   <span className="truncate text-[11px] font-extrabold leading-none text-white">
@@ -970,17 +994,17 @@ export default function HomeDashboard({
                     </span>
                     {/* Trend-Badge */}
                     <span
-                      className={`absolute right-1 top-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
+                      className={`num absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
                         up ? 'bg-gain text-black' : 'bg-loss text-white'
                       }`}
                     >
-                      {up ? '▲' : '▼'} {pctShort}
+                      {up ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />} {pctShort}
                     </span>
                     {/* Preis-Bubble wie bei „Zuletzt hinzugefügt“ */}
                     <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                      {langFlag(c.language) && (
-                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                          {langFlag(c.language)}
+                      {langCode(c.language) && (
+                        <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
+                          {langCode(c.language)}
                         </span>
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
@@ -1013,7 +1037,10 @@ export default function HomeDashboard({
             className="flex w-full items-center justify-between text-left"
           >
             <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
-            <span className="text-[11px] font-bold text-dim">{distOpen ? '▲ einklappen' : '▼ ausklappen'}</span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-dim">
+              {distOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              {distOpen ? 'einklappen' : 'ausklappen'}
+            </span>
           </button>
           {distOpen &&
             (() => {
@@ -1113,8 +1140,8 @@ export default function HomeDashboard({
                     className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-red-400/30 bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-red-400/60 active:scale-[0.98]"
                   >
                     {targetHit && (
-                      <span className="absolute left-1 top-1 z-10 rounded-full bg-gain px-1.5 py-0.5 text-[9px] font-extrabold text-black shadow">
-                        Ziel ✓
+                      <span className="absolute left-1 top-1 z-10 rounded-full bg-gain px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-black shadow">
+                        Ziel erreicht
                       </span>
                     )}
                     {c.image_url ? (
@@ -1131,9 +1158,9 @@ export default function HomeDashboard({
                       </span>
                     )}
                     <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                      {langFlag(c.language) && (
-                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                          {langFlag(c.language)}
+                      {langCode(c.language) && (
+                        <span className="rounded-full bg-white/15 px-1 py-0.5 text-[8px] font-extrabold tracking-wide text-white/90">
+                          {langCode(c.language)}
                         </span>
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
@@ -1192,9 +1219,11 @@ export default function HomeDashboard({
                     }}
                     className="flex w-full items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-2.5 text-left text-xs font-semibold transition active:scale-[0.99]"
                   >
-                    <span className={h.tone === 'gain' ? 'text-gain' : 'text-loss'}>
-                      {h.tone === 'gain' ? '▲' : '▼'}
-                    </span>
+                    {h.tone === 'gain' ? (
+                      <ArrowUpRight size={14} className="shrink-0 text-gain" />
+                    ) : (
+                      <ArrowDownRight size={14} className="shrink-0 text-loss" />
+                    )}
                     <span className="min-w-0 flex-1">{h.text}</span>
                   </button>
                 ))}

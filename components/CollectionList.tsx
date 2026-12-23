@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Card, SortMode, TimeRange } from '@/types';
 import { Heart } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { fmtEur, effectiveValue, imageUrl, cardGain, addSale, bulkCollection } from '@/lib/api';
 import SellSheet from '@/components/SellSheet';
 import CompareChart from '@/components/CompareChart';
@@ -560,7 +561,7 @@ export default function CollectionList({
                       <span className="text-[17px] font-bold">{total > 0 ? fmtEur(total) : '—'}</span>
                       {r.trend && (
                         <span
-                          className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                          className={`inline-flex items-center gap-0.5 rounded-lg px-2 py-0.5 text-[11px] font-bold num ${
                             r.trend.cls === 'up'
                               ? 'bg-gain/15 text-gain'
                               : r.trend.cls === 'down'
@@ -568,7 +569,12 @@ export default function CollectionList({
                                 : 'bg-surface-light text-dim'
                           }`}
                         >
-                          {r.trend.text}
+                          {r.trend.cls === 'up' ? (
+                            <ArrowUpRight size={11} />
+                          ) : r.trend.cls === 'down' ? (
+                            <ArrowDownRight size={11} />
+                          ) : null}
+                          {r.trend.text.replace(/^[↗↘→]\s*/, '')}
                         </span>
                       )}
                     </div>
