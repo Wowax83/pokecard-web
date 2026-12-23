@@ -446,20 +446,6 @@ export default function CollectionList({
             ))}
             <button
               disabled={bulkBusy || selectedIds.size === 0}
-              onClick={() => runBulk('update', { sealed: 1 })}
-              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
-            >
-              Versiegelt
-            </button>
-            <button
-              disabled={bulkBusy || selectedIds.size === 0}
-              onClick={() => runBulk('update', { sealed: 0 })}
-              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
-            >
-              Nicht versiegelt
-            </button>
-            <button
-              disabled={bulkBusy || selectedIds.size === 0}
               onClick={() => bulkPromptMoney('purchase_price', 'Kaufpreis')}
               className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
             >

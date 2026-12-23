@@ -394,7 +394,8 @@ export default function AddCardSheet({
         </div>
         )}
 
-        {/* VERSIEGELT: Karte noch in der Originalverpackung (z. B. Promo-Folientüte) */}
+        {/* VERSIEGELT: nur bei Karten, die es wirklich als Sealed Promo gibt */}
+        {!!(card as SearchResult & { sealed_promo?: number }).sealed_promo && (
         <div className="mb-5">
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-edge/70 bg-surface/70 px-4 py-3">
             <div className="flex min-w-0 items-start gap-3">
@@ -428,6 +429,7 @@ export default function AddCardSheet({
             </button>
           </div>
         </div>
+        )}
 
         {/* KAUFPREIS */}
         <div className="mb-5">
@@ -502,7 +504,7 @@ export default function AddCardSheet({
               variant,
               purchasePrice,
               wishlist,
-              sealed,
+              sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
             })
           }
           className="w-full rounded-full bg-primary py-3.5 text-base font-bold text-background transition active:scale-[0.99]"

@@ -35,6 +35,7 @@ export interface Card {
   target_price?: number;
   rarity?: string;
   sealed?: number;
+  sealed_promo?: number;
 }
 
 export interface SearchResult {
@@ -58,6 +59,7 @@ export interface SearchResult {
   edition_possible?: boolean;
   lang?: string;
   variants?: string;
+  sealed_promo?: number;
   confidence?: number;
   scan_hints?: {
     language?: string | null;

@@ -41,6 +41,7 @@ export interface CardDetailData {
   quantity?: number;
   target_price?: number;
   sealed?: number;
+  sealed_promo?: number;
   price_de?: number;
   price_en?: number;
   price_normal?: number;
@@ -559,7 +560,7 @@ export default function CardDetail<T extends CardDetailData>({
         )
       )}
 
-      {(card.sealed || onSealedChange) && (
+      {(card.sealed || card.sealed_promo) && (
         <div className="mt-4 flex items-center justify-between gap-3 panel px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="icon-badge h-8 w-8 shrink-0">
@@ -570,7 +571,7 @@ export default function CardDetail<T extends CardDetailData>({
               <div className="text-[11px] text-dim">Originalverpackung (z. B. Promo-Folientüte)</div>
             </div>
           </div>
-          {onSealedChange ? (
+          {onSealedChange && (card.sealed || card.sealed_promo) ? (
             <button
               role="switch"
               aria-checked={!!card.sealed}
