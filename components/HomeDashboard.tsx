@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bell, ChevronRight, Eye, EyeOff, Heart, Sparkles, X } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
-import { fmtEur, effectiveValue, getPortfolioHistory, addSale, type PortfolioHistoryPoint } from '@/lib/api';
+import { fmtEur, effectiveValue, getPortfolioHistory, addSale, getPushStatus, type PortfolioHistoryPoint } from '@/lib/api';
+import { enableWebPush, pushPermission } from '@/lib/push';
 import SellSheet from '@/components/SellSheet';
 import { useLanguage } from '@/lib/i18n';
 import Sparkline from '@/components/Sparkline';
@@ -85,6 +86,46 @@ export default function HomeDashboard({
   const [sellCard, setSellCard] = useState<Card | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
   const [distOpen, setDistOpen] = useState(false);
+  const [showPushBanner, setShowPushBanner] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMsg, setPushMsg] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        if (localStorage.getItem('push_banner_dismissed') === '1') return;
+        if (pushPermission() !== 'default') return;
+        const st = await getPushStatus();
+        if (!st.enabled || st.devices > 0) return;
+        if (alive) setShowPushBanner(true);
+      } catch {
+        /* nicht eingeloggt o. ä. */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function activatePushFromBanner() {
+    setPushBusy(true);
+    setPushMsg('');
+    try {
+      const r = await enableWebPush();
+      if (r.ok) {
+        setShowPushBanner(false);
+        setPushMsg('');
+      } else {
+        setPushMsg(r.message);
+        if (r.message.includes('nicht erlaubt')) {
+          localStorage.setItem('push_banner_dismissed', '1');
+        }
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  }
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
   const [langFilter, setLangFilter] = useState<string>('all');
@@ -448,6 +489,38 @@ export default function HomeDashboard({
       />
 
       <div className="px-4 pt-4">
+      {showPushBanner && (
+        <div className="mb-3 rounded-2xl border border-primary/30 bg-primary/10 px-3.5 py-3">
+          <div className="flex items-center gap-3">
+            <Bell size={18} className="shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold">Preisalarme – ohne extra App</div>
+              <div className="text-[11px] text-dim">
+                Wunschziel erreicht &amp; starke Preisbewegungen direkt aufs Gerät.
+              </div>
+            </div>
+            <button
+              onClick={activatePushFromBanner}
+              disabled={pushBusy}
+              className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-[11px] font-extrabold text-background disabled:opacity-50"
+            >
+              {pushBusy ? '…' : 'Aktivieren'}
+            </button>
+            <button
+              onClick={() => {
+                localStorage.setItem('push_banner_dismissed', '1');
+                setShowPushBanner(false);
+              }}
+              aria-label="Hinweis ausblenden"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-light text-dim"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {pushMsg && <div className="mt-2 text-[11px] text-dim">{pushMsg}</div>}
+        </div>
+      )}
+
       <div className="flex items-end justify-between">
         <div>
           <h1 className="text-[24px] font-extrabold tracking-tight">Meine Sammlung</h1>

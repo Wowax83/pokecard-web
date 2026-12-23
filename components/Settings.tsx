@@ -24,12 +24,10 @@ import {
   logout,
   exportCollectionCsv,
   createShareLink,
-  getPushKey,
   getPushStatus,
-  subscribePush,
-  unsubscribePush,
   sendTestPush,
 } from '@/lib/api';
+import { enableWebPush, disableWebPush } from '@/lib/push';
 import SalesSection from '@/components/SalesSection';
 import { useLanguage } from '@/lib/i18n';
 
@@ -152,52 +150,15 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       .catch(() => setPushDevices(0));
   }, [user]);
 
-  function urlBase64ToUint8Array(base64String: string): Uint8Array {
-    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    const raw = window.atob(base64);
-    const out = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-    return out;
-  }
-
   async function enablePush() {
     setPushBusy(true);
     try {
-      if (
-        typeof window === 'undefined' ||
-        !('serviceWorker' in navigator) ||
-        !('PushManager' in window) ||
-        !('Notification' in window)
-      ) {
-        setNotice('Push nicht unterstützt – iOS: erst „Zum Home-Bildschirm", dann hier aktivieren');
-        return;
+      const r = await enableWebPush();
+      setNotice(r.message);
+      if (r.ok) {
+        const st = await getPushStatus();
+        setPushDevices(st.devices);
       }
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') {
-        setNotice('Benachrichtigungen wurden nicht erlaubt');
-        return;
-      }
-      const { key } = await getPushKey();
-      if (!key) {
-        setNotice('Push ist serverseitig nicht verfügbar');
-        return;
-      }
-      const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(key) as BufferSource,
-        });
-      }
-      await subscribePush(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } });
-      const st = await getPushStatus();
-      setPushDevices(st.devices);
-      setNotice('Push-Benachrichtigungen aktiviert');
-    } catch (e) {
-      setNotice('Push konnte nicht aktiviert werden');
-      console.error(e);
     } finally {
       setPushBusy(false);
     }
@@ -206,20 +167,10 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   async function disablePush() {
     setPushBusy(true);
     try {
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-          await unsubscribePush(sub.endpoint).catch(() => {});
-          await sub.unsubscribe().catch(() => {});
-        }
-      }
-      await unsubscribePush().catch(() => {});
+      const r = await disableWebPush();
+      setNotice(r.message);
       const st = await getPushStatus();
       setPushDevices(st.devices);
-      setNotice('Push-Benachrichtigungen deaktiviert');
-    } catch {
-      setNotice('Deaktivieren fehlgeschlagen');
     } finally {
       setPushBusy(false);
     }
