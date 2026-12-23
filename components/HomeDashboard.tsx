@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Heart, Sparkles } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, Heart, Sparkles } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
@@ -88,6 +88,7 @@ export default function HomeDashboard({
   }, [resetKey]);
   const [perfMetric, setPerfMetric] = useState<'eur' | 'pct'>('eur');
   const [perfRange, setPerfRange] = useState<'24h' | '30d'>('30d');
+  const [hideTotal, setHideTotal] = useState(false);
   const [historyRange, setHistoryRange] = useState<TimeRange>('1M');
 
   useEffect(() => {
@@ -382,22 +383,31 @@ export default function HomeDashboard({
                 </span>
               )}
             </span>
-            {hasDelta && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                  delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
-                }`}
+            <span className="flex items-center gap-1.5">
+              {hasDelta && !hideTotal && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                    delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
+                  }`}
+                >
+                  {delta24 >= 0 ? '▲' : '▼'} {fmtEur(Math.abs(delta24))} · {deltaLabel}
+                </span>
+              )}
+              <button
+                onClick={() => setHideTotal((v) => !v)}
+                aria-label={hideTotal ? 'Gesamtwert einblenden' : 'Gesamtwert ausblenden'}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-light text-dim transition-colors hover:text-foreground"
               >
-                {delta24 >= 0 ? '▲' : '▼'} {fmtEur(Math.abs(delta24))} · {deltaLabel}
-              </span>
-            )}
+                {hideTotal ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </span>
           </div>
 
           <div className="mt-2">
             <div className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">
-              {fmtEur(total)}
+              {hideTotal ? '•••••• €' : fmtEur(total)}
             </div>
-            {totalCost > 0 && (() => {
+            {!hideTotal && totalCost > 0 && (() => {
               const gain = total - totalCost;
               const up = gain >= 0;
               const pct = (gain / totalCost) * 100;
@@ -417,7 +427,7 @@ export default function HomeDashboard({
           {/* Preisverlauf mit Punkt-Auswahl (Scrubbing) – nur für die Gesamtsammlung */}
           {activeLang === 'all' && histPoints.length >= 2 ? (
             <>
-              <PortfolioChart points={histPoints} dates={histDates} hidden={false} />
+              <PortfolioChart points={histPoints} dates={histDates} hidden={hideTotal} />
               <div className="mt-2 flex gap-1 rounded-full bg-surface-light/70 p-1">
                 {CHART_PILLS.map((p) => (
                   <button
