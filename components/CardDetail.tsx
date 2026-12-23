@@ -437,9 +437,18 @@ export default function CardDetail<T extends CardDetailData>({
               className="w-28 rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
             />
             <span className="text-[11px] text-dim">
-              Hinweis, sobald der Preis darunter fällt (nur in der App)
+              Hinweis, sobald der Preis darunter fällt (in-App + Push)
             </span>
           </div>
+          {(() => {
+            const tpv = targetPrice ?? card.target_price ?? 0;
+            return tpv > 0 && price > 0 && price <= tpv ? (
+              <div className="mt-2 rounded-lg bg-gain/10 px-2.5 py-2 text-[11px] font-semibold text-gain">
+                Ziel bereits erreicht: aktueller Wert {fmtEur(price)} liegt unter {fmtEur(tpv)} – erscheint
+                sofort in der Hinweise-Glocke und im nächsten Push.
+              </div>
+            ) : null;
+          })()}
         </div>
       )}
 

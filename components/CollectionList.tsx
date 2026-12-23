@@ -98,6 +98,14 @@ export default function CollectionList({
     });
   };
 
+  const bulkPromptMoney = (field: 'purchase_price' | 'target_price', label: string) => {
+    if (selectedIds.size === 0) return;
+    const raw = window.prompt(`${label} für ${selectedIds.size} Karte(n) in € (leer = 0):`, '');
+    if (raw === null) return;
+    const v = Math.max(0, parseFloat(raw.replace(',', '.')) || 0);
+    runBulk('update', { [field]: v });
+  };
+
   const runBulk = async (action: 'update' | 'delete', patch?: Record<string, unknown>) => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
@@ -390,12 +398,52 @@ export default function CollectionList({
             >
               🇬🇧 EN
             </button>
+            {(
+              [
+                ['NM', 'Zustand NM'],
+                ['EX', 'EX'],
+                ['GD', 'GD'],
+                ['LP', 'LP'],
+              ] as const
+            ).map(([cond, label]) => (
+              <button
+                key={cond}
+                disabled={bulkBusy || selectedIds.size === 0}
+                onClick={() => runBulk('update', { condition: cond })}
+                className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+              >
+                {label}
+              </button>
+            ))}
+            {(
+              [
+                ['normal', 'Normal'],
+                ['holo', 'Holo'],
+                ['reverse', 'Reverse'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                disabled={bulkBusy || selectedIds.size === 0}
+                onClick={() => runBulk('update', { variant: v })}
+                className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+              >
+                {label}
+              </button>
+            ))}
             <button
               disabled={bulkBusy || selectedIds.size === 0}
-              onClick={() => runBulk('update', { condition: 'NM' })}
+              onClick={() => bulkPromptMoney('purchase_price', 'Kaufpreis')}
               className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
             >
-              Zustand NM
+              Kaufpreis…
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => bulkPromptMoney('target_price', 'Zielpreis')}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-40"
+            >
+              Zielpreis…
             </button>
             <button
               disabled={bulkBusy || selectedIds.size === 0}
