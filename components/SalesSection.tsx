@@ -41,7 +41,7 @@ export default function SalesSection() {
         <TrendingUp size={15} className="text-primary" />
         Verkäufe &amp; realisierter Gewinn
       </div>
-      <div className="rounded-2xl bg-surface p-4">
+      <div className="card p-4">
         {loading ? (
           <div className="text-xs text-dim">Lade Verkäufe…</div>
         ) : !stats || stats.count === 0 ? (

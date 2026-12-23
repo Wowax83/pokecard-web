@@ -165,7 +165,7 @@ function UploadTile({
         }}
       />
       {file && url ? (
-        <div className="overflow-hidden rounded-xl border border-edge bg-surface">
+        <div className="overflow-hidden panel">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt={label} className={`${h} w-full bg-black object-contain`} />
           <div className="flex gap-1 border-t border-edge p-1.5">
@@ -228,7 +228,7 @@ function VideoTile({
         }}
       />
       {file && url ? (
-        <div className="overflow-hidden rounded-xl border border-edge bg-surface">
+        <div className="overflow-hidden panel">
           <video src={url} className="h-32 w-full bg-black object-contain" controls muted playsInline />
           <div className="flex gap-1 border-t border-edge p-1.5">
             <button

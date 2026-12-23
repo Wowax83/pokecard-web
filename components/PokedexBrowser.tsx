@@ -224,6 +224,7 @@ export default function PokedexBrowser({
 
   return (
     <div className="px-4 pt-7">
+      <div className="card p-4">
       {/* Kopf: Gefangen / Prozent / Balken */}
       <div className="flex items-end justify-between">
         <div>
@@ -240,13 +241,14 @@ export default function PokedexBrowser({
       </div>
       <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-light">
         <div
-          className="h-full rounded-full bg-primary transition-all"
+          className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300 transition-all"
           style={{ width: `${Math.min(100, pct)}%` }}
         />
       </div>
+      </div>
 
       {/* Quest: nächster Pokédex-Meilenstein (mit Pokal als Belohnung) */}
-      <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+      <div className="mt-3 card p-3.5">
         <div className="flex items-start gap-3">
           <Trophy size={18} className="mt-0.5 shrink-0 text-amber-400" />
           <div className="min-w-0 flex-1">
@@ -270,7 +272,7 @@ export default function PokedexBrowser({
         <div className="mt-2.5 flex items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-light">
             <div
-              className="h-full rounded-full bg-amber-400/80 transition-all"
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-300 transition-all"
               style={{ width: `${questDone ? 100 : questPct}%` }}
             />
           </div>
@@ -283,7 +285,7 @@ export default function PokedexBrowser({
       {/* Pokale-Button */}
       <button
         onClick={() => setShowTrophies(true)}
-        className="mt-3 flex w-full items-center justify-between rounded-2xl border border-edge bg-surface px-3.5 py-2.5 text-left transition hover:border-amber-400/50 active:scale-[0.99]"
+        className="panel mt-3 flex w-full items-center justify-between px-3.5 py-2.5 text-left transition hover:border-amber-400/50 active:scale-[0.99]"
       >
         <span className="flex items-center gap-2 text-[13px] font-bold">
           <Award size={16} className="text-amber-400" />

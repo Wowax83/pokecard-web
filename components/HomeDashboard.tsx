@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -56,6 +56,32 @@ function langLabel(l?: string): string {
   if (k === 'KO' || k === 'KR') return 'KR';
   if (k.startsWith('ZH')) return 'CN';
   return k;
+}
+
+function CountUp({ value }: { value: number }) {
+  const [anim, setAnim] = useState(value);
+  const prev = useRef(value);
+  useEffect(() => {
+    const from = prev.current;
+    const to = value;
+    if (from === to) {
+      setAnim(to);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const dur = 650;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setAnim(from + (to - from) * eased);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    prev.current = to;
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{fmtEur(anim)}</>;
 }
 
 export default function HomeDashboard({
@@ -603,8 +629,8 @@ export default function HomeDashboard({
           </div>
 
           <div className="mt-2">
-            <div className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">
-              {hideTotal ? '•••••• €' : fmtEur(total)}
+            <div className="text-[38px] font-extrabold leading-none tracking-tight tabular-nums">
+              {hideTotal ? '•••••• €' : <CountUp value={total} />}
             </div>
             {!hideTotal && totalCost > 0 && (() => {
               const gain = total - totalCost;
@@ -1191,7 +1217,7 @@ export default function HomeDashboard({
           onClick={() => setHintsOpen(false)}
         >
           <div
-            className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3"
+            className="sheet-in max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />

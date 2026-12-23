@@ -237,13 +237,13 @@ export default function SetBrowser({
             <img
               src={selected.logo_url || selected.symbol}
               alt={cardName(selected.name, selected.name_en)}
-              className="h-14 w-14 shrink-0 object-contain"
+              className="h-14 w-14 shrink-0 rounded-2xl bg-background/50 object-contain p-1.5 ring-1 ring-edge/60"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
             />
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3 className="truncate text-lg font-bold">{cardName(selected.name, selected.name_en)}</h3>
             <div className="text-xs text-dim">
               {(selected.lang || 'de') !== 'de'
@@ -257,7 +257,7 @@ export default function SetBrowser({
               const total = compSel?.total ?? cards.length;
               const mv = compSel?.missing_value || 0;
               if (owned >= total && total > 0) {
-                return <div className="mt-0.5 text-[11px] font-bold text-gain">Set komplett 🎉</div>;
+                return <div className="mt-0.5 text-[11px] font-bold text-gain">Set komplett</div>;
               }
               return (
                 <div className="mt-0.5 text-[11px] font-semibold text-dim">
@@ -284,6 +284,47 @@ export default function SetBrowser({
             )}
             {wlMsg && <div className="mt-1.5 text-[11px] font-semibold text-gain">{wlMsg}</div>}
           </div>
+          {!cardsLoading && cards.length > 0 && (() => {
+            const compSel = completion.get(selected.set_id);
+            const owned = compSel?.owned ?? ownedCountInSet;
+            const total = compSel?.total ?? cards.length;
+            const pct = total > 0 ? Math.min(100, (owned / total) * 100) : 0;
+            const R = 16;
+            const C = 2 * Math.PI * R;
+            return (
+              <svg
+                width="44"
+                height="44"
+                viewBox="0 0 42 42"
+                className="shrink-0 -rotate-90"
+                aria-label={`${owned} von ${total} Karten`}
+              >
+                <circle cx="21" cy="21" r={R} fill="none" stroke="currentColor" strokeWidth="4" className="text-surface-light" />
+                <circle
+                  cx="21"
+                  cy="21"
+                  r={R}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray={C}
+                  strokeDashoffset={C - (pct / 100) * C}
+                  className="text-primary transition-all duration-500"
+                />
+                <text
+                  x="21"
+                  y="21"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  className="rotate-90 fill-foreground text-[9px] font-extrabold"
+                  style={{ transformOrigin: '21px 21px' }}
+                >
+                  {Math.round(pct)}%
+                </text>
+              </svg>
+            );
+          })()}
         </div>
         {!cardsLoading && cards.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
@@ -297,22 +338,14 @@ export default function SetBrowser({
               <button
                 key={id}
                 onClick={() => setSetFilter(id)}
-                className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-all duration-150 ${
-                  setFilter === id
-                    ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
-                    : 'border border-edge/80 bg-surface/80 text-dim hover:text-foreground'
-                }`}
+                className={`chip ${setFilter === id ? 'chip-on' : ''}`}
               >
                 {label}
               </button>
             ))}
             <button
               onClick={() => setBinderView((v) => !v)}
-              className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-all duration-150 ${
-                binderView
-                  ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
-                  : 'border border-edge/80 bg-surface/80 text-dim hover:text-foreground'
-              }`}
+              className={`chip ${binderView ? 'chip-on' : ''}`}
             >
               Binder-Lücken
             </button>

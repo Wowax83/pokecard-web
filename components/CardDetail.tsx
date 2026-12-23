@@ -171,14 +171,22 @@ export default function CardDetail<T extends CardDetailData>({
     <div className="relative px-4 pb-5 pt-1" {...swipe}>
       <BackButton onClick={onBack} />
 
-      <div className="mb-4">
-        <h3 className="truncate text-center text-lg font-bold">{displayName}</h3>
+      <div className="mb-3">
+        <h3 className="truncate text-center text-[19px] font-extrabold tracking-tight">{displayName}</h3>
       </div>
 
-      <div className="flex justify-center">
+      <div className="relative flex justify-center pt-1">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-4 h-52 w-52 rounded-full bg-primary/20 blur-3xl"
+        />
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.image_url} alt={displayName} className="w-60 rounded-xl" />
+          <img
+            src={card.image_url}
+            alt={displayName}
+            className="w-56 rounded-2xl shadow-[0_28px_55px_-26px_rgba(0,0,0,0.95)] ring-1 ring-white/10 sm:w-64"
+          />
           {onToggleWishlist && (
             <button
               onClick={onToggleWishlist}
@@ -219,22 +227,31 @@ export default function CardDetail<T extends CardDetailData>({
 
       {(() => {
         const vName = card.variant === 'normal' ? 'Normal' : card.variant === 'holo' ? 'Holo' : card.variant === 'reverse' ? 'Reverse Holo' : '';
-        return (card.number || card.set_name || card.grade || card.edition || vName) && (
-        <div className="mt-3 text-center text-xs text-dim">
-          {[
-            card.number,
-            card.set_name,
-            card.edition === '1st'
-              ? t('detail.firstEdition')
-              : card.edition === 'unlimited'
-              ? t('detail.unlimited')
-              : '',
-            vName,
-            card.grade,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </div>
+        const bits = [
+          card.number,
+          card.set_name,
+          card.edition === '1st'
+            ? t('detail.firstEdition')
+            : card.edition === 'unlimited'
+            ? t('detail.unlimited')
+            : '',
+          vName,
+          card.grade,
+        ].filter(Boolean) as string[];
+        if (bits.length === 0) return null;
+        return (
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5 px-2">
+            {bits.map((b, i) => (
+              <span
+                key={`${b}-${i}`}
+                className={`chip ${
+                  i === bits.length - 1 && card.grade ? 'bg-primary/15 text-primary' : ''
+                }`}
+              >
+                {b}
+              </span>
+            ))}
+          </div>
         );
       })()}
 
@@ -291,7 +308,7 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       {variants && variants.length > 0 && (
-        <div className="mt-4 rounded-xl border border-edge bg-surface p-3">
+        <div className="mt-4 panel p-3">
           <div className="mb-1 text-sm font-semibold text-dim">{t('detail.variants')}</div>
           {variants.map((v, i) => (
             <div key={i} className="flex items-center gap-3 border-t border-edge py-2">
@@ -317,7 +334,7 @@ export default function CardDetail<T extends CardDetailData>({
         </span>
       </div>
 
-      <div className="mt-2 rounded-xl border border-edge bg-surface p-4">
+      <div className="mt-2 panel p-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-dim">{t('detail.avg')}</span>
           <span className="text-xl font-bold">{price > 0 ? fmtEur(price) : '—'}</span>
@@ -349,7 +366,7 @@ export default function CardDetail<T extends CardDetailData>({
         href={cardmarketUrl(card)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3 transition hover:border-primary/40 active:scale-[0.99]"
+        className="mt-3 flex items-center justify-between panel px-4 py-3 transition hover:border-primary/40 active:scale-[0.99]"
       >
         <span className="flex items-center gap-2.5 text-sm font-semibold">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400/20 text-[10px] font-extrabold text-amber-400">
@@ -368,7 +385,7 @@ export default function CardDetail<T extends CardDetailData>({
         })()}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-2 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3 transition hover:border-primary/40 active:scale-[0.99]"
+        className="mt-2 flex items-center justify-between panel px-4 py-3 transition hover:border-primary/40 active:scale-[0.99]"
       >
         <span className="flex items-center gap-2.5 text-sm font-semibold">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-400/20 text-[10px] font-extrabold text-sky-400">
@@ -384,7 +401,7 @@ export default function CardDetail<T extends CardDetailData>({
         (card.price_reverse || 0) > 0 ||
         (card.price_de || 0) > 0 ||
         (card.price_en || 0) > 0) && (
-        <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+        <div className="mt-4 panel p-3.5">
           <div className="text-sm font-semibold text-foreground">Preise nach Variante &amp; Sprache</div>
           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
             {[
@@ -409,7 +426,7 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       {(wishlisted || onTargetPriceChange) && (
-        <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+        <div className="mt-4 panel p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-foreground">Wunschlisten-Zielpreis (€)</span>
             {(() => {
@@ -463,7 +480,7 @@ export default function CardDetail<T extends CardDetailData>({
       {card.card_id && <CardInfoBox cardId={card.card_id} />}
 
       {onQuantityChange && (
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">
+        <div className="mt-4 flex items-center justify-between panel px-4 py-2.5">
           <span className="text-sm font-semibold text-dim">{t('detail.quantity')}</span>
           <div className="flex items-center gap-3">
             <button
@@ -486,7 +503,7 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       {onLanguageChange && (
-        <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+        <div className="mt-4 panel px-4 py-3">
           <div className="text-sm font-semibold text-dim">{t('settings.cardLang')}</div>
           <div className="mt-2 flex rounded-lg bg-surface-light p-1">
             <button
@@ -510,7 +527,7 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       {onGradeChange ? (
-        <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+        <div className="mt-4 panel px-4 py-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-dim">Grading</span>
             {card.grade && (
@@ -574,7 +591,7 @@ export default function CardDetail<T extends CardDetailData>({
         </div>
       ) : (
         card.grade && (
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3">
+          <div className="mt-4 flex items-center justify-between panel px-4 py-3">
             <span className="text-sm font-semibold text-dim">Grade</span>
             <span className="rounded bg-primary/15 px-2 py-1 text-sm font-bold text-primary">
               {card.grade}
@@ -593,7 +610,7 @@ export default function CardDetail<T extends CardDetailData>({
         const label = (v: string) =>
           v === 'normal' ? 'Normal' : v === 'holo' ? 'Holo' : v === 'reverse' ? 'Reverse Holo' : v;
         return (
-          <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+          <div className="mt-4 panel px-4 py-3">
             <div className="text-sm font-semibold text-dim">Druckvariante</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {list.map((v) => (
@@ -613,7 +630,7 @@ export default function CardDetail<T extends CardDetailData>({
       })()}
 
       {onConditionChange && !card.grade && (
-        <div className="mt-4 rounded-xl border border-edge bg-surface px-4 py-3">
+        <div className="mt-4 panel px-4 py-3">
           <div className="text-sm font-semibold text-dim">{t('detail.condition')}</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {CONDITIONS.map(({ code, label }) => (

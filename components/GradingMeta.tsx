@@ -57,7 +57,7 @@ export default function GradingMeta({
   };
 
   return (
-    <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+    <div className="mt-4 panel p-3.5">
       <div className="text-sm font-semibold text-foreground">Grading-Kalkulator &amp; Marktdaten</div>
       {(meta.psa10_eur || meta.psa9_eur) && (
         <div className="mt-2 space-y-1.5">

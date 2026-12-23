@@ -69,12 +69,12 @@ function Toggle({
       role="switch"
       aria-checked={on}
       aria-label={label}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-        on ? 'bg-primary' : 'bg-edge'
+      className={`relative h-7 w-12 shrink-0 rounded-full ring-1 ring-inset transition-colors ${
+        on ? 'bg-primary/90 ring-primary/40' : 'bg-surface-light ring-edge'
       }`}
     >
       <span
-        className={`absolute top-0.5 h-6 w-6 rounded-full bg-foreground shadow transition-all ${
+        className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-all duration-200 ${
           on ? 'left-[22px]' : 'left-0.5'
         }`}
       />
@@ -110,10 +110,8 @@ function Segmented<T extends string>({
 
 function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
-    <div className="mb-3 flex items-center gap-2 px-1">
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
-        {icon}
-      </span>
+    <div className="mb-2.5 flex items-center gap-2.5 px-1">
+      <span className="icon-badge h-7 w-7">{icon}</span>
       <span className="text-[15px] font-bold">{title}</span>
     </div>
   );
@@ -330,7 +328,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       {/* Konto */}
       <div className="mt-6">
         <SectionTitle icon={<UserIcon size={15} />} title={t('settings.account')} />
-        <div className="rounded-2xl bg-surface p-4">
+        <div className="card p-4">
           {user ? (
             <div>
               <div className="flex items-center gap-3">
@@ -406,7 +404,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       {/* Darstellung */}
       <div className="mt-6">
         <SectionTitle icon={<Palette size={15} />} title="Darstellung" />
-        <div className="space-y-3 rounded-2xl bg-surface p-4">
+        <div className="space-y-3 card p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-light text-foreground/80">
@@ -456,7 +454,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       {/* Benachrichtigungen */}
       <div className="mt-6">
         <SectionTitle icon={<Bell size={15} />} title="Benachrichtigungen" />
-        <div className="space-y-3 rounded-2xl bg-surface p-4">
+        <div className="space-y-3 card p-4">
           <div className="flex items-center justify-between">
             <div className="pr-4">
               <div className="text-sm font-semibold">Preisänderungen</div>
@@ -539,7 +537,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       {/* Sammlung & Daten */}
       <div className="mt-6">
         <SectionTitle icon={<Database size={15} />} title="Sammlung & Daten" />
-        <div className="overflow-hidden rounded-2xl bg-surface">
+        <div className="overflow-hidden card">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
               <RefreshCw size={16} className="text-dim" />
@@ -639,7 +637,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       {/* Über */}
       <div className="mt-6">
         <SectionTitle icon={<Info size={15} />} title="Über" />
-        <div className="overflow-hidden rounded-2xl bg-surface">
+        <div className="overflow-hidden card">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-sm font-extrabold text-primary">

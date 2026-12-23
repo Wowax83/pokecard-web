@@ -33,7 +33,7 @@ export default function CardInfoBox({ cardId }: { cardId: string }) {
 
   if (rows.length === 0) return null;
   return (
-    <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+    <div className="mt-4 panel p-3.5">
       <div className="text-sm font-semibold text-foreground">Karteninfo</div>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
         {rows.map(([k, v]) => (
