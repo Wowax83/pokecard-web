@@ -14,6 +14,7 @@ export default function GradingMeta({
 }) {
   const [meta, setMeta] = useState<GradedMeta | null>(null);
   const [fee, setFee] = useState('25');
+  const [popOpen, setPopOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -81,18 +82,86 @@ export default function GradingMeta({
         </div>
       )}
       <div className="mt-2 space-y-1 border-t border-edge/70 pt-2 text-xs text-dim">
-        {(pop10 || pop9 || popGrade) && (
-          <div>
-            Population: PSA 10 <b className="text-foreground">{pop10 ?? '—'}</b> · PSA 9{' '}
-            <b className="text-foreground">{pop9 ?? '—'}</b>
-            {grade && popGrade && popGrade !== pop10 && popGrade !== pop9 ? (
-              <>
-                {' '}
-                · {grade}: <b className="text-foreground">{popGrade}</b>
-              </>
-            ) : null}
-          </div>
-        )}
+        {(() => {
+          const entries = Object.entries(meta.pop || {})
+            .map(([k, v]) => ({ g: parseFloat(k), v: Number(v) }))
+            .filter((e) => Number.isFinite(e.g) && Number.isFinite(e.v))
+            .sort((a, b) => b.g - a.g);
+          if (entries.length === 0) return null;
+          const gm = grade ? grade.match(/\d+(?:[.,]\d+)?/) : null;
+          const gradeNum = gm ? parseFloat(gm[0].replace(',', '.')) : NaN;
+          const total = entries.reduce((s, e) => s + e.v, 0);
+          const maxV = Math.max(...entries.map((e) => e.v), 1);
+          return (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span>
+                  Population: PSA 10 <b className="text-foreground">{pop10 ?? '—'}</b> · PSA 9{' '}
+                  <b className="text-foreground">{pop9 ?? '—'}</b>
+                  {grade && popGrade && popGrade !== pop10 && popGrade !== pop9 ? (
+                    <>
+                      {' '}
+                      · {grade}: <b className="text-foreground">{popGrade}</b>
+                    </>
+                  ) : null}
+                </span>
+              </div>
+              <button
+                onClick={() => setPopOpen((v) => !v)}
+                className="mt-1.5 flex w-full items-center justify-between rounded-lg bg-surface-light/70 px-2.5 py-1.5 text-[11px] font-bold text-foreground/90 transition active:scale-[0.99]"
+              >
+                <span>PSA-Population alle Noten ({total.toLocaleString('de-DE')} Stück)</span>
+                <span className="text-dim">{popOpen ? '▲ einklappen' : '▼ ausklappen'}</span>
+              </button>
+              {popOpen && (
+                <div className="mt-1.5 overflow-hidden rounded-xl border border-edge">
+                  <table className="w-full text-[11px]">
+                    <thead>
+                      <tr className="bg-surface-light/60 text-dim">
+                        <th className="px-2 py-1.5 text-left font-bold">Note</th>
+                        <th className="px-2 py-1.5 text-right font-bold">Anzahl</th>
+                        <th className="px-2 py-1.5 text-right font-bold">Anteil</th>
+                        <th className="w-1/3 px-2 py-1.5 text-left font-bold">Verteilung</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((e) => (
+                        <tr key={e.g} className="border-t border-edge/60">
+                          <td className="px-2 py-1.5 font-bold text-foreground">
+                            {e.g % 1 === 0 ? e.g.toFixed(0) : e.g.toFixed(1)}
+                            {Number.isFinite(gradeNum) && Math.abs(e.g - gradeNum) < 0.01 ? ' · deins' : ''}
+                          </td>
+                          <td className="px-2 py-1.5 text-right font-bold tabular-nums text-foreground">
+                            {e.v.toLocaleString('de-DE')}
+                          </td>
+                          <td className="px-2 py-1.5 text-right tabular-nums">
+                            {total > 0 ? ((e.v / total) * 100).toFixed(1).replace('.', ',') : '0'} %
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-light">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300"
+                                style={{ width: `${Math.max(2, (e.v / maxV) * 100)}%` }}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="border-t border-edge bg-surface-light/40">
+                        <td className="px-2 py-1.5 font-bold text-foreground">Gesamt</td>
+                        <td className="px-2 py-1.5 text-right font-bold tabular-nums text-foreground">
+                          {total.toLocaleString('de-DE')}
+                        </td>
+                        <td className="px-2 py-1.5 text-right tabular-nums">100 %</td>
+                        <td />
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          );
+        })()}
         {meta.last_sale_eur ? (
           <div>
             Letzter {grade || 'PSA 10'}-Verkauf: <b className="text-foreground">{fmtEur(meta.last_sale_eur)}</b>
