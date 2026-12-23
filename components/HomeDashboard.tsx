@@ -251,12 +251,23 @@ export default function HomeDashboard({
   );
 
   if (selectedCard) {
+    const liveCard = cards.find((c) => c.id === selectedCard.id) || selectedCard;
     const variants = cards
-      .filter((c) => c.card_id === selectedCard.card_id && c.id !== selectedCard.id)
+      .filter((c) => c.card_id === liveCard.card_id && c.id !== liveCard.id)
       .map((v) => ({ ...v, price_eur: effectiveValue(v) }));
     return (
       <CardDetail
-        card={{ ...selectedCard, price_eur: effectiveValue(selectedCard) }}
+        card={{
+          ...liveCard,
+          grade: selectedCard.grade,
+          variant: selectedCard.variant,
+          language: selectedCard.language,
+          condition: selectedCard.condition,
+          quantity: selectedCard.quantity,
+          purchase_price: selectedCard.purchase_price,
+          edition: selectedCard.edition,
+          price_eur: effectiveValue(liveCard),
+        }}
         variants={variants}
         onBack={() => setSelectedCard(null)}
         quantity={selectedCard.quantity}
