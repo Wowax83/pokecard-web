@@ -93,12 +93,8 @@ export default function CollectionTile({
         )}
 
         {priceText && priceText !== '—' && (
-          <span className="num absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-full bg-black/60 py-0.5 pl-1 pr-2 text-[11px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-md">
-            {flag && (
-              <span className="flex h-[15px] w-[15px] items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                {flag}
-              </span>
-            )}
+          <span className="num absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1.5 rounded-full bg-black/60 py-0.5 pl-2 pr-2 text-[11px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-md">
+            {flag && <span className="text-[13px] leading-none">{flag}</span>}
             {priceText}
           </span>
         )}

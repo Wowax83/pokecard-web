@@ -838,9 +838,7 @@ export default function HomeDashboard({
                 )}
                 <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
                   {langFlag(c.language) && (
-                    <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                      {langFlag(c.language)}
-                    </span>
+                    <span className="shrink-0 text-[13px] leading-none">{langFlag(c.language)}</span>
                   )}
                   <span className="truncate text-[11px] font-extrabold leading-none text-white">
                     {p > 0 ? fmtEur(p) : '—'}
@@ -1063,9 +1061,7 @@ export default function HomeDashboard({
                     {/* Preis-Bubble wie bei „Zuletzt hinzugefügt“ */}
                     <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
                       {langFlag(c.language) && (
-                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                          {langFlag(c.language)}
-                        </span>
+                        <span className="shrink-0 text-[13px] leading-none">{langFlag(c.language)}</span>
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
                         {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
@@ -1219,9 +1215,7 @@ export default function HomeDashboard({
                     )}
                     <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
                       {langFlag(c.language) && (
-                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white/25 text-[9px] leading-none">
-                          {langFlag(c.language)}
-                        </span>
+                        <span className="shrink-0 text-[13px] leading-none">{langFlag(c.language)}</span>
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
                         {p > 0 ? fmtEur(p) : '—'}
