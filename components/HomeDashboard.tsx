@@ -234,25 +234,33 @@ export default function HomeDashboard({
 
   // Top-Performances: % aus der echten Tageshistorie (24 h = Vortag, Monat = ~30 T),
   // auf den aktuellen effektiven Wert skaliert (funktioniert auch für Graded/Sprache/Variante)
-  const perf = useMemo(() => {
-    const minPct = perfRange === '24h' ? 0.2 : 0.5;
-    const rows = owned
-      .map((c) => {
-        const p = effectiveValue(c);
-        if (!(p > 0)) return null;
-        const pct = perfRange === '24h' ? c.hist_pct_24h : c.hist_pct_30d;
-        if (pct == null || !Number.isFinite(pct)) return null;
-        if (Math.abs(pct) < minPct || 100 + pct === 0) return null;
-        // Basis = p / (1 + pct/100); absolute Änderung = p * pct / (100 + pct)
-        const abs = ((p * pct) / (100 + pct)) * (c.quantity || 1);
-        return { c, pct, abs };
-      })
-      .filter(Boolean) as { c: Card; pct: number; abs: number }[];
-    if (perfMode === 'gains') {
-      return rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
-    }
-    return rows.filter((r) => r.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
-  }, [owned, perfMode, perfRange]);
+  const perfAll = useMemo(() => {
+    const build = (range: '24h' | '30d') => {
+      const minPct = range === '24h' ? 0.2 : 0.5;
+      const rows = owned
+        .map((c) => {
+          const p = effectiveValue(c);
+          if (!(p > 0)) return null;
+          const pct = range === '24h' ? c.hist_pct_24h : c.hist_pct_30d;
+          if (pct == null || !Number.isFinite(pct)) return null;
+          if (Math.abs(pct) < minPct || 100 + pct === 0) return null;
+          // Basis = p / (1 + pct/100); absolute Änderung = p * pct / (100 + pct)
+          const abs = ((p * pct) / (100 + pct)) * (c.quantity || 1);
+          return { c, pct, abs };
+        })
+        .filter(Boolean) as { c: Card; pct: number; abs: number }[];
+      return {
+        gains: rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3),
+        losses: rows.filter((r) => r.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3),
+      };
+    };
+    return { '24h': build('24h'), '30d': build('30d') };
+  }, [owned]);
+  const perf = perfAll[perfRange][perfMode];
+  const otherMode: 'gains' | 'losses' = perfMode === 'gains' ? 'losses' : 'gains';
+  const otherRange: '24h' | '30d' = perfRange === '24h' ? '30d' : '24h';
+  const altModeCount = perfAll[perfRange][otherMode].length;
+  const altRangeCount = perfAll[otherRange][perfMode].length;
 
   const now = useMemo(
     () =>
@@ -713,6 +721,26 @@ export default function HomeDashboard({
                   {activeLang !== 'all'
                     ? 'Sprachfilter ist aktiv — ggf. auf „Alle" wechseln.'
                     : 'Nur Karten mit belastbarem Preisverlauf aus der Tageshistorie.'}
+                </div>
+              )}
+              {(altModeCount > 0 || altRangeCount > 0) && (
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {altModeCount > 0 && (
+                    <button
+                      onClick={() => setPerfMode(otherMode)}
+                      className="rounded-full bg-surface-light px-3 py-1.5 text-[11px] font-bold text-foreground transition active:scale-95"
+                    >
+                      {otherMode === 'losses' ? 'Verluste' : 'Gewinne'} anzeigen ({altModeCount})
+                    </button>
+                  )}
+                  {altRangeCount > 0 && (
+                    <button
+                      onClick={() => setPerfRange(otherRange)}
+                      className="rounded-full bg-surface-light px-3 py-1.5 text-[11px] font-bold text-foreground transition active:scale-95"
+                    >
+                      {otherRange === '30d' ? 'Monat' : '24 h'} anzeigen ({altRangeCount})
+                    </button>
+                  )}
                 </div>
               )}
             </div>
