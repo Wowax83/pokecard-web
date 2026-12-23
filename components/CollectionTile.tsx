@@ -65,7 +65,7 @@ export default function CollectionTile({
             onToggleWishlist();
           }}
           aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
-          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 shadow-md backdrop-blur-sm transition active:scale-90"
+          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 shadow-md ring-1 ring-white/15 backdrop-blur-sm transition active:scale-90"
         >
           <Heart
             size={14}
@@ -79,13 +79,13 @@ export default function CollectionTile({
 
       {/* Menge: unten rechts */}
       {badge && (
-        <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white backdrop-blur-sm">
+        <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-sm">
           {badge}
         </span>
       )}
 
       {priceText && priceText !== '—' && (
-        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-bold text-foreground backdrop-blur-sm">
+        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm ring-1 ring-white/15 backdrop-blur-sm">
           {flag && <span className="text-[10px] leading-none">{flag}</span>}
           {priceText}
         </span>

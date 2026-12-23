@@ -363,25 +363,27 @@ export default function SetBrowser({
   return (
     <div className="mt-6">
       <div className="px-5">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-dim">
+        <h2 className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-dim">
           Sets durchsuchen
         </h2>
-        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-          {LANG_FILTERS.map((lf) => (
-            <button
-              key={lf.id}
-              onClick={() => setLangFilter(lf.id)}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                langFilter === lf.id
-                  ? 'bg-primary text-background'
-                  : 'border border-edge bg-surface text-dim'
-              }`}
-            >
-              {lf.flag ? `${lf.flag} ${lf.label}` : lf.label}
-            </button>
-          ))}
+        <div className="mt-2.5 -mx-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="inline-flex items-center gap-1 rounded-full border border-edge/80 bg-surface/80 p-1 shadow-[0_6px_18px_-14px_rgba(0,0,0,0.9)] backdrop-blur-sm">
+            {LANG_FILTERS.map((lf) => (
+              <button
+                key={lf.id}
+                onClick={() => setLangFilter(lf.id)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-150 ${
+                  langFilter === lf.id
+                    ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
+                    : 'text-dim hover:text-foreground'
+                }`}
+              >
+                {lf.flag ? `${lf.flag} ${lf.label}` : lf.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="relative mt-2">
+        <div className="relative mt-3">
           <Search
             size={17}
             className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim"
@@ -390,7 +392,7 @@ export default function SetBrowser({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Set suchen (Name oder Code)…"
-            className="w-full rounded-full border border-edge bg-surface py-2.5 pl-10 pr-4 text-[15px] text-foreground placeholder:text-dim outline-none focus:border-primary"
+            className="w-full rounded-2xl border border-edge/80 bg-surface/85 py-2.5 pl-10 pr-4 text-[15px] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-dim outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
@@ -398,13 +400,13 @@ export default function SetBrowser({
       <div className="mt-3 px-4 pb-5">
         {/* Schnellleiste: Ären horizontal scrollbar */}
         {!loading && grouped.length > 0 && (
-          <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
+          <div className="-mx-4 mb-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
             <button
               onClick={() => setEraFilter('all')}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              className={`shrink-0 snap-start rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-150 ${
                 eraFilter === 'all'
-                  ? 'bg-primary text-background'
-                  : 'border border-edge bg-surface text-dim'
+                  ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
+                  : 'border border-edge/80 bg-surface/80 text-dim hover:text-foreground'
               }`}
             >
               Alle
@@ -421,10 +423,10 @@ export default function SetBrowser({
                     return next;
                   });
                 }}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`flex shrink-0 snap-start items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-150 ${
                   eraFilter === g.name
-                    ? 'bg-primary text-background'
-                    : 'border border-edge bg-surface text-dim'
+                    ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
+                    : 'border border-edge/80 bg-surface/80 text-dim hover:text-foreground'
                 }`}
               >
                 {(() => {
@@ -475,7 +477,7 @@ export default function SetBrowser({
                       return next;
                     })
                   }
-                  className="w-full rounded-2xl border border-edge bg-surface px-3.5 py-3 text-left transition active:scale-[0.99]"
+                  className="w-full rounded-3xl border border-edge/80 bg-gradient-to-br from-surface to-surface/30 px-4 py-3.5 text-left shadow-[0_14px_34px_-26px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3">
                     {(() => {
@@ -507,26 +509,28 @@ export default function SetBrowser({
                           : ''}
                       </span>
                     </span>
-                    <ChevronDown
-                      size={18}
-                      className={`shrink-0 text-dim transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
-                    />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-light/70">
+                      <ChevronDown
+                        size={16}
+                        className={`text-dim transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                      />
+                    </span>
                   </div>
-                  <div className="mt-2.5 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-background">
+                  <div className="mt-3 flex items-center gap-2.5">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-background/80 ring-1 ring-inset ring-edge/60">
                       <div
-                        className="h-full rounded-full bg-primary"
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300 transition-all duration-300"
                         style={{ width: `${Math.min(100, pct)}%` }}
                       />
                     </div>
-                    <span className="shrink-0 text-[10px] font-bold tabular-nums text-dim">
+                    <span className="shrink-0 rounded-full bg-surface-light/80 px-2 py-0.5 text-[10px] font-bold tabular-nums text-foreground/85">
                       {seriesOwned}/{seriesTotal} · {pctLabel}
                     </span>
                   </div>
                 </button>
 
                 {!isCollapsed && (
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <div className="mt-3 grid grid-cols-2 gap-3">
                     {g.items.map((s) => {
                       const comp = completion.get(s.set_id);
                       return (
