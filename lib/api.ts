@@ -414,8 +414,9 @@ export interface PortfolioHistoryPoint {
   total_en: number;
 }
 
-export async function getCardHistory(cardId: string, days = 30): Promise<HistoryPoint[]> {
-  return fetchJson<HistoryPoint[]>(`/api/history/daily/${cardId}?days=${days}`);
+export async function getCardHistory(cardId: string, days = 30, grade?: string): Promise<HistoryPoint[]> {
+  const extra = grade ? `&grade=${encodeURIComponent(grade)}` : '';
+  return fetchJson<HistoryPoint[]>(`/api/history/daily/${cardId}?days=${days}${extra}`);
 }
 
 export async function getPortfolioHistory(days = 30): Promise<PortfolioHistoryPoint[]> {

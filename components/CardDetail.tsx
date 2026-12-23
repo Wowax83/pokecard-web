@@ -332,7 +332,9 @@ export default function CardDetail<T extends CardDetailData>({
         <ExternalLink size={15} className="text-dim" />
       </a>
 
-      {card.card_id && <PriceChart cardId={card.card_id} language={language} value={card.price_eur} />}
+      {card.card_id && (
+        <PriceChart cardId={card.card_id} language={language} value={card.price_eur} grade={card.grade} />
+      )}
 
       {onQuantityChange && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">

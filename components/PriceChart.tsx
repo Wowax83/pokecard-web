@@ -23,10 +23,12 @@ export default function PriceChart({
   cardId,
   language,
   value,
+  grade,
 }: {
   cardId: string;
   language?: string;
   value?: number;
+  grade?: string;
 }) {
   const [range, setRange] = useState<RangeId>('1M');
   const [history, setHistory] = useState<HistoryPoint[]>([]);
@@ -37,7 +39,7 @@ export default function PriceChart({
   useEffect(() => {
     let cancelled = false;
     const days = RANGES.find((r) => r.id === range)?.days || 30;
-    getCardHistory(cardId, days)
+    getCardHistory(cardId, days, grade)
       .then((h) => {
         if (!cancelled) setHistory(h);
       })
@@ -45,7 +47,7 @@ export default function PriceChart({
     return () => {
       cancelled = true;
     };
-  }, [cardId, range]);
+  }, [cardId, range, grade]);
 
   const rawVals = history
     .map((h) => {
@@ -55,7 +57,21 @@ export default function PriceChart({
     })
     .filter((v) => v > 0);
 
-  if (rawVals.length < 2) return null;
+  if (rawVals.length < 2) {
+    if (grade) {
+      // Graded-Verlauf wird erst seit Kurzem aufgezeichnet (Tages-Snapshots + PMC-Anker)
+      return (
+        <div className="mt-4 rounded-2xl border border-dashed border-edge bg-surface p-4 text-center">
+          <div className="text-sm font-semibold text-foreground">{t('detail.priceHistory')}</div>
+          <div className="mt-1 text-xs text-dim">
+            Graded-Verlauf ({grade}) wird täglich aufgebaut – hier erscheint die Kurve, sobald
+            mindestens zwei Tageswerte vorliegen.
+          </div>
+        </div>
+      );
+    }
+    return null;
+  }
 
   // Auf den aktuell angezeigten Kartenwert skalieren (kann durch Zustand/Sprache/
   // manuellen Graded-Preis vom reinen Marktpreis abweichen) — sonst zeigt der Chart
