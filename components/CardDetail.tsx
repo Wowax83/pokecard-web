@@ -8,7 +8,8 @@ import GradingMeta from '@/components/GradingMeta';
 import CardInfoBox from '@/components/CardInfoBox';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
-import { splitGrade } from '@/components/GradeBadge';
+import GradeBadge from '@/components/GradeBadge';
+import GradePicker from '@/components/GradePicker';
 import { useLanguage } from '@/lib/i18n';
 
 const CONDITIONS = [
@@ -241,16 +242,17 @@ export default function CardDetail<T extends CardDetailData>({
         if (bits.length === 0) return null;
         return (
           <div className="mt-3 flex flex-wrap justify-center gap-1.5 px-2">
-            {bits.map((b, i) => (
-              <span
-                key={`${b}-${i}`}
-                className={`chip ${
-                  i === bits.length - 1 && card.grade ? 'bg-primary/15 text-primary' : ''
-                }`}
-              >
-                {b}
-              </span>
-            ))}
+            {bits.map((b, i) =>
+              i === bits.length - 1 && card.grade ? (
+                <span key={`${b}-${i}`} className="scale-110 self-center">
+                  <GradeBadge grade={b} />
+                </span>
+              ) : (
+                <span key={`${b}-${i}`} className="chip">
+                  {b}
+                </span>
+              ),
+            )}
           </div>
         );
       })()}
@@ -527,74 +529,27 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       {onGradeChange ? (
-        <div className="mt-4 panel px-4 py-3">
+        <div className="mt-4 panel px-4 py-3.5">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-dim">Grading</span>
-            {card.grade && (
-              <span className="rounded bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">
-                {card.grade}
+            {card.grade ? (
+              <span className="scale-110">
+                <GradeBadge grade={card.grade} />
               </span>
+            ) : (
+              <span className="text-[11px] font-semibold text-dim">Ungraded</span>
             )}
           </div>
-          {(() => {
-            const [curComp, curNum] = splitGrade(card.grade);
-            const comp = (curComp || 'PSA').toUpperCase();
-            const num = curNum || '10';
-            return (
-              <>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {['PSA', 'CGC', 'BGS', 'SGC', 'TAG', 'GSG', 'AOG', 'ACE', 'PCA'].map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => onGradeChange(`${c} ${num}`)}
-                      className={`rounded-md px-2.5 py-1.5 text-xs font-bold ${
-                        card.grade && comp === c
-                          ? 'bg-primary text-background'
-                          : 'bg-surface-light text-dim'
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {(comp === 'PSA'
-                    ? ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1']
-                    : ['10', '9.5', '9', '8.5', '8', '7.5', '7', '6', '5', '4', '3', '2', '1']
-                  ).map(
-                    (n) => (
-                      <button
-                        key={n}
-                        onClick={() => onGradeChange(`${comp} ${n}`)}
-                        className={`min-w-[2.2rem] rounded-md px-2 py-1.5 text-xs font-bold ${
-                          card.grade && num === n
-                            ? 'bg-primary text-background'
-                            : 'bg-surface-light text-dim'
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ),
-                  )}
-                </div>
-                {card.grade && (
-                  <button
-                    onClick={() => onGradeChange('')}
-                    className="mt-2 w-full rounded-lg bg-surface-light py-2 text-xs font-semibold text-dim"
-                  >
-                    Ungraded (Grading entfernen)
-                  </button>
-                )}
-              </>
-            );
-          })()}
+          <div className="mt-3">
+            <GradePicker value={card.grade || ''} onChange={onGradeChange} allowUngraded />
+          </div>
         </div>
       ) : (
         card.grade && (
           <div className="mt-4 flex items-center justify-between panel px-4 py-3">
             <span className="text-sm font-semibold text-dim">Grade</span>
-            <span className="rounded bg-primary/15 px-2 py-1 text-sm font-bold text-primary">
-              {card.grade}
+            <span className="scale-110">
+              <GradeBadge grade={card.grade} />
             </span>
           </div>
         )

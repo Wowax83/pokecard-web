@@ -5,6 +5,7 @@ import { X, Minus, Plus, Heart } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
+import GradePicker from '@/components/GradePicker';
 
 const CONDITIONS = [
   { code: 'M', label: 'Mint', color: '#34c48c' },
@@ -16,9 +17,7 @@ const CONDITIONS = [
   { code: 'PO', label: 'Poor', color: '#e5484d' },
 ];
 
-const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE', 'GSG', 'AOG'];
-// Halbe Noten nur bei Firmen, die sie vergeben (PSA bewertet nur ganzzahlig 1–10)
-const HALF_GRADE_COMPANIES = ['BGS', 'CGC', 'ACE', 'GSG', 'AOG'];
+const COMPANIES = ['PSA', 'BGS', 'CGC', 'ACE', 'GSG', 'AOG', 'SGC', 'TAG', 'PCA'];
 
 export interface AddCardOptions {
   language: string;
@@ -122,9 +121,6 @@ export default function AddCardSheet({
         : '',
   ].filter(Boolean);
 
-  const step = HALF_GRADE_COMPANIES.includes(company) ? 0.5 : 1;
-  const changeGrade = (dir: 1 | -1) =>
-    setGradeNum((n) => Math.min(10, Math.max(1, Math.round((n + dir * step) * 2) / 2)));
   const gradeNumStr = gradeNum % 1 === 0 ? String(gradeNum) : gradeNum.toFixed(1);
   const grade = graded ? `${company} ${gradeNumStr}` : '';
   // Marktwert: gewählte Druckvariante (Normal/Holo/Reverse) geht vor,
@@ -356,69 +352,41 @@ export default function AddCardSheet({
         {/* GRADING */}
         <div className="mb-5">
           <Label>{t('add.grading')}</Label>
-          <div className="flex gap-2">
+          <div className="flex gap-1 rounded-2xl bg-surface-light/70 p-1">
             <button
               onClick={() => setGraded(false)}
-              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
-                !graded ? 'border-primary bg-primary/10 text-foreground' : 'border-edge bg-surface text-dim'
+              className={`flex-1 rounded-xl py-2 text-sm font-bold transition ${
+                !graded ? 'bg-primary text-background shadow-[0_6px_14px_-8px_var(--primary)]' : 'text-dim'
               }`}
             >
               {t('detail.ungraded')}
             </button>
             <button
               onClick={() => setGraded(true)}
-              className={`flex-1 rounded-full border py-2.5 text-sm font-semibold transition-colors ${
-                graded ? 'border-primary bg-primary/10 text-foreground' : 'border-edge bg-surface text-dim'
+              className={`flex-1 rounded-xl py-2 text-sm font-bold transition ${
+                graded ? 'bg-primary text-background shadow-[0_6px_14px_-8px_var(--primary)]' : 'text-dim'
               }`}
             >
               {t('detail.graded')}
             </button>
           </div>
           {graded && (
-            <>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {COMPANIES.map((comp) => (
-                  <button
-                    key={comp}
-                    onClick={() => {
-                      setCompany(comp);
-                      if (!HALF_GRADE_COMPANIES.includes(comp)) {
-                        setGradeNum((n) => Math.round(n));
-                      }
-                    }}
-                    className={`rounded-full border py-2 text-xs font-bold transition-colors ${
-                      company === comp
-                        ? 'border-primary bg-primary/10 text-foreground'
-                        : 'border-edge bg-surface text-dim'
-                    }`}
-                  >
-                    {comp}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-3 flex items-center justify-between rounded-2xl border border-edge bg-surface px-4 py-2.5">
-                <span className="text-sm font-semibold text-dim">{t('detail.gradeNumber')}</span>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => changeGrade(-1)}
-                    aria-label="Grade verringern"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-foreground"
-                  >
-                    <Minus size={16} />
-                  </button>
-                  <span className="w-11 text-center text-lg font-bold tabular-nums">
-                    {gradeNum % 1 === 0 ? gradeNum : gradeNum.toFixed(1).replace('.', ',')}
-                  </span>
-                  <button
-                    onClick={() => changeGrade(1)}
-                    aria-label="Grade erhöhen"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-background"
-                  >
-                    <Plus size={16} />
-                  </button>
-                </div>
-              </div>
-            </>
+            <div className="mt-3">
+              <GradePicker
+                value={`${company} ${gradeNumStr}`}
+                onChange={(g) => {
+                  if (!g) {
+                    setGraded(false);
+                    return;
+                  }
+                  const [c, n] = g.split(' ');
+                  setCompany(c);
+                  const v = parseFloat(String(n).replace(',', '.'));
+                  if (Number.isFinite(v)) setGradeNum(v);
+                }}
+                allowUngraded={false}
+              />
+            </div>
           )}
         </div>
 
