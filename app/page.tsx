@@ -312,7 +312,7 @@ export default function Home() {
   }
 
   return (
-    <div className="app-fade-in relative min-h-screen bg-background pb-28 text-foreground">
+    <div className="app-shell app-fade-in relative min-h-screen bg-background pb-28 text-foreground">
       <div
         aria-hidden
         className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
@@ -324,6 +324,7 @@ export default function Home() {
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
       {searchOpen && searchTerm && (
         <div className="fixed inset-0 z-40 overflow-y-auto bg-background pb-10">
+          <div className="app-shell">
           <SearchResults
             query={searchTerm}
             onBack={() => setSearchOpen(false)}
@@ -331,10 +332,11 @@ export default function Home() {
             wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
           />
+          </div>
         </div>
       )}
       {notice && (
-        <div className="fixed inset-x-6 bottom-24 z-50 rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-background shadow-xl">
+        <div className="sheet-in fixed bottom-24 left-1/2 z-50 w-[calc(100%-3rem)] max-w-md -translate-x-1/2 rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-background shadow-xl">
           {notice}
         </div>
       )}

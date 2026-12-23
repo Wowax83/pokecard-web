@@ -393,7 +393,7 @@ export default function SetBrowser({
             Keine Karten gefunden.
           </div>
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
             {shownCards.map((c) => {
               const info = collectionInfo.get(c.id);
               const owned = (info?.qty || 0) > 0;
@@ -647,7 +647,7 @@ export default function SetBrowser({
                 </button>
 
                 {!isCollapsed && (
-                  <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {g.items.map((s) => {
                       const comp = completion.get(s.set_id);
                       return (

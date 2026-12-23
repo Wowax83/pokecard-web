@@ -337,7 +337,7 @@ export default function PokedexBrowser({
       ) : shown.length === 0 ? (
         <div className="py-10 text-center text-sm text-dim">Keine Treffer.</div>
       ) : (
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
           {shown.map((e) => {
             const cnt = counts.get(e.id) || 0;
             const owned = cnt > 0;

@@ -490,7 +490,7 @@ export default function CollectionList({
       )}
 
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-3 gap-2.5 px-4 pb-5 pt-3">
+        <div className="grid grid-cols-3 gap-2.5 px-4 pb-5 pt-3 sm:grid-cols-4 md:grid-cols-5">
           {sorted.map((c) => {
             const r = renderCard(c);
             const sel = selectedIds.has(c.id);

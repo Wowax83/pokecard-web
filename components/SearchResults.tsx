@@ -87,7 +87,7 @@ export default function SearchResults({
           Keine Treffer. Versuch es mit einem anderen Namen (Tippfehler werden toleriert).
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
           {results.map((r) => {
             const p = r.price_eur > 0 ? fmtEur(r.price_eur) : '—';
             const nm = cardName(r.name, r.name_en);

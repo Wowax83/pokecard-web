@@ -774,7 +774,7 @@ export default function HomeDashboard({
               : 'Keine Dubletten vorhanden.'}
         </div>
       ) : (
-        <div className="mt-3 grid grid-cols-3 gap-2.5">
+        <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
           {top.map((c) => {
             const p = effectiveValue(c);
             return (
@@ -1152,7 +1152,7 @@ export default function HomeDashboard({
             Leer – tippe auf das ♥ bei einer Karte, um sie hinzuzufügen.
           </div>
         ) : (
-          <div className="mt-3 grid grid-cols-3 gap-2.5">
+          <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
             {[...wishes]
               .sort((a, b) => effectiveValue(b) - effectiveValue(a))
               .slice(0, 12)
