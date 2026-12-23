@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
 import { CardSet, SearchResult } from '@/types';
-import { getSets, getSetCards, fmtEur, getSetCompletion } from '@/lib/api';
+import { getSets, getSetCards, fmtEur, getSetCompletion, wishlistMissingForSet } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import CardDetail from '@/components/CardDetail';
 import AddCardSheet from '@/components/AddCardSheet';
@@ -20,6 +20,7 @@ export default function SetBrowser({
   wishlistIds,
   onToggleWishlist,
   resetKey,
+  onReload,
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
@@ -27,6 +28,7 @@ export default function SetBrowser({
   wishlistIds?: Set<string>;
   onToggleWishlist?: (c: SearchResult) => void;
   resetKey?: number;
+  onReload?: () => void | Promise<void>;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -41,6 +43,8 @@ export default function SetBrowser({
     Map<string, { total: number; owned: number; missing_value?: number }>
   >(new Map());
   const [setFilter, setSetFilter] = useState<'all' | 'missing' | 'owned'>('all');
+  const [binderView, setBinderView] = useState(false);
+  const [wlMsg, setWlMsg] = useState('');
   const [langFilter, setLangFilter] = useState<string>('de');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [eraFilter, setEraFilter] = useState<string>('all');
@@ -162,6 +166,8 @@ export default function SetBrowser({
     setSelected(s);
     setRarityFilter(null);
     setSetFilter('all');
+    setBinderView(false);
+    setWlMsg('');
     setCardsLoading(true);
     getSetCards(s.set_id)
       .then((d) => setCards(d))
@@ -260,6 +266,23 @@ export default function SetBrowser({
                 </div>
               );
             })()}
+            {!cardsLoading && missingCountInSet > 0 && (
+              <button
+                onClick={async () => {
+                  try {
+                    const r = await wishlistMissingForSet(selected.set_id);
+                    setWlMsg(`${r.added} Karten (ca. ${fmtEur(r.value)}) auf die Wunschliste gelegt`);
+                    await onReload?.();
+                  } catch {
+                    setWlMsg('Konnte nicht hinzugefügt werden');
+                  }
+                }}
+                className="mt-2 rounded-full bg-primary/15 px-3 py-1.5 text-[11px] font-bold text-primary transition active:scale-95"
+              >
+                + Alle fehlenden auf Wunschliste ({missingCountInSet})
+              </button>
+            )}
+            {wlMsg && <div className="mt-1.5 text-[11px] font-semibold text-gain">{wlMsg}</div>}
           </div>
         </div>
         {!cardsLoading && cards.length > 0 && (
@@ -283,6 +306,16 @@ export default function SetBrowser({
                 {label}
               </button>
             ))}
+            <button
+              onClick={() => setBinderView((v) => !v)}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-all duration-150 ${
+                binderView
+                  ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
+                  : 'border border-edge/80 bg-surface/80 text-dim hover:text-foreground'
+              }`}
+            >
+              Binder-Lücken
+            </button>
           </div>
         )}
         {!cardsLoading && rarityLegend.length > 0 && (
@@ -336,6 +369,7 @@ export default function SetBrowser({
                   key={c.id}
                   name={cardName(c.name, c.name_en)}
                   image_url={c.image_url}
+                  binder={binderView}
                   number={c.number || undefined}
                   priceText={c.price_eur > 0 ? fmtEur(c.price_eur) : '—'}
                   owned={owned}

@@ -5,6 +5,7 @@ import { ExternalLink, Heart } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
 import GradingMeta from '@/components/GradingMeta';
+import CardInfoBox from '@/components/CardInfoBox';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 import { splitGrade } from '@/components/GradeBadge';
@@ -37,6 +38,12 @@ export interface CardDetailData {
   purchase_price?: number;
   manual_price?: number;
   quantity?: number;
+  target_price?: number;
+  price_de?: number;
+  price_en?: number;
+  price_normal?: number;
+  price_holo?: number;
+  price_reverse?: number;
   card_id?: string;
   ebay_sold?: number;
   variants?: string;
@@ -75,6 +82,8 @@ export default function CardDetail<T extends CardDetailData>({
   onGradeChange,
   onVariantChange,
   onSell,
+  targetPrice,
+  onTargetPriceChange,
 }: {
   card: T;
   onBack: () => void;
@@ -96,6 +105,8 @@ export default function CardDetail<T extends CardDetailData>({
   onGradeChange?: (grade: string) => void;
   onVariantChange?: (variant: string) => void;
   onSell?: () => void;
+  targetPrice?: number;
+  onTargetPriceChange?: (price: number) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -108,6 +119,20 @@ export default function CardDetail<T extends CardDetailData>({
     setPp(cur > 0 ? String(cur).replace('.', ',') : '');
   }, [purchasePrice, card.purchase_price]);
   const [refreshing, setRefreshing] = useState(false);
+  const [tp, setTp] = useState<string>(() => {
+    const cur = targetPrice ?? card.target_price ?? 0;
+    return cur > 0 ? String(cur).replace('.', ',') : '';
+  });
+  useEffect(() => {
+    const cur = targetPrice ?? card.target_price ?? 0;
+    setTp(cur > 0 ? String(cur).replace('.', ',') : '');
+  }, [targetPrice, card.target_price]);
+  const commitTp = () => {
+    const raw = tp.trim().replace(',', '.');
+    const v = raw === '' ? 0 : parseFloat(raw);
+    const val = Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+    if (val !== (targetPrice ?? card.target_price ?? 0)) onTargetPriceChange?.(val);
+  };
   const doRefresh = async () => {
     if (!onRefreshPrice) return;
     setRefreshing(true);
@@ -335,6 +360,89 @@ export default function CardDetail<T extends CardDetailData>({
         <ExternalLink size={15} className="text-dim" />
       </a>
 
+      <a
+        href={(() => {
+          const nm = (card.name_en || card.name || '').trim();
+          const q = [nm, card.number].filter(Boolean).join(' ');
+          return `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`;
+        })()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-3 transition hover:border-primary/40 active:scale-[0.99]"
+      >
+        <span className="flex items-center gap-2.5 text-sm font-semibold">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-400/20 text-[10px] font-extrabold text-sky-400">
+            eB
+          </span>
+          eBay-Verkäufe ansehen
+        </span>
+        <ExternalLink size={15} className="text-dim" />
+      </a>
+
+      {((card.price_normal || 0) > 0 ||
+        (card.price_holo || 0) > 0 ||
+        (card.price_reverse || 0) > 0 ||
+        (card.price_de || 0) > 0 ||
+        (card.price_en || 0) > 0) && (
+        <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+          <div className="text-sm font-semibold text-foreground">Preise nach Variante &amp; Sprache</div>
+          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            {[
+              ['Normal', card.price_normal || 0],
+              ['Holo', card.price_holo || 0],
+              ['Reverse Holo', card.price_reverse || 0],
+              ['🇩🇪 Deutsch', card.price_de || 0],
+              ['🇬🇧 Englisch', card.price_en || 0],
+            ]
+              .filter(([, v]) => (v as number) > 0)
+              .map(([k, v]) => (
+                <div key={String(k)} className="flex items-center justify-between gap-2 py-0.5">
+                  <span className="text-dim">{k}</span>
+                  <span className="font-bold tabular-nums text-foreground">{fmtEur(Number(v))}</span>
+                </div>
+              ))}
+          </div>
+          <div className="mt-2 border-t border-edge/70 pt-2 text-[10px] text-dim">
+            Zustand: M/NM 100 % · EX 85 % · GD 70 % · LP 50 % · PL 30 % · PO 15 %
+          </div>
+        </div>
+      )}
+
+      {(wishlisted || onTargetPriceChange) && (
+        <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-foreground">Wunschlisten-Zielpreis (€)</span>
+            {(() => {
+              const tpv = targetPrice ?? card.target_price ?? 0;
+              return tpv > 0 && price > 0 && price <= tpv ? (
+                <span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-bold text-gain">
+                  Ziel erreicht ✓
+                </span>
+              ) : null;
+            })()}
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              value={tp}
+              onChange={(e) => setTp(e.target.value)}
+              onBlur={commitTp}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  commitTp();
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              inputMode="decimal"
+              placeholder="z. B. 50,00"
+              className="w-28 rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
+            />
+            <span className="text-[11px] text-dim">
+              Hinweis, sobald der Preis darunter fällt (nur in der App)
+            </span>
+          </div>
+        </div>
+      )}
+
       {card.card_id && (
         <PriceChart cardId={card.card_id} language={language} value={card.price_eur} grade={card.grade} />
       )}
@@ -342,6 +450,8 @@ export default function CardDetail<T extends CardDetailData>({
       {card.card_id && (
         <GradingMeta cardId={card.card_id} grade={card.grade} rawValue={card.price_eur} />
       )}
+
+      {card.card_id && <CardInfoBox cardId={card.card_id} />}
 
       {onQuantityChange && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-surface px-4 py-2.5">

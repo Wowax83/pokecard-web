@@ -22,6 +22,7 @@ export default function SetCardTile({
   quantity,
   grades,
   wishlisted,
+  binder,
   onToggleWishlist,
   onClick,
   onAdd,
@@ -34,6 +35,7 @@ export default function SetCardTile({
   quantity?: number;
   grades?: string[];
   wishlisted?: boolean;
+  binder?: boolean;
   onToggleWishlist?: () => void;
   onClick: () => void;
   onAdd?: () => void;
@@ -44,7 +46,12 @@ export default function SetCardTile({
       className="cursor-pointer overflow-hidden rounded-2xl border border-edge bg-surface transition duration-150 hover:border-primary/40 active:scale-[0.98]"
     >
       <div className="relative flex aspect-[3/4] items-center justify-center bg-background p-1.5">
-        {image_url ? (
+        {binder && !owned ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-edge bg-gradient-to-br from-surface-light/60 to-background p-2 text-center">
+            <span className="text-[22px] font-extrabold text-dim/70">{number || '?'}</span>
+            <span className="line-clamp-2 text-[9px] font-semibold leading-tight text-dim/70">{name}</span>
+          </div>
+        ) : image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={image_url}

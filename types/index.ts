@@ -32,6 +32,8 @@ export interface Card {
   hist_pct_24h?: number | null;
   hist_pct_7d?: number | null;
   hist_pct_30d?: number | null;
+  target_price?: number;
+  rarity?: string;
 }
 
 export interface SearchResult {
@@ -66,7 +68,7 @@ export interface SearchResult {
   };
 }
 
-export type SortMode = 'value' | 'gain' | 'name' | 'new';
+export type SortMode = 'value' | 'gain' | 'name' | 'new' | 'roi';
 
 export type TimeRange = '7D' | '1M' | '3M' | '6M' | 'All';
 

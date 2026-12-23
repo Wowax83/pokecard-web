@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Eye, EyeOff, Heart, Sparkles } from 'lucide-react';
+import { Bell, ChevronRight, Eye, EyeOff, Heart, Sparkles, X } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
 import { fmtEur, effectiveValue, getPortfolioHistory, addSale, type PortfolioHistoryPoint } from '@/lib/api';
@@ -48,6 +48,7 @@ export default function HomeDashboard({
   onVariantChange,
   onShowWishlist,
   onReload,
+  onTargetPriceChange,
   onDelete,
   searchQuery,
   onSearchChange,
@@ -69,6 +70,7 @@ export default function HomeDashboard({
   onVariantChange?: (id: number, variant: string) => void;
   onShowWishlist?: () => void;
   onReload?: () => void | Promise<void>;
+  onTargetPriceChange?: (id: number, price: number) => void;
   onDelete: (id: number) => void;
   searchQuery: string;
   onSearchChange: (v: string) => void;
@@ -81,6 +83,8 @@ export default function HomeDashboard({
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [sellCard, setSellCard] = useState<Card | null>(null);
+  const [hintsOpen, setHintsOpen] = useState(false);
+  const [distOpen, setDistOpen] = useState(false);
   const [dexNames, setDexNames] = useState<Set<string>>(new Set());
   const [perfMode, setPerfMode] = useState<'gains' | 'losses'>('gains');
   const [langFilter, setLangFilter] = useState<string>('all');
@@ -201,6 +205,64 @@ export default function HomeDashboard({
   }, [ownedAll]);
 
   const wishes = useMemo(() => cards.filter((c) => !!c.wishlist), [cards]);
+
+  // In-App-Hinweise: Zielpreis erreicht + starke Preisbewegungen
+  const hints = useMemo(() => {
+    const out: { id: string; text: string; tone: 'gain' | 'loss'; card: Card }[] = [];
+    for (const c of cards) {
+      const tpv = c.target_price || 0;
+      const p = effectiveValue(c);
+      if (c.wishlist && tpv > 0 && p > 0 && p <= tpv) {
+        out.push({
+          id: `t${c.id}`,
+          tone: 'gain',
+          text: `Zielpreis erreicht: ${cardName(c.name, c.name_en)} · ${fmtEur(p)} ≤ Ziel ${fmtEur(tpv)}`,
+          card: c,
+        });
+      }
+    }
+    const movers = owned
+      .filter((c) => c.hist_pct_30d != null && Math.abs(c.hist_pct_30d) >= 10)
+      .sort((a, b) => Math.abs(b.hist_pct_30d || 0) - Math.abs(a.hist_pct_30d || 0))
+      .slice(0, 4);
+    for (const c of movers) {
+      const pct = c.hist_pct_30d as number;
+      out.push({
+        id: `m${c.id}`,
+        tone: pct >= 0 ? 'gain' : 'loss',
+        text: `${
+          pct >= 0 ? '▲' : '▼'
+        } ${cardName(c.name, c.name_en)}: ${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')} % im Monat`,
+        card: c,
+      });
+    }
+    return out;
+  }, [cards, owned, cardName]);
+
+  // Wertverteilung (Sprache, Graded/Roh, Top-Sets)
+  const dist = useMemo(() => {
+    const totalV = owned.reduce((s, c) => s + effectiveValue(c) * (c.quantity || 1), 0);
+    const byLang = new Map<string, number>();
+    const bySet = new Map<string, number>();
+    let graded = 0;
+    let raw = 0;
+    for (const c of owned) {
+      const v = effectiveValue(c) * (c.quantity || 1);
+      const l = (c.language || 'DE').toUpperCase();
+      byLang.set(l, (byLang.get(l) || 0) + v);
+      if (c.grade) graded += v;
+      else raw += v;
+      const s = c.set_name || '—';
+      bySet.set(s, (bySet.get(s) || 0) + v);
+    }
+    return {
+      totalV,
+      lang: Array.from(byLang.entries()).sort((a, b) => b[1] - a[1]),
+      graded,
+      raw,
+      sets: Array.from(bySet.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5),
+    };
+  }, [owned]);
 
   const quickCounts = useMemo(() => {
     let graded = 0;
@@ -345,6 +407,15 @@ export default function HomeDashboard({
             : undefined
         }
         onSell={() => setSellCard(liveCard)}
+        targetPrice={selectedCard.target_price}
+        onTargetPriceChange={
+          onTargetPriceChange
+            ? (v) => {
+                onTargetPriceChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, target_price: v });
+              }
+            : undefined
+        }
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
@@ -382,6 +453,18 @@ export default function HomeDashboard({
           <h1 className="text-[24px] font-extrabold tracking-tight">Meine Sammlung</h1>
           <p className="mt-0.5 text-[11px] text-dim">Stand: {now}</p>
         </div>
+        <button
+          onClick={() => setHintsOpen(true)}
+          aria-label="Hinweise"
+          className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-dim transition hover:text-foreground"
+        >
+          <Bell size={17} />
+          {hints.length > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-extrabold text-background">
+              {hints.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Gesamtwert-Karte */}
@@ -849,6 +932,56 @@ export default function HomeDashboard({
         </section>
       )}
 
+      {/* Wertverteilung */}
+      {dist.totalV > 0 && (
+        <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
+          <button
+            onClick={() => setDistOpen((v) => !v)}
+            className="flex w-full items-center justify-between text-left"
+          >
+            <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
+            <span className="text-[11px] font-bold text-dim">{distOpen ? '▲ einklappen' : '▼ ausklappen'}</span>
+          </button>
+          {distOpen &&
+            (() => {
+              const bar = (label: string, v: number, max: number) => (
+                <div key={label} className="mt-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="truncate text-foreground/90">{label}</span>
+                    <span className="shrink-0 tabular-nums text-dim">
+                      {fmtEur(v)} · {dist.totalV > 0 ? ((v / dist.totalV) * 100).toFixed(0) : 0} %
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-background/80 ring-1 ring-inset ring-edge/50">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300"
+                      style={{ width: `${Math.max(2, (v / max) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+              const maxLang = Math.max(...dist.lang.map((x) => x[1]), 1);
+              const maxSet = Math.max(...dist.sets.map((x) => x[1]), 1);
+              const maxGrade = Math.max(dist.graded, dist.raw, 1);
+              return (
+                <>
+                  <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-dim">Nach Sprache</div>
+                  {dist.lang.map(([k, v]) => bar(langLabel(k), v, maxLang))}
+                  <div className="mt-3 text-[10px] font-bold uppercase tracking-wider text-dim">
+                    Graded vs. Roh
+                  </div>
+                  {bar('Gegradet', dist.graded, maxGrade)}
+                  {bar('Roh', dist.raw, maxGrade)}
+                  <div className="mt-3 text-[10px] font-bold uppercase tracking-wider text-dim">
+                    Top-Sets nach Wert
+                  </div>
+                  {dist.sets.map(([k, v]) => bar(k, v, maxSet))}
+                </>
+              );
+            })()}
+        </section>
+      )}
+
       {/* Pre-Grading (Beta) – Kategorie */}
       {onOpenPreGrade && (
         <section className="mt-7">
@@ -899,12 +1032,18 @@ export default function HomeDashboard({
               .slice(0, 12)
               .map((c) => {
                 const p = effectiveValue(c);
+                const targetHit = (c.target_price || 0) > 0 && p > 0 && p <= (c.target_price || 0);
                 return (
                   <button
                     key={c.id}
                     onClick={() => setSelectedCard(c)}
                     className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-red-400/30 bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-red-400/60 active:scale-[0.98]"
                   >
+                    {targetHit && (
+                      <span className="absolute left-1 top-1 z-10 rounded-full bg-gain px-1.5 py-0.5 text-[9px] font-extrabold text-black shadow">
+                        Ziel ✓
+                      </span>
+                    )}
                     {c.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -945,6 +1084,52 @@ export default function HomeDashboard({
           </div>
         )}
       </section>
+
+      {hintsOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
+          onClick={() => setHintsOpen(false)}
+        >
+          <div
+            className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-bold">Hinweise</h2>
+              <button
+                onClick={() => setHintsOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-light text-dim"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            {hints.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-edge py-6 text-center text-xs text-dim">
+                Keine neuen Hinweise – Zielpreise bei Wunschkarten setzen oder Preisbewegungen abwarten.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {hints.map((h) => (
+                  <button
+                    key={h.id}
+                    onClick={() => {
+                      setHintsOpen(false);
+                      setSelectedCard(h.card);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-2.5 text-left text-xs font-semibold transition active:scale-[0.99]"
+                  >
+                    <span className={h.tone === 'gain' ? 'text-gain' : 'text-loss'}>
+                      {h.tone === 'gain' ? '▲' : '▼'}
+                    </span>
+                    <span className="min-w-0 flex-1">{h.text}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );

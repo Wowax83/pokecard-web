@@ -81,6 +81,48 @@ export default function GradingMeta({
           </div>
         </div>
       )}
+      {!grade && raw > 0 && meta.companies_eur && Object.keys(meta.companies_eur).length > 1 && (
+        <div className="mt-2 border-t border-edge/70 pt-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-dim">
+            Vergleich Firmen (Note 10, geschätzte Gebühr)
+          </div>
+          <div className="mt-1 space-y-1">
+            {(() => {
+              const FEES: Record<string, number> = { PSA: 25, CGC: 15, BGS: 25, SGC: 15 };
+              const rows = Object.entries(meta.companies_eur)
+                .filter(([, v]) => (v || 0) > 0)
+                .map(([k, v]) => {
+                  const fee = FEES[k] ?? 25;
+                  const net = (v || 0) - raw - fee;
+                  return { k, v: v || 0, fee, net };
+                })
+                .sort((a, b) => b.net - a.net);
+              if (rows.length === 0) return null;
+              const bestNet = rows[0].net;
+              return rows.map((r) => (
+                <div key={r.k} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-foreground">
+                    {r.k} 10
+                    {r.net === bestNet && r.net > 0 ? (
+                      <span className="ml-1.5 rounded-full bg-gain/15 px-1.5 py-0.5 text-[9px] font-bold text-gain">
+                        beste Wahl
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="text-right tabular-nums">
+                    <span className="font-bold text-foreground">{fmtEur(r.v)}</span>{' '}
+                    <span className={`font-bold ${r.net >= 0 ? 'text-gain' : 'text-loss'}`}>
+                      ({r.net >= 0 ? '+' : ''}
+                      {fmtEur(r.net)})
+                    </span>
+                  </span>
+                </div>
+              ));
+            })()}
+          </div>
+        </div>
+      )}
+
       <div className="mt-2 space-y-1 border-t border-edge/70 pt-2 text-xs text-dim">
         {(() => {
           const entries = Object.entries(meta.pop || {})

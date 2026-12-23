@@ -484,6 +484,41 @@ export async function deleteSale(id: number): Promise<void> {
   await fetchJson(`/api/sales/${id}`, { method: 'DELETE' });
 }
 
+export interface CardInfo {
+  ok: boolean;
+  id?: string;
+  name?: string;
+  name_en?: string;
+  number?: string;
+  rarity?: string;
+  lang?: string;
+  set_id?: string;
+  set_name?: string;
+  set_name_en?: string;
+  abbreviation?: string;
+  release_date?: string | null;
+  card_count?: number;
+  serie_name?: string;
+}
+
+export async function getCardInfo(cardId: string): Promise<CardInfo> {
+  return fetchJson<CardInfo>(`/api/card-info?card_id=${encodeURIComponent(cardId)}`);
+}
+
+export async function updateTargetPrice(id: number, price: number): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_price: price }),
+  });
+}
+
+export async function wishlistMissingForSet(
+  setId: string,
+): Promise<{ ok: boolean; added: number; value: number }> {
+  return fetchJson(`/api/sets/${encodeURIComponent(setId)}/wishlist-missing`, { method: 'POST' });
+}
+
 export interface GradedMeta {
   ok: boolean;
   psa10_eur?: number | null;
@@ -494,6 +529,7 @@ export interface GradedMeta {
   pop_grade?: number | null;
   last_sale_eur?: number | null;
   last_sale_date?: string | null;
+  companies_eur?: Record<string, number>;
 }
 
 export async function getGradedMeta(cardId: string, grade?: string): Promise<GradedMeta> {

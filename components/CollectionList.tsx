@@ -32,10 +32,11 @@ import Sparkline from '@/components/Sparkline';
 import ViewToggle from '@/components/ViewToggle';
 
 const SORTS: { id: SortMode; labelKey: string }[] = [
-  { id: 'value', labelKey: 'sort.value' },
-  { id: 'gain', labelKey: 'sort.gain' },
-  { id: 'name', labelKey: 'sort.name' },
-  { id: 'new', labelKey: 'sort.new' },
+{ id: 'value', labelKey: 'sort.value' },
+{ id: 'gain', labelKey: 'sort.gain' },
+{ id: 'roi', labelKey: 'sort.roi' },
+{ id: 'name', labelKey: 'sort.name' },
+{ id: 'new', labelKey: 'sort.new' },
 ];
 
 export default function CollectionList({
@@ -55,6 +56,7 @@ export default function CollectionList({
   onGradeChange,
   onVariantChange,
   onReload,
+  onTargetPriceChange,
   timeRange,
 }: {
   cards: Card[];
@@ -73,10 +75,13 @@ export default function CollectionList({
   onGradeChange?: (id: number, grade: string) => void;
   onVariantChange?: (id: number, variant: string) => void;
   onReload?: () => void | Promise<void>;
+  onTargetPriceChange?: (id: number, price: number) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [sellCard, setSellCard] = useState<Card | null>(null);
+  const [gradeFilter, setGradeFilter] = useState<'all' | 'graded' | 'raw'>('all');
+  const [ppOnly, setPpOnly] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const { cardName, t } = useLanguage();
 
@@ -155,6 +160,15 @@ export default function CollectionList({
             : undefined
         }
         onSell={() => setSellCard(liveCard)}
+        targetPrice={selectedCard.target_price}
+        onTargetPriceChange={
+          onTargetPriceChange
+            ? (v) => {
+                onTargetPriceChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, target_price: v });
+              }
+            : undefined
+        }
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);
@@ -176,12 +190,23 @@ export default function CollectionList({
     );
   }
 
-  const sorted = [...cards].sort((a, b) => {
+  const visible = cards.filter((c) => {
+    if (gradeFilter === 'graded' && !c.grade) return false;
+    if (gradeFilter === 'raw' && c.grade) return false;
+    if (ppOnly && !((c.purchase_price || 0) > 0)) return false;
+    return true;
+  });
+  const sorted = [...visible].sort((a, b) => {
     if (sortMode === 'value') return effectiveValue(b) - effectiveValue(a);
     if (sortMode === 'gain') {
       const gb = cardGain(b)?.gain ?? -Infinity;
       const ga = cardGain(a)?.gain ?? -Infinity;
       return gb - ga;
+    }
+    if (sortMode === 'roi') {
+      const pb = cardGain(b)?.pct ?? -Infinity;
+      const pa = cardGain(a)?.pct ?? -Infinity;
+      return pb - pa;
     }
     if (sortMode === 'name') return (a.name || '').localeCompare(b.name || '');
     return b.id - a.id;
@@ -255,6 +280,35 @@ export default function CollectionList({
             ))}
           </div>
           <ViewToggle view={viewMode} onChange={setViewMode} />
+        </div>
+      )}
+      {withDelete && cards.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 px-5">
+          {(
+            [
+              ['all', 'Alle'],
+              ['graded', 'Gegradet'],
+              ['raw', 'Roh'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setGradeFilter(id)}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                gradeFilter === id ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            onClick={() => setPpOnly((v) => !v)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+              ppOnly ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+            }`}
+          >
+            mit Kaufpreis
+          </button>
         </div>
       )}
 
