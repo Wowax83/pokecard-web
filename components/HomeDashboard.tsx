@@ -708,13 +708,13 @@ export default function HomeDashboard({
               {perfMode === 'gains'
                 ? `Keine Gewinner im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`
                 : `Keine Verluste im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`}
-              <div className="mt-1 text-[10px] text-dim/80">
-                {perfRange === '24h'
-                  ? 'Tagespreise werden täglich gegen 04:00 aktualisiert — ändert sich ein Preis nicht, bleibt es hier leer.'
-                  : activeLang !== 'all'
+              {perfRange !== '24h' && (
+                <div className="mt-1 text-[10px] text-dim/80">
+                  {activeLang !== 'all'
                     ? 'Sprachfilter ist aktiv — ggf. auf „Alle" wechseln.'
                     : 'Nur Karten mit belastbarem Preisverlauf aus der Tageshistorie.'}
-              </div>
+                </div>
+              )}
             </div>
           ) : (
           <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
