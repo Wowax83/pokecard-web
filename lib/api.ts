@@ -675,6 +675,7 @@ export interface TradeOffer {
   interests: number;
   price: number;
   collection_id: number;
+  wants: { card_id?: string; name: string }[];
 }
 
 export interface TradeThread {
@@ -711,6 +712,7 @@ export interface TradeThreadDetail {
     language: string;
     condition: string;
     note: string;
+    wants?: { card_id?: string; name: string }[];
     is_owner: boolean;
   };
   messages: TradeMessage[];
@@ -745,11 +747,23 @@ export async function createTradeOffer(payload: {
   condition?: string;
   quantity?: number;
   note?: string;
+  wants?: { card_id?: string; name: string }[];
 }): Promise<{ ok: boolean; id?: number; error?: string }> {
   return fetchJson('/api/trade/offers', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+  });
+}
+
+export async function updateTradeOffer(
+  id: number,
+  patch: { note?: string; wants?: { card_id?: string; name: string }[] },
+): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/trade/offers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
   });
 }
 

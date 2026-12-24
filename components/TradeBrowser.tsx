@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   Info,
   MessageCircle,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -13,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Card } from '@/types';
+import { Card, SearchResult } from '@/types';
 import {
   createTradeOffer,
   deleteTradeOffer,
@@ -23,11 +24,13 @@ import {
   getTradeOffers,
   getTradeThread,
   getTradeThreads,
+  searchCards,
   sendTradeMessage,
   tradeInterest,
   TradeOffer,
   TradeThread,
   TradeThreadDetail,
+  updateTradeOffer,
 } from '@/lib/api';
 
 function flag(l?: string): string {
@@ -66,6 +69,10 @@ export default function TradeBrowser({
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<Card | null>(null);
   const [creating, setCreating] = useState(false);
+  const [wants, setWants] = useState<{ card_id?: string; name: string }[]>([]);
+  const [wantQuery, setWantQuery] = useState('');
+  const [wantResults, setWantResults] = useState<SearchResult[]>([]);
+  const [editingOffer, setEditingOffer] = useState<TradeOffer | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,6 +107,39 @@ export default function TradeBrowser({
       alive = false;
     };
   }, [initialThreadId]);
+
+  useEffect(() => {
+    const q = wantQuery.trim();
+    if (q.length < 2) {
+      setWantResults([]);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      searchCards(q)
+        .then((r) => {
+          if (alive) setWantResults((r || []).slice(0, 8));
+        })
+        .catch(() => {});
+    }, 280);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [wantQuery]);
+
+  const wishlistWants = useMemo(() => {
+    const seen = new Set<string>();
+    const out: { card_id?: string; name: string }[] = [];
+    for (const c of myCards || []) {
+      if (!c.wishlist) continue;
+      const key = c.card_id || c.name;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ card_id: c.card_id || '', name: c.name });
+    }
+    return out.slice(0, 12);
+  }, [myCards]);
 
   const myOffers = useMemo(() => offers.filter((o) => o.mine), [offers]);
   const marketOffers = useMemo(() => offers.filter((o) => !o.mine), [offers]);
@@ -145,11 +185,15 @@ export default function TradeBrowser({
     setPickerOpen(true);
     setPicked(null);
     setNote('');
+    setWants([]);
+    setWantQuery('');
+    setWantResults([]);
+    setEditingOffer(null);
     setPickerQuery('');
     if (!myCards) {
       try {
         const list = await getCollection();
-        setMyCards(list.filter((c) => !c.wishlist));
+        setMyCards(list);
       } catch {
         setMsg('Sammlung konnte nicht geladen werden');
         setPickerOpen(false);
@@ -157,27 +201,63 @@ export default function TradeBrowser({
     }
   }
 
+  function editOffer(o: TradeOffer) {
+    setEditingOffer(o);
+    setPicked({
+      id: 0,
+      name: o.name,
+      set_name: o.set_name,
+      number: o.number,
+      price_eur: 0,
+      price_usd: 0,
+      avg7: 0,
+      avg30: 0,
+      image_url: o.image_url,
+      card_id: o.card_id,
+      grade: '',
+      manual_price: 0,
+      quantity: 1,
+      language: o.language,
+      condition: o.condition,
+      added_at: '',
+    } as Card);
+    setNote(o.note || '');
+    setWants(o.wants || []);
+    setWantQuery('');
+    setWantResults([]);
+    setPickerOpen(true);
+  }
+
   async function submitOffer() {
     if (!picked || creating) return;
     setCreating(true);
     try {
-      const r = await createTradeOffer({
-        card_id: picked.card_id,
-        name: picked.name,
-        set_name: picked.set_name,
-        number: picked.number,
-        image_url: picked.image_url,
-        language: picked.language || 'DE',
-        condition: picked.condition || 'NM',
-        quantity: 1,
-        note: note.trim(),
-      });
-      if (!r.ok) {
-        setMsg(r.error || 'Angebot konnte nicht erstellt werden');
-      } else {
+      if (editingOffer) {
+        await updateTradeOffer(editingOffer.id, { note: note.trim(), wants });
         setPickerOpen(false);
+        setEditingOffer(null);
         setTab('mine');
         await load();
+      } else {
+        const r = await createTradeOffer({
+          card_id: picked.card_id,
+          name: picked.name,
+          set_name: picked.set_name,
+          number: picked.number,
+          image_url: picked.image_url,
+          language: picked.language || 'DE',
+          condition: picked.condition || 'NM',
+          quantity: 1,
+          note: note.trim(),
+          wants,
+        });
+        if (!r.ok) {
+          setMsg(r.error || 'Angebot konnte nicht erstellt werden');
+        } else {
+          setPickerOpen(false);
+          setTab('mine');
+          await load();
+        }
       }
     } catch (e) {
       setMsg((e as Error).message || 'Angebot konnte nicht erstellt werden');
@@ -189,14 +269,15 @@ export default function TradeBrowser({
   const visibleCards = useMemo(() => {
     if (!myCards) return [];
     const q = pickerQuery.trim().toLowerCase();
+    const own = myCards.filter((c) => !c.wishlist);
     const base = q
-      ? myCards.filter(
+      ? own.filter(
           (c) =>
             (c.name || '').toLowerCase().includes(q) ||
             (c.set_name || '').toLowerCase().includes(q) ||
             (c.number || '').toLowerCase().includes(q),
         )
-      : [...myCards].sort((a, b) => effectiveValue(b) - effectiveValue(a));
+      : [...own].sort((a, b) => effectiveValue(b) - effectiveValue(a));
     return base.slice(0, 60);
   }, [myCards, pickerQuery]);
 
@@ -303,6 +384,19 @@ export default function TradeBrowser({
                 {thread.thread.condition}
               </div>
               <div className="mt-0.5 text-[10px] font-bold text-primary">Chat mit @{thread.thread.username}</div>
+              {thread.thread.wants && thread.thread.wants.length > 0 && (
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <span className="text-[9px] font-bold text-dim">Sucht dafür:</span>
+                  {thread.thread.wants.map((w, i) => (
+                    <span
+                      key={`${w.card_id || w.name}-${i}`}
+                      className="rounded-full border border-sky-400/30 bg-sky-400/10 px-1.5 py-0.5 text-[9px] font-bold text-sky-300"
+                    >
+                      {w.name}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -390,6 +484,7 @@ export default function TradeBrowser({
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
+                    <div className="text-[9px] font-bold uppercase tracking-wider text-dim">Gibt ab</div>
                     <div className="truncate text-[13px] font-extrabold">{o.name}</div>
                     <div className="truncate text-[10px] text-dim">
                       {o.set_name} · #{o.number}
@@ -411,6 +506,19 @@ export default function TradeBrowser({
                       </div>
                     )}
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
+                    {o.wants && o.wants.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] font-bold text-dim">Sucht dafür:</span>
+                        {o.wants.map((w, i) => (
+                          <span
+                            key={`${w.card_id || w.name}-${i}`}
+                            className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 text-[10px] font-bold text-sky-300"
+                          >
+                            {w.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {o.demand > 0 && (
                       <div className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
                         <Info size={12} />
@@ -468,6 +576,19 @@ export default function TradeBrowser({
                         Verkaufspreis: {fmtEur(o.price)}
                       </div>
                     )}
+                    {o.wants && o.wants.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] font-bold text-dim">Sucht dafür:</span>
+                        {o.wants.map((w, i) => (
+                          <span
+                            key={`${w.card_id || w.name}-${i}`}
+                            className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 text-[10px] font-bold text-sky-300"
+                          >
+                            {w.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
                     <div className="mt-1.5 text-[10px] font-bold text-primary">
                       {o.interests > 0
@@ -475,16 +596,25 @@ export default function TradeBrowser({
                         : 'Noch keine Anfragen'}
                     </div>
                   </div>
-                  <button
-                    onClick={async () => {
-                      await deleteTradeOffer(o.id);
-                      load();
-                    }}
-                    aria-label="Angebot löschen"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-loss/15 text-loss"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <button
+                      onClick={() => editOffer(o)}
+                      aria-label="Angebot bearbeiten"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-primary"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      onClick={async () => {
+                        await deleteTradeOffer(o.id);
+                        load();
+                      }}
+                      aria-label="Angebot löschen"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-loss/15 text-loss"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -546,7 +676,7 @@ export default function TradeBrowser({
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 md:items-center">
           <div className="sheet-in flex max-h-[84vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-t border-primary/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 shadow-[0_-18px_50px_-12px_rgba(46,230,214,0.25)] backdrop-blur-2xl md:max-h-[80vh] md:rounded-3xl md:border md:border-primary/25">
             <div className="flex items-center justify-between px-4 pb-2 pt-3">
-              <div className="text-[15px] font-extrabold">Karte anbieten</div>
+              <div className="text-[15px] font-extrabold">{editingOffer ? 'Angebot bearbeiten' : 'Karte anbieten'}</div>
               <button
                 onClick={() => setPickerOpen(false)}
                 aria-label="Schließen"
@@ -576,6 +706,89 @@ export default function TradeBrowser({
                     ändern
                   </button>
                 </div>
+                {/* Suche dafür: welche Karten ich im Gegenzug suche */}
+                <div className="mt-3">
+                  <div className="text-[11px] font-bold text-dim">Suche dafür (optional)</div>
+                  {wants.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {wants.map((w, i) => (
+                        <span
+                          key={`${w.card_id || w.name}-${i}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary"
+                        >
+                          {w.name}
+                          <button
+                            onClick={() => setWants((prev) => prev.filter((_, idx) => idx !== i))}
+                            aria-label="Entfernen"
+                            className="text-primary/80 hover:text-foreground"
+                          >
+                            <X size={10} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {wishlistWants.length > 0 && (
+                    <div className="mt-2">
+                      <div className="text-[10px] text-dim">Aus deiner Wunschliste:</div>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {wishlistWants
+                          .filter((w) => !wants.some((x) => x.card_id === w.card_id && x.name === w.name))
+                          .map((w) => (
+                            <button
+                              key={`${w.card_id}-${w.name}`}
+                              onClick={() => setWants((prev) => (prev.length >= 10 ? prev : [...prev, w]))}
+                              className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-bold text-foreground/85 active:scale-95"
+                            >
+                              + {w.name}
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="relative mt-2">
+                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-dim" />
+                    <input
+                      value={wantQuery}
+                      onChange={(e) => setWantQuery(e.target.value)}
+                      placeholder="Andere Karte suchen (Name)…"
+                      className="w-full rounded-full border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
+                    />
+                  </div>
+                  {wantResults.length > 0 && (
+                    <div className="mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.04]">
+                      {wantResults.map((r) => {
+                        const already = wants.some((w) => w.card_id === r.id);
+                        return (
+                          <button
+                            key={r.id}
+                            disabled={already || wants.length >= 10}
+                            onClick={() => {
+                              setWants((prev) =>
+                                prev.some((x) => x.card_id === r.id)
+                                  ? prev
+                                  : [...prev, { card_id: r.id, name: r.name }],
+                              );
+                              setWantQuery('');
+                              setWantResults([]);
+                            }}
+                            className="flex w-full items-center gap-2 border-b border-white/5 px-2.5 py-1.5 text-left text-[11px] last:border-0 disabled:opacity-40"
+                          >
+                            {r.image_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={r.image_url} alt="" className="h-9 w-6 rounded object-cover" />
+                            ) : null}
+                            <span className="min-w-0 flex-1 truncate font-bold">{r.name}</span>
+                            <span className="shrink-0 text-[9px] text-dim">
+                              {r.set_name} #{r.number}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <textarea
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
@@ -589,7 +802,7 @@ export default function TradeBrowser({
                   disabled={creating}
                   className="mt-3 w-full rounded-full bg-gradient-to-r from-primary to-emerald-400 py-3 text-[14px] font-extrabold text-background shadow-[0_8px_20px_-8px_var(--primary)] disabled:opacity-50"
                 >
-                  {creating ? 'Stelle ein…' : 'Angebot einstellen'}
+                  {creating ? 'Speichere…' : editingOffer ? 'Änderungen speichern' : 'Angebot einstellen'}
                 </button>
               </div>
             ) : (
