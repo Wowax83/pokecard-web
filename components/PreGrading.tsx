@@ -421,7 +421,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
             Beta
           </span>
         </h1>
-        <p className="mt-0.5 text-xs text-dim">
+        <p className="mt-1 text-[13px] font-medium leading-snug text-foreground/85">
           Zustand, Zentrierung &amp; mögliche Note schätzen – bevor du einschickst.
         </p>
       </div>
@@ -451,7 +451,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
                 onClear={() => setBack(null)}
               />
             </div>
-            <div className="mt-2 text-[10px] leading-snug text-dim">
+            <div className="mt-2 text-[11px] leading-snug text-foreground/65">
               Dunkler, matter Untergrund · ohne Sleeve · gerade von oben · ganze Karte im Bild
             </div>
           </div>
