@@ -23,16 +23,8 @@ export const CONDITION_FACTORS: Record<string, number> = {
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
-  // Gegradet: eBay-Sold hat Vorrang, wenn der manuelle Graded-Wert fehlt oder stark abweicht
-  const ebayEarly = c.ebay_sold || 0;
-  if (c.grade) {
-    const mp = c.manual_price || 0;
-    if (ebayEarly > 0 && (mp <= 0 || mp > ebayEarly * 3 || mp < ebayEarly / 3)) return ebayEarly;
-    if (mp > 0) return mp;
-  } else if (c.manual_price > 0) {
-    // Manueller Preis ist die finale Referenz
-    return c.manual_price;
-  }
+  // Manueller/PokeMarket-Graded-Preis ist die finale Referenz (auch bei gegradeten Karten)
+  if (c.manual_price > 0) return c.manual_price;
   // Marktpreis (sprachspezifisch, sonst TCGdex) mit Zustands-Faktor
   const base = effectivePrice(c);
   const priceDe = c.price_de || 0;

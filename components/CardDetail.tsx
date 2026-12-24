@@ -494,10 +494,13 @@ export default function CardDetail<T extends CardDetailData>({
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-foreground">Preisquelle &amp; Belastbarkeit</span>
             {(() => {
-              const gradedNoSold = !!card.grade && !((card.ebay_sold || 0) > 0);
-              const conf = gradedNoSold
-                ? Math.min(55, Math.round((card.price_conf || 0) * 100))
-                : Math.round((card.price_conf || 0) * 100);
+              const gradedEstimate = !!card.grade && (card.manual_price || 0) > 0;
+              const gradedNoSold = !!card.grade && !gradedEstimate && !((card.ebay_sold || 0) > 0);
+              const conf = gradedEstimate
+                ? Math.max(85, Math.round((card.price_conf || 0) * 100))
+                : gradedNoSold
+                  ? Math.min(55, Math.round((card.price_conf || 0) * 100))
+                  : Math.round((card.price_conf || 0) * 100);
               const label = conf >= 80 ? 'hoch' : conf >= 60 ? 'mittel' : 'niedrig';
               const cls =
                 conf >= 80
@@ -516,9 +519,11 @@ export default function CardDetail<T extends CardDetailData>({
             Quelle:{' '}
             <span className="font-semibold text-foreground/85">
               {card.grade
-                ? (card.ebay_sold || 0) > 0
-                  ? 'eBay-Verkäufe (Graded)'
-                  : 'Rohpreis-Näherung (kein Graded-Sold-Treffer)'
+                ? (card.manual_price || 0) > 0
+                  ? 'PokeMarket – Graded-Schätzung'
+                  : (card.ebay_sold || 0) > 0
+                    ? 'eBay-Verkäufe (Graded)'
+                    : 'Rohpreis-Näherung (kein Graded-Sold-Treffer)'
                 : card.price_source === 'cardmarket'
                   ? 'Cardmarket (TCGdex)'
                   : card.price_source === 'cardtrader'
@@ -528,7 +533,7 @@ export default function CardDetail<T extends CardDetailData>({
                       : 'keine belastbare Quelle'}
             </span>
           </div>
-          {!!card.grade && (card.ebay_sold || 0) > 0 && (
+          {!!card.grade && (card.manual_price || 0) <= 0 && (card.ebay_sold || 0) > 0 && (
             <div className="mt-1 text-[11px] text-dim">
               Letzter eBay-Verkauf (Graded): <span className="font-semibold text-foreground/85">{fmtEur(card.ebay_sold || 0)}</span>
             </div>
@@ -548,9 +553,14 @@ export default function CardDetail<T extends CardDetailData>({
           <div className="mt-1.5 text-[10px] leading-snug text-dim">
             Konfidenz aus Quelle, Verfügbarkeit von Zustands-/Sprach-/Variantenpreisen und Preishistorie.
             Cardmarket-Werte sind Markt-Trends, CardTrader-Werte Listings – kein garantierter Verkaufspreis.
-            {!!card.grade && !((card.ebay_sold || 0) > 0) && (
+            {!!card.grade && (card.manual_price || 0) > 0 && (
+              <span className="block text-emerald-300/90">
+                Gegradete Karte: PokeMarket-Schätzung für {card.grade} (USD in EUR umgerechnet).
+              </span>
+            )}
+            {!!card.grade && (card.manual_price || 0) <= 0 && !((card.ebay_sold || 0) > 0) && (
               <span className="block text-amber-300/90">
-                Für gegradete Karten liegt aktuell kein eBay-Verkauf vor – der Wert ist eine Näherung über den Rohkartenpreis.
+                Für gegradete Karten liegt aktuell kein Graded-Preis vor – der Wert ist eine Näherung über den Rohkartenpreis.
               </span>
             )}
           </div>
