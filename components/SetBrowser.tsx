@@ -94,6 +94,8 @@ export default function SetBrowser({
     return byLang.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
+        (s.name_en || '').toLowerCase().includes(q) ||
+        (s.abbreviation || '').toLowerCase().includes(q) ||
         (s.set_code || '').toLowerCase().includes(q),
     );
   }, [sets, query, langFilter]);
