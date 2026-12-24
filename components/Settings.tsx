@@ -103,13 +103,13 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex rounded-lg bg-surface-light p-1">
+    <div className="flex rounded-xl border border-edge/70 bg-surface-light/70 p-1">
       {options.map(([v, label]) => (
         <button
           key={v}
           onClick={() => onChange(v)}
-          className={`flex-1 rounded-md py-1.5 text-sm font-semibold transition ${
-            value === v ? 'bg-primary text-background' : 'text-dim'
+          className={`flex-1 rounded-lg py-1.5 text-sm font-bold transition ${
+            value === v ? 'bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_18px_-12px_var(--primary)]' : 'text-dim hover:text-foreground'
           }`}
         >
           {label}
@@ -121,9 +121,14 @@ function Segmented<T extends string>({
 
 function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
-    <div className="mb-2.5 flex items-center gap-2.5 px-1">
-      <span className="icon-badge h-7 w-7">{icon}</span>
-      <span className="text-[15px] font-bold">{title}</span>
+    <div className="mb-3 flex items-center justify-between gap-2 px-1">
+      <div className="flex items-center gap-2.5">
+        <span className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-gradient-to-br from-primary/25 via-primary/10 to-sky-500/10 text-primary shadow-[0_0_20px_-8px_var(--primary)]">
+          {icon}
+        </span>
+        <span className="text-[15px] font-extrabold tracking-tight">{title}</span>
+      </div>
+      <span className="h-px flex-1 bg-gradient-to-r from-edge/80 to-transparent" />
     </div>
   );
 }
@@ -401,32 +406,54 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   }
 
   return (
-    <div className="px-5 pb-28 pt-6">
-      <div className="flex items-center gap-2.5">
-        <PokeLogo size={38} />
-        <div>
-          <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
-            {t('settings.title')}
+    <div className="px-4 pb-28 pt-5">
+      <div className="relative mb-5 overflow-hidden rounded-3xl border border-edge/70 bg-gradient-to-br from-primary/20 via-surface/80 to-sky-500/10 p-4 shadow-[0_26px_60px_-34px_var(--primary)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-primary/25 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-20 -left-10 h-36 w-36 rounded-full bg-sky-500/20 blur-3xl"
+        />
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/30 bg-background/40 shadow-inner">
+              <PokeLogo size={40} />
+            </span>
+            <div className="min-w-0">
+              <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[23px] font-black leading-none tracking-tight text-transparent">
+                {t('settings.title')}
+              </div>
+              <div className="mt-1.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">
+                Konto · Design · App
+              </div>
+            </div>
           </div>
-          <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Konto · Design · App</div>
+          <span className="rounded-full border border-primary/25 bg-background/40 px-2.5 py-1 text-[10px] font-extrabold text-primary backdrop-blur-sm">
+            {user ? '@' + user.username.slice(0, 14) : 'Gast'}
+          </span>
         </div>
+        <p className="relative mt-3 text-[11px] leading-relaxed text-dim">
+          Konto, Währung, Sprachen, Benachrichtigungen &amp; App-Infos an einem Ort.
+        </p>
       </div>
-      <p className="mt-2 text-[11px] text-dim">Konto, Darstellung, Benachrichtigungen & App-Infos</p>
 
       {notice && (
-        <div className="mt-4 rounded-xl bg-primary/15 px-4 py-2.5 text-sm font-semibold text-primary">
-          {notice}
+        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/20 to-sky-500/10 px-4 py-3 text-[13px] font-semibold text-primary shadow-[0_14px_30px_-22px_var(--primary)]">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+          <span className="flex-1">{notice}</span>
         </div>
       )}
 
       {/* Konto */}
-      <div className="mt-6">
+      <div className="mt-7">
         <SectionTitle icon={<UserIcon size={15} />} title={t('settings.account')} />
-        <div className="card p-4">
+        <div className="glass p-4">
           {user ? (
             <div>
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-lg font-extrabold text-primary">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/30 to-sky-500/15 text-lg font-extrabold text-primary shadow-[0_0_22px_-10px_var(--primary)]">
                   {user.username.slice(0, 2).toUpperCase()}
                 </span>
                 <div className="min-w-0">
@@ -439,7 +466,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                   logout();
                   onLogout();
                 }}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-loss/15 py-2.5 text-sm font-semibold text-loss"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-loss/20 bg-loss/10 py-2.5 text-sm font-bold text-loss transition active:scale-[0.99]"
               >
                 <LogOut size={15} /> {t('settings.logout')}
               </button>
@@ -471,7 +498,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={t('settings.username')}
                   autoComplete="username"
-                  className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  className="w-full rounded-xl border border-edge/80 bg-background/60 px-3.5 py-2.5 text-sm outline-none transition focus:border-primary/70"
                 />
                 <input
                   type="password"
@@ -479,13 +506,13 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={`${t('settings.password')} (mind. 6 Zeichen)`}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  className="w-full rounded-xl border border-edge/80 bg-background/60 px-3.5 py-2.5 text-sm outline-none transition focus:border-primary/70"
                 />
                 {error && <div className="text-xs text-loss">{error}</div>}
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-background disabled:opacity-50"
+                  className="w-full rounded-xl bg-gradient-to-r from-primary to-emerald-400 py-2.5 text-sm font-extrabold text-background shadow-[0_10px_24px_-12px_var(--primary)] transition active:scale-[0.99] disabled:opacity-50"
                 >
                   {busy ? 'Bitte warten …' : mode === 'login' ? t('settings.login') : 'Konto erstellen'}
                 </button>
@@ -496,9 +523,9 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       </div>
 
       {/* Darstellung */}
-      <div className="mt-6">
+      <div className="mt-7">
         <SectionTitle icon={<Palette size={15} />} title="Darstellung" />
-        <div className="space-y-3 card p-4">
+        <div className="glass space-y-3 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-light text-foreground/80">
@@ -532,8 +559,8 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                 <button
                   key={code}
                   onClick={() => setAppLang(code)}
-                  className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${
-                    appLang === code ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+                  className={`rounded-xl border px-2 py-2 text-[12px] font-bold transition active:scale-[0.98] ${
+                    appLang === code ? 'border-primary/40 bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_20px_-12px_var(--primary)]' : 'border-edge/70 bg-surface-light/70 text-dim hover:text-foreground'
                   }`}
                 >
                   {label}
@@ -567,7 +594,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <select
               value={currency}
               onChange={(e) => changeCurrency(e.target.value as CurrencyCode)}
-              className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+              className="w-full rounded-xl border border-edge/80 bg-background/60 px-3.5 py-2.5 text-sm outline-none transition focus:border-primary/70"
             >
               {CURRENCY_OPTIONS.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -580,9 +607,9 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       </div>
 
       {/* Benachrichtigungen */}
-      <div className="mt-6">
+      <div className="mt-7">
         <SectionTitle icon={<Bell size={15} />} title="Benachrichtigungen" />
-        <div className="space-y-3 card p-4">
+        <div className="glass space-y-3 p-4">
           <div className="flex items-center justify-between">
             <div className="pr-4">
               <div className="text-sm font-semibold">Preisänderungen</div>
@@ -687,9 +714,9 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       </div>
 
       {/* Sammlung & Daten */}
-      <div className="mt-6">
+      <div className="mt-7">
         <SectionTitle icon={<Database size={15} />} title="Sammlung & Daten" />
-        <div className="overflow-hidden card">
+        <div className="overflow-hidden glass">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
               <RefreshCw size={16} className="text-dim" />
@@ -704,7 +731,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           </div>
           <button
             onClick={exportCollection}
-            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+            className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
               <Download size={16} className="text-dim" />
@@ -716,7 +743,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           </button>
           <button
             onClick={exportCollectionCsvFile}
-            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+            className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
               <Download size={16} className="text-dim" />
@@ -754,7 +781,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           </label>
           <button
             onClick={shareCollection}
-            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+            className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
               <Share2 size={16} className="text-dim" />
@@ -793,7 +820,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           )}
           <button
             onClick={clearCache}
-            className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"
+            className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
               <Trash2 size={16} className="text-dim" />
@@ -811,9 +838,9 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       <SalesSection />
 
       {/* Über */}
-      <div className="mt-6">
+      <div className="mt-7">
         <SectionTitle icon={<Info size={15} />} title="Über" />
-        <div className="overflow-hidden card">
+        <div className="overflow-hidden glass">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
               <PokeLogo size={36} />
