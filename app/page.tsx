@@ -34,6 +34,7 @@ import BottomNav from '@/components/BottomNav';
 import Settings from '@/components/Settings';
 import PreGrading from '@/components/PreGrading';
 import TradeBrowser from '@/components/TradeBrowser';
+import PriceHistoryView from '@/components/PriceHistoryView';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -52,6 +53,7 @@ export default function Home() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [preGradeOpen, setPreGradeOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [initialTradeThread, setInitialTradeThread] = useState<number | undefined>(undefined);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
@@ -488,6 +490,7 @@ export default function Home() {
               }}
               onOpenPreGrade={() => setPreGradeOpen(true)}
               onOpenTrade={() => setTradeOpen(true)}
+              onOpenHistory={() => setHistoryOpen(true)}
               resetKey={homeResetKey}
             />
           )}
@@ -498,6 +501,10 @@ export default function Home() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl">
           <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
+      )}
+
+      {historyOpen && (
+        <PriceHistoryView cards={cards} onBack={() => setHistoryOpen(false)} />
       )}
 
       {tradeOpen && (

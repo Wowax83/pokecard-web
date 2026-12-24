@@ -100,6 +100,7 @@ export default function HomeDashboard({
   onSearchSubmit,
   onOpenPreGrade,
   onOpenTrade,
+  onOpenHistory,
   resetKey,
 }: {
   cards: Card[];
@@ -124,6 +125,7 @@ export default function HomeDashboard({
   onSearchSubmit?: (q: string) => void;
   onOpenPreGrade?: () => void;
   onOpenTrade?: () => void;
+  onOpenHistory?: () => void;
   resetKey?: number;
 }) {
   const { cardName } = useLanguage();
@@ -132,6 +134,10 @@ export default function HomeDashboard({
   const chartRef = useRef<HTMLDivElement | null>(null);
   const [chartFlash, setChartFlash] = useState(false);
   const openChart = () => {
+    if (onOpenHistory) {
+      onOpenHistory();
+      return;
+    }
     try {
       chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setChartFlash(true);
