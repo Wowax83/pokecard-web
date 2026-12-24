@@ -27,6 +27,8 @@ import {
   getTradeThreads,
   searchCards,
   sendTradeMessage,
+  markTradeDone,
+  rateTrade,
   tradeInterest,
   TradeOffer,
   TradeThread,
@@ -94,6 +96,9 @@ export default function TradeBrowser({
   const [msg, setMsg] = useState('');
   const [thread, setThread] = useState<TradeThreadDetail | null>(null);
   const [chatText, setChatText] = useState('');
+  const [ratingStars, setRatingStars] = useState(5);
+  const [ratingComment, setRatingComment] = useState('');
+  const [tradeActionResult, setTradeActionResult] = useState(false);
   const [sending, setSending] = useState(false);
 
   // „Karte anbieten“
@@ -407,6 +412,38 @@ export default function TradeBrowser({
     return base.slice(0, 60);
   }, [myCards, pickerQuery]);
 
+
+  async function markDone() {
+    if (!thread || tradeActionResult) return;
+    setTradeActionResult(true);
+    try {
+      await markTradeDone(thread.thread.id);
+      const d = await getTradeThread(thread.thread.id);
+      setThread(d);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Aktion fehlgeschlagen');
+    } finally {
+      setTradeActionResult(false);
+    }
+  }
+
+  async function submitRating() {
+    if (!thread || tradeActionResult) return;
+    setTradeActionResult(true);
+    try {
+      await rateTrade(thread.thread.id, ratingStars, ratingComment.trim());
+      const d = await getTradeThread(thread.thread.id);
+      setThread(d);
+      setRatingComment('');
+      setMsg('Bewertung gespeichert');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Bewertung fehlgeschlagen');
+    } finally {
+      setTradeActionResult(false);
+    }
+  }
+
+
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl">
       {/* Kopf */}
@@ -507,7 +544,19 @@ export default function TradeBrowser({
                 {thread.thread.set_name} · #{thread.thread.number} · {flag(thread.thread.language)}{' '}
                 {thread.thread.condition}
               </div>
-              <div className="mt-0.5 text-[10px] font-bold text-primary">Chat mit @{thread.thread.username}</div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-primary">
+                <span>Chat mit @{thread.thread.username}</span>
+                {(thread.thread.other_rating_count || 0) > 0 && (
+                  <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-300">
+                    ★ {(thread.thread.other_rating_avg || 0).toFixed(1)} ({thread.thread.other_rating_count})
+                  </span>
+                )}
+                {thread.thread.done && (
+                  <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-300">
+                    ✓ Abgeschlossen
+                  </span>
+                )}
+              </div>
               {thread.thread.wants && thread.thread.wants.length > 0 && (
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <span className="text-[9px] font-bold text-dim">Sucht dafür:</span>
@@ -522,6 +571,74 @@ export default function TradeBrowser({
                 </div>
               )}
             </div>
+          </div>
+
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+            {!thread.thread.done ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11px] text-dim">
+                  Tausch erfolgreich abgeschlossen? Dann markiert ihn hier – danach könnt ihr euch gegenseitig bewerten.
+                </div>
+                <button
+                  onClick={markDone}
+                  disabled={tradeActionResult}
+                  className="rounded-full bg-emerald-500 px-3 py-1.5 text-[11px] font-extrabold text-black active:scale-95 disabled:opacity-50"
+                >
+                  ✓ Trade abschließen
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-extrabold text-emerald-300">✓ Trade abgeschlossen</span>
+                  {(thread.thread.my_rating || 0) > 0 && (
+                    <span className="text-[11px] font-bold text-amber-300">
+                      Deine Bewertung: {'★'.repeat(thread.thread.my_rating || 0)}
+                      {'☆'.repeat(5 - (thread.thread.my_rating || 0))}
+                    </span>
+                  )}
+                </div>
+                {!(thread.thread.my_rating || 0) ? (
+                  <>
+                    <div className="text-[11px] text-dim">Wie lief der Tausch mit @{thread.thread.username}?</div>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          onClick={() => setRatingStars(n)}
+                          aria-label={`${n} Sterne`}
+                          className={`text-[22px] leading-none transition ${
+                            n <= ratingStars ? 'text-amber-300' : 'text-white/20'
+                          }`}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={ratingComment}
+                        onChange={(e) => setRatingComment(e.target.value)}
+                        maxLength={300}
+                        placeholder="Kommentar (optional)"
+                        className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
+                      />
+                      <button
+                        onClick={submitRating}
+                        disabled={tradeActionResult}
+                        className="rounded-full bg-primary px-3 py-2 text-[11px] font-extrabold text-background active:scale-95 disabled:opacity-50"
+                      >
+                        Bewertung senden
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  thread.thread.my_comment && (
+                    <div className="text-[11px] italic text-dim">„{thread.thread.my_comment}“</div>
+                  )
+                )}
+              </div>
+            )}
           </div>
 
           <div className="mt-3 space-y-2">
@@ -666,6 +783,11 @@ export default function TradeBrowser({
                       <span className="rounded-full bg-white/5 px-2 py-0.5">
                         @{o.username}
                       </span>
+                      {(o.rating_count || 0) > 0 && (
+                        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-300">
+                          ★ {(o.rating_avg || 0).toFixed(1)} ({o.rating_count})
+                        </span>
+                      )}
                       <span className="rounded-full bg-white/5 px-2 py-0.5">
                         {flag(o.language)} {o.condition}
                       </span>

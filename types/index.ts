@@ -21,6 +21,12 @@ export interface Card {
   price_normal?: number;
   price_holo?: number;
   price_reverse?: number;
+  price_nm?: number;
+  price_ex?: number;
+  price_gd?: number;
+  price_lp?: number;
+  price_pl?: number;
+  price_po?: number;
   price_prev?: number;
   ebay_sold?: number;
   edition?: string;
@@ -59,6 +65,12 @@ export interface SearchResult {
   price_normal?: number;
   price_holo?: number;
   price_reverse?: number;
+  price_nm?: number;
+  price_ex?: number;
+  price_gd?: number;
+  price_lp?: number;
+  price_pl?: number;
+  price_po?: number;
   rarity?: string;
   ebay_sold?: number;
   edition_possible?: boolean;

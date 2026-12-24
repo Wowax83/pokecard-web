@@ -43,8 +43,27 @@ export const effectiveValue = (c: Card): number => {
     if (c.language === 'EN') market = priceEn > 0 ? priceEn : base;
     else market = priceDe > 0 ? priceDe : base;
   }
-  const factor = CONDITION_FACTORS[c.condition || 'NM'] ?? 1.0;
-  market = market * factor;
+  const cond = c.condition || 'NM';
+  const condPrice =
+    cond === 'NM' || cond === 'M'
+      ? c.price_nm || 0
+      : cond === 'EX'
+        ? c.price_ex || 0
+        : cond === 'GD'
+          ? c.price_gd || 0
+          : cond === 'LP'
+            ? c.price_lp || 0
+            : cond === 'PL'
+              ? c.price_pl || 0
+              : cond === 'PO'
+                ? c.price_po || 0
+                : 0;
+  if (variantPrice <= 0 && condPrice > 0) {
+    market = condPrice;
+  } else {
+    const factor = CONDITION_FACTORS[cond] ?? 1.0;
+    market = market * factor;
+  }
   const ebay = c.ebay_sold || 0;
   // Gegradet: Referenz ist der Graded-Preis (manuell/eBay-Graded-Comp), NICHT der Rohkartenpreis.
   // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
@@ -729,6 +748,8 @@ export interface TradeOffer {
   note: string;
   created_at: string;
   username: string;
+  rating_avg?: number;
+  rating_count?: number;
   mine: boolean;
   demand: number;
   interests: number;
@@ -774,6 +795,12 @@ export interface TradeThreadDetail {
     note: string;
     wants?: { card_id?: string; name: string }[];
     is_owner: boolean;
+    done?: boolean;
+    done_by_me?: boolean;
+    other_rating_avg?: number;
+    other_rating_count?: number;
+    my_rating?: number;
+    my_comment?: string;
   };
   messages: TradeMessage[];
 }
@@ -842,6 +869,22 @@ export async function getTradeThreads(): Promise<{ threads: TradeThread[] }> {
 
 export async function getTradeThread(id: number): Promise<TradeThreadDetail> {
   return fetchJson(`/api/trade/threads/${id}`);
+}
+
+export async function markTradeDone(id: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/trade/threads/${id}/done`, { method: 'POST' });
+}
+
+export async function rateTrade(
+  id: number,
+  stars: number,
+  comment: string,
+): Promise<{ ok: boolean; error?: string }> {
+  return fetchJson(`/api/trade/threads/${id}/rate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ stars, comment }),
+  });
 }
 
 export async function sendTradeMessage(threadId: number, body: string): Promise<{ ok: boolean }> {
