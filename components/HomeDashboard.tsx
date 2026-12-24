@@ -11,14 +11,14 @@ import {
   Eye,
   EyeOff,
   Heart,
-  Sparkles,
+  LineChart,
   TrendingDown,
   TrendingUp,
   X,
 } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
-import { fmtEur, effectiveValue, getPortfolioHistory, addSale, getPushStatus, updateCollectionItem, type PortfolioHistoryPoint } from '@/lib/api';
+import { fmtEur, effectiveValue, getPortfolioHistory, getSetCompletion, addSale, getPushStatus, updateCollectionItem, type PortfolioHistoryPoint } from '@/lib/api';
 import { enableWebPush, pushPermission } from '@/lib/push';
 import SellSheet from '@/components/SellSheet';
 import AddCardSheet from '@/components/AddCardSheet';
@@ -285,6 +285,37 @@ export default function HomeDashboard({
     hist.length >= 2 ? hist.map((h) => h.total_eur) : [avg30, total].filter((v) => v > 0);
   const histPoints = hist.map((h) => h.total_eur);
   const histDates = hist.map((h) => h.date);
+
+  // Sammlungsfortschritt (Ring in der Hero-Karte): eigene Karten / Gesamtkarten der gesammelten Sets
+  const [completion, setCompletion] = useState<{ owned: number; total: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getSetCompletion()
+      .then((list) => {
+        if (!alive) return;
+        const rel = list.filter((s) => s.owned > 0);
+        if (rel.length) {
+          setCompletion({
+            owned: rel.reduce((n, s) => n + s.owned, 0),
+            total: rel.reduce((n, s) => n + s.total, 0),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [ownedAll.length]);
+  const topFan = useMemo(
+    () =>
+      [...owned]
+        .sort((a, b) => effectiveValue(b) * (b.quantity || 1) - effectiveValue(a) * (a.quantity || 1))
+        .slice(0, 3)
+        .reverse(),
+    [owned],
+  );
+  const completionPct = completion && completion.total > 0 ? Math.round((completion.owned / completion.total) * 100) : 0;
+  const deltaPct = total > 0 ? (delta24 / Math.max(1, total - delta24)) * 100 : 0;
 
   const dex = useMemo(() => {
     // nur echte Pokémon-Arten zählen (keine Trainer-/Energiekarten)
@@ -695,122 +726,199 @@ export default function HomeDashboard({
         </button>
       </div>
 
-      {/* Gesamtwert-Karte */}
-      <div className="relative mt-4 overflow-hidden rounded-[28px] border border-primary/20 bg-gradient-to-br from-surface via-surface/95 to-primary/10 p-5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.95)]">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/20 blur-3xl"
-        />
-        <div className="relative">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-dim">
-                Gesamtwert
-              </span>
-              {activeLang !== 'all' && (
-                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
-                  {langFlag(activeLang)} {langLabel(activeLang)}
+      {/* Gesamtwert-Karte: Neon-Frame + Karten-Fächer + Fortschritts-Ring */}
+      <div className="neon-frame relative mt-4">
+        <div className="neon-inner relative overflow-hidden p-4">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-primary/25 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-sky-500/15 blur-3xl"
+          />
+          <div className="relative flex items-center gap-3">
+            {/* Karten-Fächer (3 wertvollste Karten) */}
+            <div className="relative h-[84px] w-[64px] shrink-0">
+              {topFan.map((c, i) => (
+                <div
+                  key={c.id}
+                  className={`absolute inset-0 overflow-hidden rounded-lg border border-white/25 bg-surface shadow-[0_10px_20px_-10px_rgba(0,0,0,0.95)] ${
+                    i === 0 ? '-rotate-[12deg] -translate-x-1.5 translate-y-1' : i === 1 ? 'rotate-[10deg] translate-x-1.5' : 'z-10'
+                  }`}
+                >
+                  {c.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-dim">
+                  Gesamtwert deiner Sammlung
                 </span>
-              )}
-            </span>
-            <span className="flex items-center gap-1.5">
+                {activeLang !== 'all' && (
+                  <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold text-primary">
+                    {langFlag(activeLang)} {langLabel(activeLang)}
+                  </span>
+                )}
+                <button
+                  onClick={() => setHideTotal((v) => !v)}
+                  aria-label={hideTotal ? 'Gesamtwert einblenden' : 'Gesamtwert ausblenden'}
+                  className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-dim transition-colors hover:text-foreground"
+                >
+                  {hideTotal ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
+              </div>
+              <div className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular-nums">
+                {hideTotal ? '•••••• €' : <CountUp value={total} />}
+              </div>
               {hasDelta && !hideTotal && (
-                <span
-                  className={`num inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                    delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
+                <div
+                  className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums ${
+                    delta24 >= 0 ? 'text-gain' : 'text-loss'
                   }`}
                 >
                   {delta24 >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                  {fmtEur(Math.abs(delta24))} · {deltaLabel}
-                </span>
-              )}
-              <button
-                onClick={() => setHideTotal((v) => !v)}
-                aria-label={hideTotal ? 'Gesamtwert einblenden' : 'Gesamtwert ausblenden'}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-light text-dim transition-colors hover:text-foreground"
-              >
-                {hideTotal ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </span>
-          </div>
-
-          <div className="mt-2">
-            <div className="text-[38px] font-extrabold leading-none tracking-tight tabular-nums">
-              {hideTotal ? '•••••• €' : <CountUp value={total} />}
-            </div>
-            {!hideTotal && totalCost > 0 && (() => {
-              const gain = total - totalCost;
-              const up = gain >= 0;
-              const pct = (gain / totalCost) * 100;
-              return (
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums">
-                  <span className="text-dim">Einsatz {fmtEur(totalCost)}</span>
-                  <span className={`inline-flex items-center gap-1 ${up ? 'text-gain' : 'text-loss'}`}>
-                    {up ? <TrendingUp size={11} /> : <TrendingDown size={11} />} {up ? '+' : '−'}
-                    {fmtEur(Math.abs(gain))} ({up ? '+' : '−'}
-                    {Math.abs(pct).toFixed(1).replace('.', ',')} %)
-                  </span>
+                  {delta24 >= 0 ? '+' : '−'}
+                  {Math.abs(deltaPct).toFixed(1).replace('.', ',')} %{' '}
+                  <span className="font-semibold text-dim">({deltaLabel})</span>
                 </div>
-              );
-            })()}
-          </div>
-
-          {/* Preisverlauf mit Punkt-Auswahl (Scrubbing) – nur für die Gesamtsammlung */}
-          {activeLang === 'all' && histPoints.length >= 2 ? (
-            <>
-              <PortfolioChart points={histPoints} dates={histDates} hidden={hideTotal} />
-              <div className="mt-2 flex gap-1 rounded-full bg-surface-light/70 p-1">
-                {CHART_PILLS.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setHistoryRange(p)}
-                    className={`flex-1 rounded-full py-1 text-[11px] font-bold transition-colors ${
-                      historyRange === p ? 'bg-primary text-background' : 'text-dim'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="mt-2 flex justify-end">
-              <div className="w-24 shrink-0 pb-0.5">
-                <Sparkline points={sparkPoints} height={44} dot />
-              </div>
+              )}
+              {!hideTotal && totalCost > 0 && (() => {
+                const gain = total - totalCost;
+                const up = gain >= 0;
+                const pct = (gain / totalCost) * 100;
+                return (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold tabular-nums">
+                    <span className="text-dim">Einsatz {fmtEur(totalCost)}</span>
+                    <span className={up ? 'text-gain' : 'text-loss'}>
+                      {up ? '+' : '−'}
+                      {fmtEur(Math.abs(gain))} ({up ? '+' : '−'}
+                      {Math.abs(pct).toFixed(1).replace('.', ',')} %)
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
-          )}
 
-          <div className="mt-4 border-t border-edge/70 pt-3">
-            <div className="flex items-center justify-between gap-2 text-[11px] text-dim">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-primary/70" aria-hidden />
-                Pokédex <span className="font-bold text-foreground">{dex}/1025</span>
+            {/* Fortschritts-Ring mit Pokéball */}
+            <div className="relative flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center">
+              <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="34"
+                  fill="none"
+                  stroke="url(#ringGrad)"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  pathLength={100}
+                  strokeDasharray={`${Math.max(2, completionPct)} ${100 - Math.max(2, completionPct)}`}
+                />
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#34f5a1" />
+                    <stop offset="100%" stopColor="#2ee6d6" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span className="relative mb-0.5 flex h-[15px] w-[15px] items-center justify-center rounded-full border-[1.5px] border-white/75">
+                <span className="absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2 bg-white/75" />
+                <span className="relative h-[5px] w-[5px] rounded-full border border-white/75 bg-[#050a14]" />
               </span>
-              <span>
-                <span className="font-bold text-foreground">
-                  {owned.reduce((s, x) => s + (x.quantity || 1), 0)}
-                </span>{' '}
-                Karten
-                {' · '}
-                <span className="font-bold text-foreground">
-                  {owned.filter((x) => !!x.grade).length}
-                </span>{' '}
-                gegradet
+              <span className="num relative text-[12px] font-extrabold leading-none">
+                {completion ? `${completionPct} %` : '—'}
               </span>
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-light">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${Math.min(100, (dex / 1025) * 100)}%` }}
-              />
             </div>
           </div>
         </div>
       </div>
 
+      {/* Wertentwicklung + Pokédex */}
+      <div className="glass mt-3 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight">
+            <LineChart size={16} className="text-primary" /> Wertentwicklung
+          </h2>
+          {hasDelta && !hideTotal && (
+            <span
+              className={`num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                delta24 >= 0 ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'
+              }`}
+            >
+              {delta24 >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+              {delta24 >= 0 ? '+' : '−'}
+              {Math.abs(deltaPct).toFixed(1).replace('.', ',')} %
+            </span>
+          )}
+        </div>
+
+        {/* Preisverlauf mit Punkt-Auswahl (Scrubbing) – nur für die Gesamtsammlung */}
+        {activeLang === 'all' && histPoints.length >= 2 ? (
+          <>
+            <PortfolioChart points={histPoints} dates={histDates} hidden={hideTotal} />
+            <div className="mt-2 flex gap-1 rounded-full bg-white/5 p-1">
+              {CHART_PILLS.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setHistoryRange(p)}
+                  className={`flex-1 rounded-full py-1 text-[11px] font-bold transition-colors ${
+                    historyRange === p ? 'bg-primary text-background' : 'text-dim'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="mt-2 flex justify-end">
+            <div className="w-24 shrink-0 pb-0.5">
+              <Sparkline points={sparkPoints} height={44} dot />
+            </div>
+          </div>
+        )}
+
+        <div className="mt-3 border-t border-white/10 pt-3">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-dim">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-sm bg-primary/70" aria-hidden />
+              Pokédex <span className="font-bold text-foreground">{dex}/1025</span>
+            </span>
+            <span>
+              <span className="font-bold text-foreground">
+                {owned.reduce((s, x) => s + (x.quantity || 1), 0)}
+              </span>{' '}
+              Karten
+              {' · '}
+              <span className="font-bold text-foreground">{owned.filter((x) => !!x.grade).length}</span> gegradet
+              {completion && (
+                <>
+                  {' · '}
+                  <span className="font-bold text-foreground">
+                    {completion.owned}/{completion.total}
+                  </span>{' '}
+                  im Set-Fortschritt
+                </>
+              )}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-primary transition-all"
+              style={{ width: `${Math.min(100, completion && completion.total ? (completion.owned / completion.total) * 100 : (dex / 1025) * 100)}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Vorschau (umrandete Kategorie) */}
-      <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
+      <section className="mt-7 glass p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
         <button
@@ -925,7 +1033,7 @@ export default function HomeDashboard({
 
       {/* Zuletzt hinzugefügt – umrandete Kategorie, horizontal scrollbar */}
       {recent.length > 0 && (
-        <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
+        <section className="mt-7 glass p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-[13px] font-bold tracking-tight">Zuletzt hinzugefügt</h2>
             <button
@@ -984,10 +1092,17 @@ export default function HomeDashboard({
 
       {/* Top-Performances */}
       {(
-        <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
-          <h2 className="text-[15px] font-bold tracking-tight">
-            Top-Performances · {perfRange === '24h' ? '24 h' : 'Monat'}
-          </h2>
+        <section className="mt-7 glass p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight">
+              <LineChart size={16} className="text-primary" /> Top-Performances · {perfRange === '24h' ? '24 h' : 'Monat'}
+            </h2>
+            {onShowAll && (
+              <button onClick={onShowAll} className="text-[11px] font-bold text-primary">
+                Alle anzeigen ›
+              </button>
+            )}
+          </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
             <div className="flex gap-1.5">
               {(
@@ -1119,7 +1234,7 @@ export default function HomeDashboard({
                       </span>
                     )}
                     {/* Rang */}
-                    <span className="absolute left-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/75 text-[10px] font-extrabold text-white shadow backdrop-blur-sm">
+                    <span className="absolute left-1 top-1 z-10 flex h-[19px] w-[19px] items-center justify-center rounded-full bg-sky-500 text-[10px] font-extrabold text-white shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
                       {idx + 1}
                     </span>
                     {/* Trend-Badge */}
@@ -1159,7 +1274,7 @@ export default function HomeDashboard({
 
       {/* Wertverteilung */}
       {dist.totalV > 0 && (
-        <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
+        <section className="mt-7 glass p-4">
           <button
             onClick={() => setDistOpen((v) => !v)}
             className="flex w-full items-center justify-between text-left"
@@ -1217,8 +1332,11 @@ export default function HomeDashboard({
             onClick={onOpenPreGrade}
             className="flex w-full items-center gap-3 rounded-2xl border border-edge/80 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary">
-              <Sparkles size={20} />
+            <span className="relative flex h-14 w-10 shrink-0 flex-col items-center justify-center rounded-md border border-white/30 bg-gradient-to-b from-slate-200/90 via-slate-400/70 to-slate-200/90 p-1 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]">
+              <span className="flex h-7 w-full items-center justify-center rounded-[3px] bg-[#0a1220] text-[8px] font-extrabold tracking-wider text-primary">
+                PSA
+              </span>
+              <span className="mt-0.5 text-[6px] font-bold leading-none text-slate-800">PRE-GRADING</span>
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-sm font-bold">
@@ -1237,7 +1355,7 @@ export default function HomeDashboard({
       )}
 
       {/* Wunschliste – eigene Kategorie unten */}
-      <section className="mt-7 rounded-3xl border border-edge/80 bg-surface/50 p-4 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
+      <section className="mt-7 glass p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-[15px] font-bold tracking-tight">Wunschliste</h2>
           {wishes.length > 0 && onShowWishlist && (

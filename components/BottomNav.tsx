@@ -34,14 +34,14 @@ export default function BottomNav({
         aria-label={t(labelKey)}
         className={`relative flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[9px] font-semibold transition-all duration-200 ${
           act
-            ? 'bg-gradient-to-b from-primary/25 to-primary/10 text-primary shadow-[0_0_18px_-8px_var(--primary)]'
+            ? 'text-primary drop-shadow-[0_0_10px_rgba(46,230,214,0.75)]'
             : 'text-dim hover:text-foreground/80'
         }`}
       >
         <Icon size={20} strokeWidth={act ? 2.4 : 2} />
         <span className="max-w-full truncate leading-none">{t(labelKey)}</span>
         {act && (
-          <span className="absolute bottom-0.5 h-[2px] w-5 rounded-full bg-primary/85" />
+          <span className="absolute bottom-0 h-[2.5px] w-6 rounded-full bg-primary shadow-[0_0_12px_2px_rgba(46,230,214,0.7)]" />
         )}
       </button>
     );
@@ -50,7 +50,7 @@ export default function BottomNav({
   return (
     <nav
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-      className="bottom-nav fixed bottom-3 left-1/2 z-20 grid w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 grid-cols-5 items-center rounded-[26px] border border-edge/60 bg-surface/85 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+      className="bottom-nav fixed bottom-3 left-1/2 z-20 grid w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 grid-cols-5 items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl"
     >
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
