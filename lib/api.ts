@@ -651,3 +651,123 @@ export async function exportCollectionCsv(): Promise<Blob> {
 export async function getSetCompletion(): Promise<SetCompletion[]> {
   return fetchJson<SetCompletion[]>('/api/sets/completion');
 }
+
+
+// ------------------------- Tauschbörse / Community -------------------------
+export interface TradeOffer {
+  id: number;
+  card_id: string;
+  name: string;
+  set_name: string;
+  number: string;
+  image_url: string;
+  language: string;
+  condition: string;
+  quantity: number;
+  note: string;
+  created_at: string;
+  username: string;
+  mine: boolean;
+  demand: number;
+  interests: number;
+}
+
+export interface TradeThread {
+  id: number;
+  offer_id: number;
+  name: string;
+  set_name: string;
+  number: string;
+  image_url: string;
+  username: string;
+  last_message: string;
+  last_at: string;
+  unread: number;
+  is_owner: boolean;
+}
+
+export interface TradeMessage {
+  id: number;
+  mine: boolean;
+  sender: string;
+  body: string;
+  created_at: string;
+}
+
+export interface TradeThreadDetail {
+  thread: {
+    id: number;
+    offer_id: number;
+    name: string;
+    set_name: string;
+    number: string;
+    image_url: string;
+    username: string;
+    language: string;
+    condition: string;
+    note: string;
+    is_owner: boolean;
+  };
+  messages: TradeMessage[];
+}
+
+export interface TradeSummary {
+  open_offers: number;
+  my_offers: number;
+  unread: number;
+  demand: number;
+}
+
+export async function getTradeDemand(cardId: string): Promise<{ count: number }> {
+  return fetchJson(`/api/trade/demand?card_id=${encodeURIComponent(cardId)}`);
+}
+
+export async function getTradeSummary(): Promise<TradeSummary> {
+  return fetchJson('/api/trade/summary');
+}
+
+export async function getTradeOffers(cardId?: string): Promise<{ offers: TradeOffer[] }> {
+  return fetchJson(cardId ? `/api/trade/offers?card_id=${encodeURIComponent(cardId)}` : '/api/trade/offers');
+}
+
+export async function createTradeOffer(payload: {
+  card_id?: string;
+  name: string;
+  set_name?: string;
+  number?: string;
+  image_url?: string;
+  language?: string;
+  condition?: string;
+  quantity?: number;
+  note?: string;
+}): Promise<{ ok: boolean; id?: number; error?: string }> {
+  return fetchJson('/api/trade/offers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteTradeOffer(id: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/trade/offers/${id}`, { method: 'DELETE' });
+}
+
+export async function tradeInterest(offerId: number): Promise<{ ok: boolean; thread_id?: number }> {
+  return fetchJson(`/api/trade/offers/${offerId}/interest`, { method: 'POST' });
+}
+
+export async function getTradeThreads(): Promise<{ threads: TradeThread[] }> {
+  return fetchJson('/api/trade/threads');
+}
+
+export async function getTradeThread(id: number): Promise<TradeThreadDetail> {
+  return fetchJson(`/api/trade/threads/${id}`);
+}
+
+export async function sendTradeMessage(threadId: number, body: string): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/trade/threads/${threadId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  });
+}

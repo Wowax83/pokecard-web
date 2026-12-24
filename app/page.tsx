@@ -33,6 +33,7 @@ import SearchResults from '@/components/SearchResults';
 import BottomNav from '@/components/BottomNav';
 import Settings from '@/components/Settings';
 import PreGrading from '@/components/PreGrading';
+import TradeBrowser from '@/components/TradeBrowser';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -50,6 +51,7 @@ export default function Home() {
   const [listLang, setListLang] = useState<string>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [preGradeOpen, setPreGradeOpen] = useState(false);
+  const [tradeOpen, setTradeOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -466,6 +468,7 @@ export default function Home() {
                 setSearchOpen(true);
               }}
               onOpenPreGrade={() => setPreGradeOpen(true)}
+              onOpenTrade={() => setTradeOpen(true)}
               resetKey={homeResetKey}
             />
           )}
@@ -477,6 +480,8 @@ export default function Home() {
           <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
       )}
+
+      {tradeOpen && <TradeBrowser onBack={() => { setTradeOpen(false); reload(); }} />}
 
       {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
 

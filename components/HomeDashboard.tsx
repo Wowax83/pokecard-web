@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
+  ArrowLeftRight,
   ArrowUpRight,
   Bell,
   ChevronDown,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
-import { fmtEur, effectiveValue, getPortfolioHistory, getSetCompletion, addSale, getPushStatus, updateCollectionItem, type PortfolioHistoryPoint } from '@/lib/api';
+import { fmtEur, effectiveValue, getPortfolioHistory, getSetCompletion, addSale, getPushStatus, getTradeSummary, updateCollectionItem, type PortfolioHistoryPoint, type TradeSummary } from '@/lib/api';
 import { enableWebPush, pushPermission } from '@/lib/push';
 import SellSheet from '@/components/SellSheet';
 import AddCardSheet from '@/components/AddCardSheet';
@@ -98,6 +99,7 @@ export default function HomeDashboard({
   onAdd,
   onSearchSubmit,
   onOpenPreGrade,
+  onOpenTrade,
   resetKey,
 }: {
   cards: Card[];
@@ -121,10 +123,12 @@ export default function HomeDashboard({
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number }) => void;
   onSearchSubmit?: (q: string) => void;
   onOpenPreGrade?: () => void;
+  onOpenTrade?: () => void;
   resetKey?: number;
 }) {
   const { cardName } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
+  const [trade, setTrade] = useState<TradeSummary | null>(null);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [sellCard, setSellCard] = useState<Card | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -138,6 +142,13 @@ export default function HomeDashboard({
       /* ignore */
     }
   }, []);
+  useEffect(() => {
+    if (!onOpenTrade) return;
+    getTradeSummary()
+      .then((s) => setTrade(s))
+      .catch(() => {});
+  }, [onOpenTrade]);
+
   const markHintsSeen = (list: { id: string; sig: string }[]) => {
     setSeenHints((prev) => {
       const next = { ...prev };
@@ -1398,6 +1409,44 @@ export default function HomeDashboard({
                 </>
               );
             })()}
+        </section>
+      )}
+
+      {/* Tauschbörse */}
+      {onOpenTrade && (
+        <section className="mt-7">
+          <button
+            onClick={onOpenTrade}
+            className="glass relative flex w-full items-center gap-3.5 overflow-hidden p-4 text-left transition active:scale-[0.99]"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-sky-500/20 blur-3xl"
+            />
+            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/30 to-sky-500/15 text-primary shadow-[0_0_20px_-6px_var(--primary)]">
+              <ArrowLeftRight size={21} />
+            </span>
+            <span className="relative min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-[15px] font-extrabold">
+                Tauschbörse
+                {trade && trade.unread > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-loss px-1.5 text-[10px] font-extrabold text-white">
+                    {trade.unread}
+                  </span>
+                )}
+              </span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-dim">
+                {trade && (trade.demand > 0 || trade.open_offers > 0)
+                  ? trade.demand > 0
+                    ? `${trade.demand} ${trade.demand === 1 ? 'Trainer sucht' : 'Trainer suchen'} deine Karten · ${trade.open_offers} Angebote`
+                    : `${trade.open_offers} ${trade.open_offers === 1 ? 'Angebot' : 'Angebote'} · Karten tauschen & chatten`
+                  : 'Karten tauschen, Angebote stellen & mit anderen Trainern chatten'}
+              </span>
+            </span>
+            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-primary">
+              <ChevronRight size={16} />
+            </span>
+          </button>
         </section>
       )}
 

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { X, Minus, Plus, Heart, Package } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, Minus, Plus, Heart, Package, Info } from 'lucide-react';
 import { SearchResult } from '@/types';
-import { fmtEur } from '@/lib/api';
+import { fmtEur, getTradeDemand } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import GradePicker from '@/components/GradePicker';
 
@@ -84,6 +84,19 @@ export default function AddCardSheet({
   initial?: Partial<AddCardOptions>;
 }) {
   const { t, cardName } = useLanguage();
+  const [demand, setDemand] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    if (!card.id) return;
+    getTradeDemand(card.id)
+      .then((r) => {
+        if (alive && r && typeof r.count === 'number') setDemand(r.count);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [card.id]);
   const hints = card.scan_hints || {};
   const init = initial || {};
   const isEdit = mode === 'edit';
@@ -511,6 +524,20 @@ export default function AddCardSheet({
             />
           </button>
         </div>
+        )}
+
+        {demand > 0 && (
+          <div className="mb-3 flex items-start gap-2 rounded-2xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-[11px] font-semibold text-primary">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            <span>
+              <span className="font-extrabold">
+                {demand} {demand === 1 ? 'Trainer sucht' : 'Trainer suchen'} diese Karte
+              </span>
+              <span className="block text-[10px] font-medium text-dim">
+                In der Tauschbörse kannst du sie anbieten oder Tauschangebote ansehen.
+              </span>
+            </span>
+          </div>
         )}
 
         <button

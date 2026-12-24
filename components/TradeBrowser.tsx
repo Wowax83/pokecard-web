@@ -1,0 +1,628 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Info,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { Card } from '@/types';
+import {
+  createTradeOffer,
+  deleteTradeOffer,
+  effectiveValue,
+  fmtEur,
+  getCollection,
+  getTradeOffers,
+  getTradeThread,
+  getTradeThreads,
+  sendTradeMessage,
+  tradeInterest,
+  TradeOffer,
+  TradeThread,
+  TradeThreadDetail,
+} from '@/lib/api';
+
+function flag(l?: string): string {
+  const k = (l || 'DE').toUpperCase();
+  if (k === 'DE') return '🇩🇪';
+  if (k === 'EN') return '🇬🇧';
+  if (k === 'JA' || k === 'JP') return '🇯🇵';
+  if (k === 'KO' || k === 'KR') return '🇰🇷';
+  if (k === 'ZH-CN' || k === 'CN') return '🇨🇳';
+  if (k === 'ZH-TW' || k === 'TW') return '🇹🇼';
+  return '';
+}
+
+export default function TradeBrowser({
+  onBack,
+  initialCardId,
+}: {
+  onBack: () => void;
+  initialCardId?: string;
+}) {
+  const [tab, setTab] = useState<'market' | 'mine' | 'chats'>('market');
+  const [offers, setOffers] = useState<TradeOffer[]>([]);
+  const [threads, setThreads] = useState<TradeThread[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [thread, setThread] = useState<TradeThreadDetail | null>(null);
+  const [chatText, setChatText] = useState('');
+  const [sending, setSending] = useState(false);
+
+  // „Karte anbieten“
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [myCards, setMyCards] = useState<Card[] | null>(null);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [note, setNote] = useState('');
+  const [picked, setPicked] = useState<Card | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [o, t] = await Promise.all([
+        getTradeOffers(initialCardId),
+        getTradeThreads(),
+      ]);
+      setOffers(o.offers || []);
+      setThreads(t.threads || []);
+    } catch (e) {
+      setMsg((e as Error).message || 'Laden fehlgeschlagen');
+    } finally {
+      setLoading(false);
+    }
+  }, [initialCardId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const myOffers = useMemo(() => offers.filter((o) => o.mine), [offers]);
+  const marketOffers = useMemo(() => offers.filter((o) => !o.mine), [offers]);
+  const unreadTotal = useMemo(() => threads.reduce((n, t) => n + (t.unread || 0), 0), [threads]);
+
+  async function openChat(threadId: number) {
+    try {
+      const d = await getTradeThread(threadId);
+      setThread(d);
+      setChatText('');
+      setThreads((prev) => prev.map((t) => (t.id === threadId ? { ...t, unread: 0 } : t)));
+    } catch (e) {
+      setMsg((e as Error).message || 'Chat konnte nicht geladen werden');
+    }
+  }
+
+  async function startChat(o: TradeOffer) {
+    try {
+      const r = await tradeInterest(o.id);
+      if (r.thread_id) await openChat(r.thread_id);
+      load();
+    } catch (e) {
+      setMsg((e as Error).message || 'Chat konnte nicht gestartet werden');
+    }
+  }
+
+  async function sendMessage() {
+    if (!thread || !chatText.trim() || sending) return;
+    setSending(true);
+    try {
+      await sendTradeMessage(thread.thread.id, chatText.trim());
+      setChatText('');
+      const d = await getTradeThread(thread.thread.id);
+      setThread(d);
+    } catch (e) {
+      setMsg((e as Error).message || 'Senden fehlgeschlagen');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function openPicker() {
+    setPickerOpen(true);
+    setPicked(null);
+    setNote('');
+    setPickerQuery('');
+    if (!myCards) {
+      try {
+        const list = await getCollection();
+        setMyCards(list.filter((c) => !c.wishlist));
+      } catch {
+        setMsg('Sammlung konnte nicht geladen werden');
+        setPickerOpen(false);
+      }
+    }
+  }
+
+  async function submitOffer() {
+    if (!picked || creating) return;
+    setCreating(true);
+    try {
+      const r = await createTradeOffer({
+        card_id: picked.card_id,
+        name: picked.name,
+        set_name: picked.set_name,
+        number: picked.number,
+        image_url: picked.image_url,
+        language: picked.language || 'DE',
+        condition: picked.condition || 'NM',
+        quantity: 1,
+        note: note.trim(),
+      });
+      if (!r.ok) {
+        setMsg(r.error || 'Angebot konnte nicht erstellt werden');
+      } else {
+        setPickerOpen(false);
+        setTab('mine');
+        await load();
+      }
+    } catch (e) {
+      setMsg((e as Error).message || 'Angebot konnte nicht erstellt werden');
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  const visibleCards = useMemo(() => {
+    if (!myCards) return [];
+    const q = pickerQuery.trim().toLowerCase();
+    const base = q
+      ? myCards.filter(
+          (c) =>
+            (c.name || '').toLowerCase().includes(q) ||
+            (c.set_name || '').toLowerCase().includes(q) ||
+            (c.number || '').toLowerCase().includes(q),
+        )
+      : [...myCards].sort((a, b) => effectiveValue(b) - effectiveValue(a));
+    return base.slice(0, 60);
+  }, [myCards, pickerQuery]);
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl">
+      {/* Kopf */}
+      <div className="sticky top-0 z-10 border-b border-white/5 bg-[#050a14]/80 px-4 pb-2 pt-3 backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          {thread ? (
+            <button
+              onClick={() => {
+                setThread(null);
+                load();
+              }}
+              aria-label="Zurück"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-foreground"
+            >
+              <ArrowLeft size={17} />
+            </button>
+          ) : (
+            <button
+              onClick={onBack}
+              aria-label="Zurück"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-foreground"
+            >
+              <ArrowLeft size={17} />
+            </button>
+          )}
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/70 bg-gradient-to-br from-primary/25 to-sky-500/10 text-primary shadow-[0_0_18px_-4px_var(--primary)]">
+              <ArrowLeftRight size={17} />
+            </span>
+            <div>
+              <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[19px] font-black leading-none tracking-tight text-transparent">
+                Tauschbörse
+              </div>
+              <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.28em] text-dim">
+                Tauschen · Chatten
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={load}
+            aria-label="Aktualisieren"
+            className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-dim"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+
+        {!thread && (
+          <div className="mt-3 flex gap-1 rounded-full border border-white/10 bg-white/5 p-1">
+            {(
+              [
+                ['market', `Marktplatz${marketOffers.length ? ` · ${marketOffers.length}` : ''}`],
+                ['mine', `Meine Angebote${myOffers.length ? ` · ${myOffers.length}` : ''}`],
+                ['chats', `Nachrichten${unreadTotal ? ` · ${unreadTotal}` : ''}`],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`flex-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition ${
+                  tab === id ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]' : 'text-dim'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {msg && (
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-2xl border border-primary/25 bg-primary/10 px-3 py-2 text-[11px] font-semibold text-primary">
+          <Info size={14} className="shrink-0" />
+          <span className="flex-1">{msg}</span>
+          <button onClick={() => setMsg('')} aria-label="Schließen">
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Chat-Ansicht */}
+      {thread ? (
+        <div className="px-4 pt-4">
+          <div className="glass flex items-center gap-3 p-3">
+            {thread.thread.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={thread.thread.image_url}
+                alt={thread.thread.name}
+                className="h-16 w-12 rounded-lg border border-white/10 object-cover"
+              />
+            ) : (
+              <span className="flex h-16 w-12 items-center justify-center rounded-lg bg-white/5 text-[9px] text-dim">
+                Karte
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-extrabold">{thread.thread.name}</div>
+              <div className="truncate text-[10px] text-dim">
+                {thread.thread.set_name} · #{thread.thread.number} · {flag(thread.thread.language)}{' '}
+                {thread.thread.condition}
+              </div>
+              <div className="mt-0.5 text-[10px] font-bold text-primary">Chat mit @{thread.thread.username}</div>
+            </div>
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {thread.messages.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-white/15 p-4 text-center text-[11px] text-dim">
+                Noch keine Nachrichten – schreib @{thread.thread.username} an und schlagt einen Tausch vor.
+              </div>
+            )}
+            {thread.messages.map((m) => (
+              <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-[12px] leading-snug ${
+                    m.mine
+                      ? 'bg-primary text-background'
+                      : 'border border-white/10 bg-white/[0.06] text-foreground backdrop-blur'
+                  }`}
+                >
+                  <div>{m.body}</div>
+                  <div className={`mt-1 text-[8px] ${m.mine ? 'text-background/70' : 'text-dim'}`}>
+                    {m.sender} · {(m.created_at || '').slice(11, 16)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-center gap-2">
+            <input
+              value={chatText}
+              onChange={(e) => setChatText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') sendMessage();
+              }}
+              placeholder="Nachricht schreiben…"
+              maxLength={500}
+              className="flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-[13px] outline-none placeholder:text-dim focus:border-primary/60"
+            />
+            <button
+              onClick={sendMessage}
+              disabled={sending || !chatText.trim()}
+              aria-label="Senden"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_20px_-8px_var(--primary)] disabled:opacity-40"
+            >
+              <Send size={16} />
+            </button>
+          </div>
+        </div>
+      ) : tab === 'market' ? (
+        <div className="px-4 pt-4">
+          {loading && offers.length === 0 ? (
+            <div className="py-10 text-center text-sm text-dim">Lade Angebote…</div>
+          ) : marketOffers.length === 0 ? (
+            <div className="glass flex flex-col items-center gap-2 p-6 text-center">
+              <ArrowLeftRight size={26} className="text-primary" />
+              <div className="text-[13px] font-bold">Noch keine Tauschangebote</div>
+              <div className="text-[11px] text-dim">
+                Stelle eine Karte aus deiner Sammlung ein und andere Trainer können dir eine Nachricht schicken.
+              </div>
+              <button
+                onClick={() => {
+                  setTab('mine');
+                  openPicker();
+                }}
+                className="mt-1 rounded-full bg-gradient-to-r from-primary to-emerald-400 px-4 py-2 text-[11px] font-extrabold text-background"
+              >
+                Karte anbieten
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {marketOffers.map((o) => (
+                <div key={o.id} className="glass flex gap-3 p-3">
+                  {o.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={o.image_url}
+                      alt={o.name}
+                      loading="lazy"
+                      className="h-[92px] w-[66px] shrink-0 rounded-lg border border-white/10 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-[92px] w-[66px] shrink-0 items-center justify-center rounded-lg bg-white/5 text-[9px] text-dim">
+                      Karte
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-extrabold">{o.name}</div>
+                    <div className="truncate text-[10px] text-dim">
+                      {o.set_name} · #{o.number}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-dim">
+                      <span className="rounded-full bg-white/5 px-2 py-0.5">
+                        @{o.username}
+                      </span>
+                      <span className="rounded-full bg-white/5 px-2 py-0.5">
+                        {flag(o.language)} {o.condition}
+                      </span>
+                      {o.quantity > 1 && (
+                        <span className="rounded-full bg-white/5 px-2 py-0.5">{o.quantity}×</span>
+                      )}
+                    </div>
+                    {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
+                    {o.demand > 0 && (
+                      <div className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
+                        <Info size={12} />
+                        {o.demand} {o.demand === 1 ? 'Trainer sucht' : 'Trainer suchen'} diese Karte
+                      </div>
+                    )}
+                    <button
+                      onClick={() => startChat(o)}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary to-emerald-400 px-3 py-1.5 text-[11px] font-extrabold text-background shadow-[0_6px_16px_-8px_var(--primary)] active:scale-95"
+                    >
+                      <MessageCircle size={13} /> Tauschangebot ansehen
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : tab === 'mine' ? (
+        <div className="px-4 pt-4">
+          <button
+            onClick={openPicker}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 py-2.5 text-[12px] font-extrabold text-primary active:scale-[0.99]"
+          >
+            <Plus size={15} /> Karte aus meiner Sammlung anbieten
+          </button>
+          {myOffers.length === 0 ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-white/15 p-5 text-center text-[11px] text-dim">
+              Du hast noch keine Karte zum Tausch angeboten.
+            </div>
+          ) : (
+            <div className="mt-3 space-y-2.5">
+              {myOffers.map((o) => (
+                <div key={o.id} className="glass flex gap-3 p-3">
+                  {o.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={o.image_url}
+                      alt={o.name}
+                      loading="lazy"
+                      className="h-[80px] w-[58px] shrink-0 rounded-lg border border-white/10 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-[80px] w-[58px] shrink-0 items-center justify-center rounded-lg bg-white/5 text-[9px] text-dim">
+                      Karte
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-extrabold">{o.name}</div>
+                    <div className="truncate text-[10px] text-dim">
+                      {o.set_name} · #{o.number} · {flag(o.language)} {o.condition}
+                    </div>
+                    {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
+                    <div className="mt-1.5 text-[10px] font-bold text-primary">
+                      {o.interests > 0
+                        ? `${o.interests} ${o.interests === 1 ? 'Interessent' : 'Interessenten'} · Nachrichten ansehen`
+                        : 'Noch keine Anfragen'}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      await deleteTradeOffer(o.id);
+                      load();
+                    }}
+                    aria-label="Angebot löschen"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-loss/15 text-loss"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="px-4 pt-4">
+          {threads.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-[11px] text-dim">
+              Noch keine Nachrichten – starte bei einem Angebot einen Chat.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {threads.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => openChat(t.id)}
+                  className="glass flex w-full items-center gap-3 p-3 text-left active:scale-[0.99]"
+                >
+                  {t.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={t.image_url}
+                      alt={t.name}
+                      loading="lazy"
+                      className="h-14 w-10 shrink-0 rounded-md border border-white/10 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-white/5 text-[8px] text-dim">
+                      Karte
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[12px] font-extrabold">{t.name}</span>
+                      {t.unread > 0 && (
+                        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-extrabold text-background">
+                          {t.unread}
+                        </span>
+                      )}
+                    </div>
+                    <div className="truncate text-[10px] text-dim">
+                      @{t.username} · {t.is_owner ? 'dein Angebot' : 'dein Interesse'}
+                    </div>
+                    <div className="mt-0.5 truncate text-[11px] text-foreground/80">
+                      {t.last_message || 'Noch keine Nachricht'}
+                    </div>
+                  </div>
+                  <MessageCircle size={16} className="shrink-0 text-dim" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Karte auswählen */}
+      {pickerOpen && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 md:items-center">
+          <div className="sheet-in flex max-h-[84vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-t border-primary/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 shadow-[0_-18px_50px_-12px_rgba(46,230,214,0.25)] backdrop-blur-2xl md:max-h-[80vh] md:rounded-3xl md:border md:border-primary/25">
+            <div className="flex items-center justify-between px-4 pb-2 pt-3">
+              <div className="text-[15px] font-extrabold">Karte anbieten</div>
+              <button
+                onClick={() => setPickerOpen(false)}
+                aria-label="Schließen"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-dim"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            {picked ? (
+              <div className="overflow-y-auto px-4 pb-5">
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                  {picked.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={picked.image_url}
+                      alt={picked.name}
+                      className="h-20 w-14 rounded-lg object-cover"
+                    />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-extrabold">{picked.name}</div>
+                    <div className="truncate text-[10px] text-dim">
+                      {picked.set_name} · #{picked.number} · {flag(picked.language)} {picked.condition}
+                    </div>
+                  </div>
+                  <button onClick={() => setPicked(null)} className="text-[11px] font-bold text-primary">
+                    ändern
+                  </button>
+                </div>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="Notiz (z. B. Zustand, Wunschkarten für den Tausch …)"
+                  className="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
+                />
+                <button
+                  onClick={submitOffer}
+                  disabled={creating}
+                  className="mt-3 w-full rounded-full bg-gradient-to-r from-primary to-emerald-400 py-3 text-[14px] font-extrabold text-background shadow-[0_8px_20px_-8px_var(--primary)] disabled:opacity-50"
+                >
+                  {creating ? 'Stelle ein…' : 'Angebot einstellen'}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="px-4 pb-2">
+                  <div className="relative">
+                    <Search
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-dim"
+                    />
+                    <input
+                      value={pickerQuery}
+                      onChange={(e) => setPickerQuery(e.target.value)}
+                      placeholder="Karte suchen…"
+                      className="w-full rounded-full border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
+                    />
+                  </div>
+                </div>
+                <div className="overflow-y-auto px-4 pb-5">
+                  {!myCards ? (
+                    <div className="py-6 text-center text-[12px] text-dim">Lade Sammlung…</div>
+                  ) : visibleCards.length === 0 ? (
+                    <div className="py-6 text-center text-[12px] text-dim">Keine Karten gefunden.</div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {visibleCards.map((c) => (
+                        <button
+                          key={c.id}
+                          onClick={() => setPicked(c)}
+                          className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-left active:scale-[0.99]"
+                        >
+                          {c.image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={c.image_url}
+                              alt={c.name}
+                              loading="lazy"
+                              className="h-12 w-9 shrink-0 rounded-md object-cover"
+                            />
+                          ) : null}
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[12px] font-bold">{c.name}</div>
+                            <div className="truncate text-[10px] text-dim">
+                              {c.set_name} · #{c.number}
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-[11px] font-bold text-primary">
+                            {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
