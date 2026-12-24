@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Card, SearchResult } from '@/types';
+import PokeLogo from '@/components/PokeLogo';
 import {
   createTradeOffer,
   deleteTradeOffer,
@@ -432,9 +433,7 @@ export default function TradeBrowser({
             </button>
           )}
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/70 bg-gradient-to-br from-primary/25 to-sky-500/10 text-primary shadow-[0_0_18px_-4px_var(--primary)]">
-              <ArrowLeftRight size={17} />
-            </span>
+            <PokeLogo size={38} />
             <div>
               <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[19px] font-black leading-none tracking-tight text-transparent">
                 Tauschbörse

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import PokeLogo from '@/components/PokeLogo';
 import {
   ArrowDownRight,
   ArrowLeftRight,
@@ -775,10 +776,7 @@ export default function HomeDashboard({
 
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/80 bg-gradient-to-br from-primary/25 to-sky-500/10 shadow-[0_0_18px_-4px_var(--primary)]">
-            <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-primary/80" />
-            <span className="relative h-2.5 w-2.5 rounded-full border-2 border-primary bg-[#050a14]" />
-          </span>
+          <PokeLogo size={38} />
           <div>
             <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
               PokéScan

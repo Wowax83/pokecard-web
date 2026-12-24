@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import PokeLogo from '@/components/PokeLogo';
 import {
   Bell,
   Database,
@@ -327,10 +328,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   return (
     <div className="px-5 pb-28 pt-6">
       <div className="flex items-center gap-2.5">
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/80 bg-gradient-to-br from-primary/25 to-sky-500/10 shadow-[0_0_18px_-4px_var(--primary)]">
-          <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-primary/80" />
-          <span className="relative h-2.5 w-2.5 rounded-full border-2 border-primary bg-[#050a14]" />
-        </span>
+        <PokeLogo size={38} />
         <div>
           <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
             {t('settings.title')}
@@ -661,9 +659,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
         <div className="overflow-hidden card">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-sm font-extrabold text-primary">
-                PS
-              </span>
+              <PokeLogo size={36} />
               <div>
                 <div className="text-sm font-semibold">PokéScan</div>
                 <div className="text-xs text-dim">Version {APP_VERSION} · Web-App</div>

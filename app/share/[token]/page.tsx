@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
+import PokeLogo from '@/components/PokeLogo';
 import { getSharedCollection, fmtEur, type SharedCollection } from '@/lib/api';
 
 export default function SharedCollectionPage() {
@@ -33,11 +34,14 @@ export default function SharedCollectionPage() {
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       <div className="rounded-3xl border border-edge bg-surface p-5">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="flex items-start gap-3">
+            <PokeLogo size={42} />
+            <div>
             <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-dim">PokéScan-Sammlung</div>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">{data.username || 'Sammlung'}</h1>
             <div className="mt-0.5 text-xs text-dim">
               {data.count} Karten ({data.units} Stück) · Stand {data.updated}
+            </div>
             </div>
           </div>
           <button
@@ -82,7 +86,9 @@ export default function SharedCollectionPage() {
           </div>
         ))}
       </div>
-      <div className="mt-6 text-center text-[10px] text-dim">Bereitgestellt mit PokéScan</div>
+      <div className="mt-6 flex items-center justify-center gap-2 text-[10px] text-dim">
+        <PokeLogo size={20} /> Bereitgestellt mit PokéScan
+      </div>
     </div>
   );
 }
