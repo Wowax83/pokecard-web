@@ -92,6 +92,8 @@ export default function CollectionList({
   const [editOpen, setEditOpen] = useState(false);
   const [gradeFilter, setGradeFilter] = useState<'all' | 'graded' | 'raw'>('all');
   const [ppOnly, setPpOnly] = useState(false);
+  const [editionOnly, setEditionOnly] = useState(false);
+  const [stampOnly, setStampOnly] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -338,6 +340,8 @@ export default function CollectionList({
     if (gradeFilter === 'graded' && !c.grade) return false;
     if (gradeFilter === 'raw' && c.grade) return false;
     if (ppOnly && !((c.purchase_price || 0) > 0)) return false;
+    if (editionOnly && c.edition !== '1st') return false;
+    if (stampOnly && !c.stamp) return false;
     return true;
   });
   const sorted = [...visible].sort((a, b) => {
@@ -453,6 +457,22 @@ export default function CollectionList({
             }`}
           >
             mit Kaufpreis
+          </button>
+          <button
+            onClick={() => setEditionOnly((v) => !v)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+              editionOnly ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+            }`}
+          >
+            1. Edition
+          </button>
+          <button
+            onClick={() => setStampOnly((v) => !v)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+              stampOnly ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+            }`}
+          >
+            Stempel
           </button>
           <button
             onClick={() => {

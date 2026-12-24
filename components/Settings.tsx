@@ -15,6 +15,7 @@ import {
   Share2,
   Sun,
   Trash2,
+  Upload,
   User as UserIcon,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
   register,
   logout,
   exportCollectionCsv,
+  importCollectionCsv,
   createShareLink,
   getPushStatus,
   sendTestPush,
@@ -141,6 +143,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   const [sharedUrl, setSharedUrl] = useState('');
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -293,6 +296,27 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       setNotice('Sammlung als CSV exportiert');
     } catch {
       setNotice('CSV-Export fehlgeschlagen');
+    }
+  }
+
+  async function importCollectionCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImportBusy(true);
+    setNotice('Importiere Sammlung …');
+    try {
+      const r = await importCollectionCsv(file);
+      setNotice(
+        `Importiert: ${r.imported} neu, ${r.updated} ergänzt` +
+          (r.skipped ? `, ${r.skipped} übersprungen` : '') +
+          (r.errors?.length ? ` · ${r.errors[0]}` : ''),
+      );
+      window.setTimeout(() => window.location.reload(), 1400);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'CSV-Import fehlgeschlagen');
+    } finally {
+      setImportBusy(false);
     }
   }
 
@@ -595,6 +619,30 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
               </span>
             </span>
           </button>
+          <label
+            className={`flex w-full cursor-pointer items-center justify-between border-t border-edge px-4 py-3.5 text-left ${
+              importBusy ? 'pointer-events-none opacity-60' : ''
+            }`}
+          >
+            <span className="flex items-center gap-3">
+              <Upload size={16} className="text-dim" />
+              <span>
+                <span className="block text-sm font-semibold">
+                  {importBusy ? 'Sammlung wird importiert …' : 'Sammlung importieren (CSV)'}
+                </span>
+                <span className="block text-xs text-dim">
+                  CSV aus PokéScan/Excel (Semikolon oder Komma) – neue Karten werden ergänzt
+                </span>
+              </span>
+            </span>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={importCollectionCsvFile}
+              disabled={importBusy}
+            />
+          </label>
           <button
             onClick={shareCollection}
             className="flex w-full items-center justify-between border-t border-edge px-4 py-3.5 text-left"

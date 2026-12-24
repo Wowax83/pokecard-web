@@ -694,6 +694,22 @@ export async function exportCollectionCsv(): Promise<Blob> {
   return r.blob();
 }
 
+export async function importCollectionCsv(
+  file: File,
+): Promise<{ ok: boolean; imported: number; updated: number; skipped: number; errors: string[] }> {
+  const fd = new FormData();
+  fd.append('file', file, file.name || 'sammlung.csv');
+  const r = await fetch(`${API_URL}/api/collection/import`, {
+    method: 'POST',
+    body: fd,
+    headers: authHeaders(),
+    cache: 'no-store',
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || `Import fehlgeschlagen (${r.status})`);
+  return d;
+}
+
 export async function getSetCompletion(): Promise<SetCompletion[]> {
   return fetchJson<SetCompletion[]>('/api/sets/completion');
 }
