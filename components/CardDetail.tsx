@@ -611,7 +611,7 @@ export default function CardDetail<T extends CardDetailData>({
             <span className="text-sm font-semibold text-foreground">
               {card.wishlist ? 'Gesuch aufgeben' : 'Verkauf & Tausch'}
             </span>
-            {(card.for_sale || card.for_trade) && (
+            {!!(card.for_sale || card.for_trade) && (
               <button
                 onClick={() => onOpenTrade?.()}
                 className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary active:scale-95"
@@ -707,7 +707,7 @@ export default function CardDetail<T extends CardDetailData>({
         </div>
       )}
 
-      {(card.sealed || card.sealed_promo) && (
+      {!!(card.sealed || card.sealed_promo) && (
         <div className="mt-4 flex items-center justify-between gap-3 panel px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="icon-badge h-8 w-8 shrink-0">
