@@ -9,11 +9,14 @@ import {
   getCollection,
   getDeck,
   getDecks,
+  getMetaDecks,
+  importMetaDeck,
   removeDeckCard,
   renameDeck,
   updateDeckCard,
   type DeckDetail,
   type DeckSummary,
+  type MetaDeck,
 } from '@/lib/api';
 import type { Card } from '@/types';
 
@@ -37,6 +40,9 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [owned, setOwned] = useState<Card[] | null>(null);
   const [query, setQuery] = useState('');
+  const [metaDecks, setMetaDecks] = useState<MetaDeck[]>([]);
+  const [metaLoading, setMetaLoading] = useState(true);
+  const [openMeta, setOpenMeta] = useState<string | null>(null);
 
   async function loadDecks() {
     setLoading(true);
@@ -52,6 +58,10 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     loadDecks();
+    getMetaDecks()
+      .then((r) => setMetaDecks(r.decks || []))
+      .catch(() => {})
+      .finally(() => setMetaLoading(false));
   }, []);
 
   async function openDeck(id: number) {
@@ -74,6 +84,21 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
     if (!active) return;
     const d = await getDeck(active.deck.id);
     setActive(d);
+  }
+
+  async function adoptMeta(m: MetaDeck) {
+    setBusy(true);
+    setNotice('');
+    try {
+      const r = await importMetaDeck(m.id);
+      if (!r.ok) throw new Error(r.error || 'Meta-Deck konnte nicht übernommen werden');
+      await loadDecks();
+      if (r.id) await openDeck(r.id);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Meta-Deck konnte nicht übernommen werden');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createNew() {
@@ -226,6 +251,116 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
             </button>
           </div>
 
+          <div className="mb-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[14px] font-extrabold">Meta-Decks – aktuell</h2>
+                <p className="text-[10px] text-dim">
+                  Standard-Meta (Limitless, DLR 2026) · Karten werden mit deiner Sammlung abgeglichen
+                </p>
+              </div>
+            </div>
+            {metaLoading ? (
+              <div className="py-3 text-center text-[11px] text-dim">Lade Meta-Decks …</div>
+            ) : metaDecks.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/10 p-3 text-[11px] text-dim">
+                Keine Meta-Decks verfügbar.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {metaDecks.map((m) => {
+                  const open = openMeta === m.id;
+                  const missingList = m.cards.filter((c) => c.missing > 0);
+                  return (
+                    <div key={m.id} className="rounded-2xl border border-edge/80 bg-white/[0.03] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-[13px] font-extrabold">{m.name}</span>
+                            {m.share != null && (
+                              <span className="rounded-full bg-sky-400/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">
+                                {m.share.toFixed(1)} % Meta
+                              </span>
+                            )}
+                            {m.win_rate != null && (
+                              <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                                {m.win_rate.toFixed(1)} % WR
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 text-[10px] font-semibold text-dim">
+                            {m.owned_cards}/{m.total} Karten vorhanden
+                            {m.missing_cards > 0 ? ` · ${m.missing_cards} fehlen` : ' · komplett'}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            m.coverage >= 90
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : m.coverage >= 50
+                                ? 'bg-amber-400/15 text-amber-300'
+                                : 'bg-rose-500/15 text-rose-300'
+                          }`}
+                        >
+                          {m.coverage} %
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className={`h-full rounded-full ${
+                            m.coverage >= 90 ? 'bg-emerald-400' : m.coverage >= 50 ? 'bg-amber-400' : 'bg-rose-400'
+                          }`}
+                          style={{ width: `${Math.max(4, m.coverage)}%` }}
+                        />
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={() => adoptMeta(m)}
+                          disabled={busy}
+                          className="rounded-full bg-primary px-3 py-1.5 text-[11px] font-extrabold text-background active:scale-95 disabled:opacity-50"
+                        >
+                          Als Deck übernehmen
+                        </button>
+                        <button
+                          onClick={() => setOpenMeta(open ? null : m.id)}
+                          className="rounded-full bg-white/5 px-3 py-1.5 text-[11px] font-bold text-dim"
+                        >
+                          {open ? 'Liste ausblenden' : 'Kartenliste anzeigen'}
+                        </button>
+                        {missingList.length > 0 && (
+                          <span className="truncate text-[10px] text-amber-300/90">
+                            fehlt: {missingList.slice(0, 3).map((c) => `${c.name} (${c.missing}×)`).join(', ')}
+                            {missingList.length > 3 ? ' …' : ''}
+                          </span>
+                        )}
+                      </div>
+                      {open && (
+                        <div className="mt-2 grid grid-cols-1 gap-1 border-t border-edge/70 pt-2 sm:grid-cols-2">
+                          {m.cards.map((c, i) => (
+                            <div key={`${c.name}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="truncate">
+                                <span className="font-bold">{c.count}×</span> {c.name}
+                                {c.set_code ? <span className="text-dim"> ({c.set_code}-{c.number})</span> : null}
+                              </span>
+                              <span
+                                className={`shrink-0 font-bold ${
+                                  c.missing > 0 ? 'text-amber-300' : 'text-emerald-300'
+                                }`}
+                              >
+                                {c.missing > 0 ? `${c.missing} fehlt` : 'vorhanden'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <h2 className="mb-2 text-[14px] font-extrabold">Meine Decks</h2>
           {loading ? (
             <div className="p-5 text-center text-[12px] text-dim">Lade Decks …</div>
           ) : decks.length === 0 ? (

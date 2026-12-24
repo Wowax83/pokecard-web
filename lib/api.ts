@@ -1008,3 +1008,43 @@ export async function removeDeckCard(deckId: number, rowId: number): Promise<{ o
   return fetchJson(`/api/decks/${deckId}/cards/${rowId}`, { method: 'DELETE' });
 }
 
+export interface MetaDeckCard {
+  count: number;
+  name: string;
+  category: string;
+  set_code: string;
+  number: string;
+  owned: number;
+  missing: number;
+  collection_id: number;
+  card_id: string;
+  image_url: string;
+  set_name: string;
+  language: string;
+}
+
+export interface MetaDeck {
+  id: string;
+  name: string;
+  share: number | null;
+  win_rate: number | null;
+  source: string;
+  total: number;
+  owned_cards: number;
+  missing_cards: number;
+  coverage: number;
+  cards: MetaDeckCard[];
+}
+
+export async function getMetaDecks(): Promise<{ decks: MetaDeck[] }> {
+  return fetchJson('/api/decks/meta');
+}
+
+export async function importMetaDeck(id: string): Promise<{ ok: boolean; id?: number; error?: string }> {
+  return fetchJson(`/api/decks/meta/${encodeURIComponent(id)}/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+}
+
