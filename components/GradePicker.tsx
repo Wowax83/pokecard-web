@@ -65,18 +65,20 @@ export default function GradePicker({
                   : 'border-edge/70 bg-surface/70 hover:border-primary/40'
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={logo}
-                alt={id}
-                loading="lazy"
-                className={`max-h-[20px] w-auto max-w-[68%] object-contain transition duration-150 ${
-                  on ? '' : 'opacity-70 grayscale-[30%] hover:opacity-90'
-                }`}
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
+              <span className="flex h-[26px] w-[86%] items-center justify-center rounded-lg bg-white/95 px-1.5 shadow-[0_2px_8px_-4px_rgba(0,0,0,0.5)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logo}
+                  alt={id}
+                  loading="lazy"
+                  className={`max-h-[18px] w-auto max-w-full object-contain transition duration-150 ${
+                    on ? 'scale-[1.03]' : 'opacity-95 hover:opacity-100'
+                  }`}
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              </span>
               {on && (
                 <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-extrabold text-background shadow">
                   ✓
