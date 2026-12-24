@@ -143,7 +143,7 @@ export default function CameraScanner({
     multiLastRef.current = Date.now();
     if (manual) setMultiBusy(true);
     try {
-      const blob = await grabBlob(1400, 0.86, false);
+      const blob = manual ? await grabBlob(2200, 0.92, false) : await grabBlob(1800, 0.9, false);
       if (!blob) return;
       const res = await scanMulti(blob);
       let items = res.cards || [];
@@ -170,7 +170,7 @@ export default function CameraScanner({
     if (!running || mode !== 'multi') return;
     const timer = window.setInterval(() => {
       runMulti(false);
-    }, 1800);
+    }, 2200);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, mode, multiItems.length]);
@@ -199,7 +199,7 @@ export default function CameraScanner({
     setZoom('1x');
     lastProbeRef.current = Date.now() + (m === 'multi' ? 0 : 600);
     if (m === 'multi') {
-      setStatus('Mehrere Karten – Binder ins Bild halten');
+      setStatus('Binder-Seite (9 Karten) ins Bild halten');
       window.setTimeout(() => runMulti(true), 350);
     } else {
       setStatus('Karte in den Rahmen halten');
