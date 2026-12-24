@@ -95,21 +95,42 @@ export default function PokedexBrowser({
   const [query, setQuery] = useState('');
   const [showTrophies, setShowTrophies] = useState(false);
   const [detail, setDetail] = useState<DexEntry | null>(null);
+  const [dexLoading, setDexLoading] = useState(true);
+  const [dexError, setDexError] = useState(false);
 
-  useEffect(() => {
+  const loadDex = () => {
     let alive = true;
-    loadPokedex().then((d) => {
-      if (alive) setDex(d);
-    });
+    setDexError(false);
+    setDexLoading(true);
+    loadPokedex()
+      .then((d) => {
+        if (!alive) return;
+        setDex(d);
+        setDexLoading(false);
+        if (!d || d.length === 0) setDexError(true);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setDexError(true);
+        setDexLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  };
+
+  useEffect(() => loadDex(), []);
 
   // Bestand je Nationaldex-Nummer (nur eigene Sammlung, keine Wunschliste)
+  // Namens-Map: deutsche UND englische Namen (je nach Kartensprache) → Nationaldex-Nummer
   const byName = useMemo(() => {
     const m = new Map<string, number>();
-    for (const e of dex) m.set(basePokemonName(e.name), e.id);
+    for (const e of dex) {
+      for (const nm of [e.name, e.nameEn]) {
+        const b = basePokemonName(nm || '');
+        if (b && !m.has(b)) m.set(b, e.id);
+      }
+    }
     return m;
   }, [dex]);
 
@@ -117,8 +138,17 @@ export default function PokedexBrowser({
     const c = new Map<number, number>();
     for (const card of cards) {
       if (card.wishlist) continue;
-      const b = basePokemonName(card.name);
-      const id = byName.get(b);
+      let id: number | null = null;
+      for (const nm of [card.name, card.name_en]) {
+        if (!nm) continue;
+        const b = basePokemonName(nm);
+        if (!b) continue;
+        const hit = byName.get(b);
+        if (hit != null) {
+          id = hit;
+          break;
+        }
+      }
       if (id == null) continue;
       c.set(id, (c.get(id) || 0) + (card.quantity || 1));
     }
@@ -343,7 +373,21 @@ export default function PokedexBrowser({
 
       {/* Grid */}
       {dex.length === 0 ? (
-        <div className="py-10 text-center text-sm text-dim">Lade Pokédex…</div>
+        dexError ? (
+          <div className="py-10 text-center text-sm text-dim">
+            <div>Pokédex konnte nicht geladen werden.</div>
+            <button
+              onClick={loadDex}
+              className="mt-3 rounded-full bg-primary px-4 py-2 text-xs font-bold text-background"
+            >
+              Erneut versuchen
+            </button>
+          </div>
+        ) : (
+          <div className="py-10 text-center text-sm text-dim">
+            {dexLoading ? 'Lade Pokédex…' : 'Keine Daten.'}
+          </div>
+        )
       ) : shown.length === 0 ? (
         <div className="py-10 text-center text-sm text-dim">Keine Treffer.</div>
       ) : (
@@ -469,7 +513,7 @@ export default function PokedexBrowser({
                 </div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-[15px] font-extrabold">
                   <Ruler size={15} className="text-primary" />
-                  {detail.height.toFixed(1).replace('.', ',')} m
+                  {(detail.height || 0).toFixed(1).replace('.', ',')} m
                 </div>
               </div>
               <div className="rounded-2xl border border-edge bg-surface-light/40 p-3">
@@ -478,7 +522,7 @@ export default function PokedexBrowser({
                 </div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-[15px] font-extrabold">
                   <Weight size={15} className="text-primary" />
-                  {detail.weight.toFixed(1).replace('.', ',')} kg
+                  {(detail.weight || 0).toFixed(1).replace('.', ',')} kg
                 </div>
               </div>
             </div>

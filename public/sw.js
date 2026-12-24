@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v3';
+const CACHE = 'pokecard-v4';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  const isStatic = sameOrigin && (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icon'));
+  const isStatic = sameOrigin && (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icon') || url.pathname === '/pokedex.json');
   const isApi = url.pathname.startsWith('/api/');
 
   if (isStatic) {
