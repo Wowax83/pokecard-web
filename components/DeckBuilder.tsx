@@ -14,6 +14,7 @@ import {
   removeDeckCard,
   renameDeck,
   updateDeckCard,
+  wishlistMissingFromDeck,
   type DeckDetail,
   type DeckSummary,
   type MetaDeck,
@@ -84,6 +85,23 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
     if (!active) return;
     const d = await getDeck(active.deck.id);
     setActive(d);
+  }
+
+  async function addMissingToWishlist() {
+    if (!active || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const r = await wishlistMissingFromDeck(active.deck.id);
+      setNotice(
+        `${r.missing} fehlende ${r.missing === 1 ? 'Kopie' : 'Kopien'} auf der Wunschliste` +
+          (r.added || r.updated ? ` (${r.added} neu, ${r.updated} ergänzt)` : ''),
+      );
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Wunschliste konnte nicht aktualisiert werden');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function adoptMeta(m: MetaDeck) {
@@ -433,16 +451,27 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-[12px] font-bold text-dim">
               {active.cards.length} Einträge · {active.missing_total > 0 ? `${active.missing_total} fehlen` : 'alle Kopien vorhanden'}
             </span>
-            <button
-              onClick={() => (pickerOpen ? setPickerOpen(false) : openPicker())}
+            <div className="flex flex-wrap items-center gap-2">
+              {active.missing_total > 0 && (
+                <button
+                  onClick={addMissingToWishlist}
+                  disabled={busy}
+                  className="rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-2 text-[11px] font-extrabold text-sky-300 active:scale-95 disabled:opacity-50"
+                >
+                  Fehlende auf Wunschliste
+                </button>
+              )}
+              <button
+                onClick={() => (pickerOpen ? setPickerOpen(false) : openPicker())}
               className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-2 text-[12px] font-extrabold text-primary active:scale-95"
             >
               <Plus size={14} /> Karte hinzufügen
-            </button>
+              </button>
+            </div>
           </div>
 
           {pickerOpen && (

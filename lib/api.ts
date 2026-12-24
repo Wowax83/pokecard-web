@@ -175,10 +175,21 @@ export const effectiveValue = (c: Card): number => {
     else market = priceDe > 0 ? priceDe : base;
   }
   const cond = c.condition || 'NM';
-  // Zustandspreise (CardTrader) sind sprach-/variantengemischt und dürfen den kuratierten
-  // Sprach-/Marktpreis nicht ersetzen → weiterhin Faktor-Tabelle verwenden.
-  const factor = CONDITION_FACTORS[cond] ?? 1.0;
-  market = market * factor;
+  // LP/PL/PO: echte, sprachbereinigte Zustandspreise nutzen, wenn vorhanden.
+  // NM/M bleiben kuratierter Marktpreis (keine Zustands-Überschreibung).
+  let condUsed = false;
+  if (variantPrice <= 0 && (cond === 'LP' || cond === 'PL' || cond === 'PO')) {
+    const cp = cond === 'LP' ? c.price_lp || 0 : cond === 'PL' ? c.price_pl || 0 : c.price_po || 0;
+    // Nur echte Zustandspreise akzeptieren, die unter dem Marktpreis liegen (sonst Faktor)
+    if (cp > 0 && cp < market * 0.98) {
+      market = cp;
+      condUsed = true;
+    }
+  }
+  if (!condUsed) {
+    const factor = CONDITION_FACTORS[cond] ?? 1.0;
+    market = market * factor;
+  }
   const ebay = c.ebay_sold || 0;
   // Gegradet: Referenz ist der Graded-Preis (manuell/eBay-Graded-Comp), NICHT der Rohkartenpreis.
   // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
@@ -1113,6 +1124,12 @@ export async function updateDeckCard(
 
 export async function removeDeckCard(deckId: number, rowId: number): Promise<{ ok: boolean }> {
   return fetchJson(`/api/decks/${deckId}/cards/${rowId}`, { method: 'DELETE' });
+}
+
+export async function wishlistMissingFromDeck(
+  deckId: number,
+): Promise<{ ok: boolean; added: number; updated: number; missing: number; error?: string }> {
+  return fetchJson(`/api/decks/${deckId}/wishlist-missing`, { method: 'POST' });
 }
 
 export interface MetaDeckCard {

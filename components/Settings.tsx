@@ -43,6 +43,60 @@ import SalesSection from '@/components/SalesSection';
 import { useLanguage } from '@/lib/i18n';
 
 type Theme = 'dark' | 'light';
+
+type SettingsLang = 'de' | 'en' | 'es' | 'fr' | 'it' | 'nl';
+const SETTINGS_I18N: Record<string, Record<SettingsLang, string>> = {
+  appearance: { de: 'Darstellung', en: 'Appearance', es: 'Apariencia', fr: 'Apparence', it: 'Aspetto', nl: 'Weergave' },
+  notifications: { de: 'Benachrichtigungen', en: 'Notifications', es: 'Notificaciones', fr: 'Notifications', it: 'Notifiche', nl: 'Meldingen' },
+  data: { de: 'Sammlung & Daten', en: 'Collection & data', es: 'Colección y datos', fr: 'Collection et données', it: 'Collezione e dati', nl: 'Collectie & gegevens' },
+  about: { de: 'Über', en: 'About', es: 'Acerca de', fr: 'À propos', it: 'Informazioni', nl: 'Over' },
+  currency: { de: 'Währung', en: 'Currency', es: 'Moneda', fr: 'Devise', it: 'Valuta', nl: 'Valuta' },
+  currencyHint: {
+    de: 'Preise werden aus EUR umgerechnet (tagesaktueller Kurs) und überall in der gewählten Währung angezeigt.',
+    en: 'Prices are converted from EUR (daily rate) and shown everywhere in the selected currency.',
+    es: 'Los precios se convierten desde EUR (tipo diario) y se muestran en todos lados en la moneda elegida.',
+    fr: 'Les prix sont convertis depuis EUR (taux du jour) et affichés partout dans la devise choisie.',
+    it: 'I prezzi vengono convertiti da EUR (tasso giornaliero) e mostrati ovunque nella valuta scelta.',
+    nl: 'Prijzen worden omgerekend vanuit EUR (dagkoers) en overal in de gekozen valuta getoond.',
+  },
+  appearanceLabel: { de: 'Erscheinungsbild', en: 'Appearance', es: 'Tema', fr: 'Apparence', it: 'Tema', nl: 'Weergave' },
+  dark: { de: 'Dunkel', en: 'Dark', es: 'Oscuro', fr: 'Sombre', it: 'Scuro', nl: 'Donker' },
+  light: { de: 'Hell', en: 'Light', es: 'Claro', fr: 'Clair', it: 'Chiaro', nl: 'Licht' },
+  cardLangHint: {
+    de: 'Bevorzugte Sprache für neue Karten (Scan & Suche)',
+    en: 'Preferred language for new cards (scan & search)',
+    es: 'Idioma preferido para nuevas cartas (escaneo y búsqueda)',
+    fr: 'Langue préférée pour les nouvelles cartes (scan et recherche)',
+    it: 'Lingua preferita per le nuove carte (scansione e ricerca)',
+    nl: 'Voorkeurstaal voor nieuwe kaarten (scan & zoeken)',
+  },
+  priceChanges: { de: 'Preisänderungen', en: 'Price changes', es: 'Cambios de precio', fr: 'Variations de prix', it: 'Variazioni di prezzo', nl: 'Prijsveranderingen' },
+  wishlistAlerts: { de: 'Wunschliste', en: 'Wishlist', es: 'Lista de deseos', fr: 'Liste de souhaits', it: 'Lista dei desideri', nl: 'Verlanglijst' },
+  pushDevice: { de: 'Push aufs Gerät', en: 'Push to device', es: 'Push al dispositivo', fr: 'Push sur l’appareil', it: 'Push sul dispositivo', nl: 'Push naar apparaat' },
+  pushWhich: { de: 'Welche Push-Nachrichten?', en: 'Which push notifications?', es: '¿Qué notificaciones push?', fr: 'Quelles notifications push ?', it: 'Quali notifiche push?', nl: 'Welke pushmeldingen?' },
+  testPush: { de: 'Test senden', en: 'Send test', es: 'Enviar prueba', fr: 'Envoyer un test', it: 'Invia test', nl: 'Test sturen' },
+  disablePush: { de: 'Deaktivieren', en: 'Disable', es: 'Desactivar', fr: 'Désactiver', it: 'Disattiva', nl: 'Uitschakelen' },
+  enablePush: { de: 'Push aktivieren', en: 'Enable push', es: 'Activar push', fr: 'Activer le push', it: 'Attiva push', nl: 'Push inschakelen' },
+  priceUpdate: { de: 'Preis-Aktualisierung', en: 'Price updates', es: 'Actualización de precios', fr: 'Mise à jour des prix', it: 'Aggiornamento prezzi', nl: 'Prijsupdate' },
+  automatic: { de: 'Automatisch', en: 'Automatic', es: 'Automático', fr: 'Automatique', it: 'Automatico', nl: 'Automatisch' },
+  exportJson: { de: 'Sammlung exportieren (JSON)', en: 'Export collection (JSON)', es: 'Exportar colección (JSON)', fr: 'Exporter la collection (JSON)', it: 'Esporta collezione (JSON)', nl: 'Collectie exporteren (JSON)' },
+  exportCsv: { de: 'Sammlung exportieren (CSV)', en: 'Export collection (CSV)', es: 'Exportar colección (CSV)', fr: 'Exporter la collection (CSV)', it: 'Esporta collezione (CSV)', nl: 'Collectie exporteren (CSV)' },
+  importCsv: { de: 'Sammlung importieren (CSV)', en: 'Import collection (CSV)', es: 'Importar colección (CSV)', fr: 'Importer la collection (CSV)', it: 'Importa collezione (CSV)', nl: 'Collectie importeren (CSV)' },
+  shareLink: { de: 'Sammlungs-Link teilen', en: 'Share collection link', es: 'Compartir enlace de colección', fr: 'Partager le lien de collection', it: 'Condividi link collezione', nl: 'Collectielink delen' },
+  clearCache: { de: 'Cache leeren', en: 'Clear cache', es: 'Borrar caché', fr: 'Vider le cache', it: 'Svuota cache', nl: 'Cache wissen' },
+  serverStatus: { de: 'Server-Status', en: 'Server status', es: 'Estado del servidor', fr: 'État du serveur', it: 'Stato server', nl: 'Serverstatus' },
+  active: { de: 'aktiv', en: 'active', es: 'activo', fr: 'actif', it: 'attivo', nl: 'actief' },
+  off: { de: 'aus', en: 'off', es: 'desactivado', fr: 'désactivé', it: 'spento', nl: 'uit' },
+  online: { de: 'Online', en: 'Online', es: 'En línea', fr: 'En ligne', it: 'Online', nl: 'Online' },
+  offline: { de: 'Offline', en: 'Offline', es: 'Sin conexión', fr: 'Hors ligne', it: 'Offline', nl: 'Offline' },
+};
+
+function settingsText(lang: string, key: string): string {
+  const row = SETTINGS_I18N[key];
+  if (!row) return key;
+  return row[(lang as SettingsLang) || 'de'] || row.de || key;
+}
+
 type AuthMode = 'login' | 'register';
 
 function readStoredTheme(): Theme {
@@ -117,6 +171,7 @@ const APP_VERSION = '1.0.0';
 
 export default function Settings({ user, onLogin, onLogout }: Props) {
   const { appLang, cardLang, setAppLang, setCardLang, t } = useLanguage();
+  const s = (key: string) => settingsText(appLang, key);
   const [theme, setTheme] = useState<Theme>('dark');
   const [mode, setMode] = useState<AuthMode>('login');
   const [username, setUsername] = useState('');
@@ -498,7 +553,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
 
       {/* Darstellung */}
       <div className="mt-7">
-        <SectionTitle icon={<Palette size={15} />} title="Darstellung" />
+        <SectionTitle icon={<Palette size={15} />} title={s('appearance')} />
         <div className="glass space-y-3 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -506,9 +561,9 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                 {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
               </span>
               <div>
-                <div className="text-sm font-semibold">Erscheinungsbild</div>
+                <div className="text-sm font-semibold">{s('appearanceLabel')}</div>
                 <div className="text-xs text-dim">
-                  {theme === 'dark' ? 'Dunkel' : 'Hell'}
+                  {theme === 'dark' ? s('dark') : s('light')}
                 </div>
               </div>
             </div>
@@ -546,7 +601,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           <div className="border-t border-edge pt-3">
             <div className="mb-1.5 text-sm font-semibold">{t('settings.cardLang')}</div>
             <div className="mb-2 text-xs text-dim">
-              Bevorzugte Sprache für neue Karten (Scan &amp; Suche)
+              {s('cardLangHint')}
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {(
@@ -574,10 +629,10 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
 
           <div className="border-t border-edge pt-3">
             <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
-              <Coins size={14} className="text-dim" /> Währung
+              <Coins size={14} className="text-dim" /> {s('currency')}
             </div>
             <div className="mb-2 text-xs text-dim">
-              Preise werden aus EUR umgerechnet (tagesaktueller Kurs) und überall in der gewählten Währung angezeigt.
+              {s('currencyHint')}
             </div>
             <select
               value={currency}
@@ -596,11 +651,11 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
 
       {/* Benachrichtigungen */}
       <div className="mt-7">
-        <SectionTitle icon={<Bell size={15} />} title="Benachrichtigungen" />
+        <SectionTitle icon={<Bell size={15} />} title={s('notifications')} />
         <div className="glass space-y-3 p-4">
           <div className="flex items-center justify-between">
             <div className="pr-4">
-              <div className="text-sm font-semibold">Preisänderungen</div>
+              <div className="text-sm font-semibold">{s('priceChanges')}</div>
               <div className="text-xs text-dim">
                 Hinweis, wenn sich der Wert deiner Sammlung deutlich ändert
               </div>
@@ -613,7 +668,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           </div>
           <div className="flex items-center justify-between border-t border-edge pt-3">
             <div className="pr-4">
-              <div className="text-sm font-semibold">Wunschliste</div>
+              <div className="text-sm font-semibold">{s('wishlistAlerts')}</div>
               <div className="text-xs text-dim">
                 Erinnerung, wenn Karten auf deiner Wunschliste günstiger werden
               </div>
@@ -627,18 +682,18 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
           <div className="border-t border-edge pt-3">
             <div className="flex items-start justify-between gap-3">
               <div className="pr-2">
-                <div className="text-sm font-semibold">Push aufs Gerät</div>
+                <div className="text-sm font-semibold">{s('pushDevice')}</div>
                 <div className="text-xs text-dim">
                   Preisalarm bei Wunschziel &amp; Tagesbewegungen ab 10 % – auch wenn die App geschlossen ist
                 </div>
               </div>
               {pushDevices !== null && pushDevices > 0 ? (
                 <span className="shrink-0 rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-bold text-gain">
-                  aktiv{pushDevices > 1 ? ` · ${pushDevices} Geräte` : ''}
+                  {s('active')}{pushDevices > 1 ? ` · ${pushDevices}` : ''}
                 </span>
               ) : (
                 <span className="shrink-0 rounded-full bg-surface-light px-2 py-0.5 text-[10px] font-bold text-dim">
-                  aus
+                  {s('off')}
                 </span>
               )}
             </div>
@@ -650,14 +705,14 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                     disabled={pushBusy}
                     className="rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-bold text-primary disabled:opacity-50"
                   >
-                    Test senden
+                    {s('testPush')}
                   </button>
                   <button
                     onClick={disablePush}
                     disabled={pushBusy}
                     className="rounded-lg bg-surface-light px-3 py-1.5 text-xs font-bold text-dim disabled:opacity-50"
                   >
-                    Deaktivieren
+                    {s('disablePush')}
                   </button>
                 </>
               ) : (
@@ -666,13 +721,13 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                   disabled={pushBusy}
                   className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-background disabled:opacity-50"
                 >
-                  Push aktivieren
+                  {s('enablePush')}
                 </button>
               )}
             </div>
             {user && (
               <div className="mt-3 space-y-2 border-t border-edge pt-3">
-                <div className="text-[11px] font-semibold text-dim">Welche Push-Nachrichten?</div>
+                <div className="text-[11px] font-semibold text-dim">{s('pushWhich')}</div>
                 {(
                   [
                     ['price_alerts', 'Wunschziel-Alarm', 'Wenn eine Wunschkarte deinen Zielpreis erreicht'],
@@ -703,18 +758,18 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
 
       {/* Sammlung & Daten */}
       <div className="mt-7">
-        <SectionTitle icon={<Database size={15} />} title="Sammlung & Daten" />
+        <SectionTitle icon={<Database size={15} />} title={s('data')} />
         <div className="overflow-hidden glass">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
               <RefreshCw size={16} className="text-dim" />
               <div>
-                <div className="text-sm font-semibold">Preis-Aktualisierung</div>
+                <div className="text-sm font-semibold">{s('priceUpdate')}</div>
                 <div className="text-xs text-dim">Täglich 04:00 Rohpreise · 05:00 Graded</div>
               </div>
             </div>
             <span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-bold text-gain">
-              Automatisch
+              {s('automatic')}
             </span>
           </div>
           <button
@@ -724,7 +779,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <span className="flex items-center gap-3">
               <Download size={16} className="text-dim" />
               <span>
-                <span className="block text-sm font-semibold">Sammlung exportieren (JSON)</span>
+                <span className="block text-sm font-semibold">{s('exportJson')}</span>
                 <span className="block text-xs text-dim">Alle Karten als JSON-Datei sichern</span>
               </span>
             </span>
@@ -736,7 +791,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <span className="flex items-center gap-3">
               <Download size={16} className="text-dim" />
               <span>
-                <span className="block text-sm font-semibold">Sammlung exportieren (CSV)</span>
+                <span className="block text-sm font-semibold">{s('exportCsv')}</span>
                 <span className="block text-xs text-dim">
                   Tabelle für Excel/Sheets (Name, Set, Preis, Kaufpreis, Wert …)
                 </span>
@@ -752,7 +807,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
               <Upload size={16} className="text-dim" />
               <span>
                 <span className="block text-sm font-semibold">
-                  {importBusy ? 'Sammlung wird importiert …' : 'Sammlung importieren (CSV)'}
+                  {importBusy ? '…' : s('importCsv')}
                 </span>
                 <span className="block text-xs text-dim">
                   CSV aus PokéScan/Excel (Semikolon oder Komma) – neue Karten werden ergänzt
@@ -774,7 +829,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <span className="flex items-center gap-3">
               <Share2 size={16} className="text-dim" />
               <span>
-                <span className="block text-sm font-semibold">Sammlungs-Link teilen</span>
+                <span className="block text-sm font-semibold">{s('shareLink')}</span>
                 <span className="block text-xs text-dim">
                   Öffentliche Ansicht (ohne Login) – zeigt Karten &amp; Gesamtwert
                 </span>
@@ -813,7 +868,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <span className="flex items-center gap-3">
               <Trash2 size={16} className="text-dim" />
               <span>
-                <span className="block text-sm font-semibold">Cache leeren</span>
+                <span className="block text-sm font-semibold">{s('clearCache')}</span>
                 <span className="block text-xs text-dim">
                   Zwischenspeicher &amp; Suchverlauf zurücksetzen
                 </span>
@@ -827,7 +882,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
 
       {/* Über */}
       <div className="mt-7">
-        <SectionTitle icon={<Info size={15} />} title="Über" />
+        <SectionTitle icon={<Info size={15} />} title={s('about')} />
         <div className="overflow-hidden glass">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
@@ -839,7 +894,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-edge px-4 py-3">
-            <span className="text-sm text-dim">Server-Status</span>
+            <span className="text-sm text-dim">{s('serverStatus')}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                 online === null
@@ -849,7 +904,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                     : 'bg-loss/15 text-loss'
               }`}
             >
-              {online === null ? 'Prüfe …' : online ? 'Online' : 'Offline'}
+              {online === null ? '…' : online ? s('online') : s('offline')}
             </span>
           </div>
           <div className="border-t border-edge px-4 py-3.5 text-xs leading-relaxed text-dim">
