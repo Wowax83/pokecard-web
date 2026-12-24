@@ -129,6 +129,17 @@ export default function HomeDashboard({
   const { cardName } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [trade, setTrade] = useState<TradeSummary | null>(null);
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const [chartFlash, setChartFlash] = useState(false);
+  const openChart = () => {
+    try {
+      chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setChartFlash(true);
+      window.setTimeout(() => setChartFlash(false), 1600);
+    } catch {
+      /* ignore */
+    }
+  };
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [sellCard, setSellCard] = useState<Card | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -796,7 +807,15 @@ export default function HomeDashboard({
             aria-hidden
             className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-sky-500/15 blur-3xl"
           />
-          <div className="relative flex items-center gap-3">
+          <div
+            className="relative flex cursor-pointer items-center gap-3"
+            onClick={openChart}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') openChart();
+            }}
+          >
             {/* Karten-Fächer (3 wertvollste Karten) */}
             <div className="relative h-[84px] w-[64px] shrink-0">
               {topFan.map((c, i) => (
@@ -815,8 +834,8 @@ export default function HomeDashboard({
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-dim">
+              <div className="flex items-start gap-1.5">
+                <span className="text-[9.5px] font-bold uppercase leading-tight tracking-[0.1em] text-dim">
                   Gesamtwert deiner Sammlung
                 </span>
                 {activeLang !== 'all' && (
@@ -825,7 +844,10 @@ export default function HomeDashboard({
                   </span>
                 )}
                 <button
-                  onClick={() => setHideTotal((v) => !v)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHideTotal((v) => !v);
+                  }}
                   aria-label={hideTotal ? 'Gesamtwert einblenden' : 'Gesamtwert ausblenden'}
                   className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-dim transition-colors hover:text-foreground"
                 >
@@ -845,6 +867,11 @@ export default function HomeDashboard({
                   {delta24 >= 0 ? '+' : '−'}
                   {Math.abs(deltaPct).toFixed(1).replace('.', ',')} %{' '}
                   <span className="font-semibold text-dim">({deltaLabel})</span>
+                </div>
+              )}
+              {!hideTotal && histPoints.length >= 2 && (
+                <div className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-bold text-primary/90">
+                  Preisverlauf ansehen <ChevronRight size={11} />
                 </div>
               )}
               {!hideTotal && totalCost > 0 && (() => {
@@ -1133,7 +1160,12 @@ export default function HomeDashboard({
       </div>
 
       {/* Preisverlauf */}
-      <div className="glass mt-3 p-4">
+      <div
+        ref={chartRef}
+        className={`glass mt-3 scroll-mt-24 p-4 transition-all duration-500 ${
+          chartFlash ? 'ring-2 ring-primary/70 shadow-[0_0_34px_-8px_var(--primary)]' : ''
+        }`}
+      >
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight">
             <LineChart size={16} className="text-primary" /> Preisverlauf
