@@ -18,6 +18,7 @@ import {
   updateVariant,
   refreshCardPrice,
   getMe,
+  getTradeDemand,
   effectiveValue,
   fmtEur,
   type AuthUser,
@@ -157,7 +158,20 @@ export default function Home() {
     try {
       await addToCollection(r, opts);
       await reload();
-      setNotice(t('added'));
+      let n = 0;
+      if (!opts?.wishlist) {
+        try {
+          const d = await getTradeDemand(r.id);
+          n = d?.count || 0;
+        } catch {
+          /* ignore */
+        }
+      }
+      setNotice(
+        n > 0
+          ? `${t('added')} – ${n} ${n === 1 ? 'Trainer sucht' : 'Trainer suchen'} diese Karte`
+          : t('added'),
+      );
     } catch (e) {
       console.error('Hinzufügen fehlgeschlagen:', e);
     }

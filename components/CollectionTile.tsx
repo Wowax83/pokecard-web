@@ -26,6 +26,7 @@ export default function CollectionTile({
   sealed,
   wishlisted,
   tradeBadge,
+  demand,
   onToggleWishlist,
   onClick,
 }: {
@@ -39,6 +40,7 @@ export default function CollectionTile({
   sealed?: boolean;
   wishlisted?: boolean;
   tradeBadge?: string;
+  demand?: number;
   onToggleWishlist?: () => void;
   onClick: () => void;
 }) {
@@ -65,6 +67,13 @@ export default function CollectionTile({
 
         {/* Verlauf unten für Lesbarkeit der Preise */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+
+        {/* Bedarf: andere Nutzer suchen diese Karte */}
+        {!!demand && demand > 0 && (
+          <span className="absolute right-1.5 top-[62px] z-10 rounded-full bg-amber-400/90 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-black shadow ring-1 ring-white/20">
+            🔍 {demand}
+          </span>
+        )}
 
         {/* Verkauf/Tausch-Markierung */}
         {tradeBadge && (

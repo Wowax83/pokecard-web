@@ -39,6 +39,7 @@ export interface Card {
   for_sale?: number;
   for_trade?: number;
   sale_price?: number;
+  demand?: number;
 }
 
 export interface SearchResult {

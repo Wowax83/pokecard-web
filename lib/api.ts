@@ -676,6 +676,7 @@ export interface TradeOffer {
   price: number;
   collection_id: number;
   wants: { card_id?: string; name: string }[];
+  kind?: string;
 }
 
 export interface TradeThread {
@@ -748,6 +749,7 @@ export async function createTradeOffer(payload: {
   quantity?: number;
   note?: string;
   wants?: { card_id?: string; name: string }[];
+  kind?: 'offer' | 'wanted';
 }): Promise<{ ok: boolean; id?: number; error?: string }> {
   return fetchJson('/api/trade/offers', {
     method: 'POST',

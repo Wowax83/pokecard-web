@@ -44,6 +44,28 @@ function flag(l?: string): string {
   return '';
 }
 
+function srToCard(r: SearchResult): Card {
+  const extra = r as SearchResult & { language?: string; lang?: string };
+  return {
+    id: 0,
+    name: r.name || '',
+    set_name: r.set_name || '',
+    number: r.number || '',
+    price_eur: r.price_eur || 0,
+    price_usd: r.price_usd || 0,
+    avg7: r.avg7 || 0,
+    avg30: r.avg30 || 0,
+    image_url: r.image_url || '',
+    card_id: r.id,
+    grade: '',
+    manual_price: 0,
+    quantity: 1,
+    language: extra.language || (extra.lang === 'en' ? 'EN' : 'DE'),
+    condition: 'NM',
+    added_at: '',
+  } as Card;
+}
+
 export default function TradeBrowser({
   onBack,
   initialCardId,
@@ -73,6 +95,9 @@ export default function TradeBrowser({
   const [wantQuery, setWantQuery] = useState('');
   const [wantResults, setWantResults] = useState<SearchResult[]>([]);
   const [editingOffer, setEditingOffer] = useState<TradeOffer | null>(null);
+  const [pickerMode, setPickerMode] = useState<'offer' | 'wanted'>('offer');
+  const [searchPickResults, setSearchPickResults] = useState<SearchResult[]>([]);
+  const [kindFilter, setKindFilter] = useState<'all' | 'offer' | 'wanted'>('all');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -128,6 +153,50 @@ export default function TradeBrowser({
     };
   }, [wantQuery]);
 
+  useEffect(() => {
+    if (!pickerOpen || pickerMode !== 'wanted') return;
+    const q = pickerQuery.trim();
+    if (q.length < 2) {
+      setSearchPickResults([]);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      searchCards(q)
+        .then((r) => {
+          if (alive) setSearchPickResults((r || []).slice(0, 30));
+        })
+        .catch(() => {});
+    }, 280);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [pickerQuery, pickerOpen, pickerMode]);
+
+  const wishlistCardsPick = useMemo(() => {
+    if (!myCards) return [];
+    const q = pickerQuery.trim().toLowerCase();
+    return myCards
+      .filter((c) => c.wishlist)
+      .filter(
+        (c) =>
+          !q ||
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.set_name || '').toLowerCase().includes(q) ||
+          (c.number || '').toLowerCase().includes(q),
+      )
+      .slice(0, 60);
+  }, [myCards, pickerQuery]);
+
+  const ownOfferChoices = useMemo(() => {
+    if (!myCards) return [];
+    return myCards
+      .filter((c) => !c.wishlist)
+      .sort((a, b) => effectiveValue(b) - effectiveValue(a))
+      .slice(0, 12);
+  }, [myCards]);
+
   const wishlistWants = useMemo(() => {
     const seen = new Set<string>();
     const out: { card_id?: string; name: string }[] = [];
@@ -142,7 +211,13 @@ export default function TradeBrowser({
   }, [myCards]);
 
   const myOffers = useMemo(() => offers.filter((o) => o.mine), [offers]);
-  const marketOffers = useMemo(() => offers.filter((o) => !o.mine), [offers]);
+  const marketOffers = useMemo(
+    () =>
+      offers.filter(
+        (o) => !o.mine && (kindFilter === 'all' || (o.kind || 'offer') === kindFilter),
+      ),
+    [offers, kindFilter],
+  );
   const unreadTotal = useMemo(() => threads.reduce((n, t) => n + (t.unread || 0), 0), [threads]);
 
   async function openChat(threadId: number) {
@@ -181,7 +256,8 @@ export default function TradeBrowser({
     }
   }
 
-  async function openPicker() {
+  async function openPicker(mode: 'offer' | 'wanted' = 'offer') {
+    setPickerMode(mode);
     setPickerOpen(true);
     setPicked(null);
     setNote('');
@@ -202,6 +278,7 @@ export default function TradeBrowser({
   }
 
   function editOffer(o: TradeOffer) {
+    setPickerMode(o.kind === 'wanted' ? 'wanted' : 'offer');
     setEditingOffer(o);
     setPicked({
       id: 0,
@@ -250,6 +327,7 @@ export default function TradeBrowser({
           quantity: 1,
           note: note.trim(),
           wants,
+          kind: pickerMode === 'wanted' ? 'wanted' : 'offer',
         });
         if (!r.ok) {
           setMsg(r.error || 'Angebot konnte nicht erstellt werden');
@@ -447,6 +525,25 @@ export default function TradeBrowser({
         </div>
       ) : tab === 'market' ? (
         <div className="px-4 pt-4">
+          <div className="mb-3 flex gap-1 rounded-full border border-white/10 bg-white/5 p-1">
+            {(
+              [
+                ['all', 'Alle'],
+                ['offer', 'Angebote'],
+                ['wanted', 'Gesuche'],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setKindFilter(k)}
+                className={`flex-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition ${
+                  kindFilter === k ? 'bg-primary text-background' : 'text-dim'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {loading && offers.length === 0 ? (
             <div className="py-10 text-center text-sm text-dim">Lade Angebote…</div>
           ) : marketOffers.length === 0 ? (
@@ -484,7 +581,20 @@ export default function TradeBrowser({
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-[9px] font-bold uppercase tracking-wider text-dim">Gibt ab</div>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`text-[9px] font-bold uppercase tracking-wider ${
+                          o.kind === 'wanted' ? 'text-sky-300' : 'text-dim'
+                        }`}
+                      >
+                        {o.kind === 'wanted' ? 'Gesucht' : 'Gibt ab'}
+                      </span>
+                      {o.kind === 'wanted' && (
+                        <span className="rounded-full border border-sky-400/40 bg-sky-400/15 px-1.5 py-0.5 text-[8px] font-extrabold text-sky-300">
+                          GESUCH
+                        </span>
+                      )}
+                    </div>
                     <div className="truncate text-[13px] font-extrabold">{o.name}</div>
                     <div className="truncate text-[10px] text-dim">
                       {o.set_name} · #{o.number}
@@ -508,7 +618,9 @@ export default function TradeBrowser({
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
                     {o.wants && o.wants.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span className="text-[10px] font-bold text-dim">Sucht dafür:</span>
+                        <span className="text-[10px] font-bold text-dim">
+                          {o.kind === 'wanted' ? 'Bietet dafür:' : 'Sucht dafür:'}
+                        </span>
                         {o.wants.map((w, i) => (
                           <span
                             key={`${w.card_id || w.name}-${i}`}
@@ -529,7 +641,8 @@ export default function TradeBrowser({
                       onClick={() => startChat(o)}
                       className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary to-emerald-400 px-3 py-1.5 text-[11px] font-extrabold text-background shadow-[0_6px_16px_-8px_var(--primary)] active:scale-95"
                     >
-                      <MessageCircle size={13} /> Tauschangebot ansehen
+                      <MessageCircle size={13} />{' '}
+                      {o.kind === 'wanted' ? 'Karte anbieten / Chat starten' : 'Tauschangebot ansehen'}
                     </button>
                   </div>
                 </div>
@@ -539,12 +652,20 @@ export default function TradeBrowser({
         </div>
       ) : tab === 'mine' ? (
         <div className="px-4 pt-4">
-          <button
-            onClick={openPicker}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 py-2.5 text-[12px] font-extrabold text-primary active:scale-[0.99]"
-          >
-            <Plus size={15} /> Karte aus meiner Sammlung anbieten
-          </button>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              onClick={() => openPicker('offer')}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 py-2.5 text-[12px] font-extrabold text-primary active:scale-[0.99]"
+            >
+              <Plus size={15} /> Karte anbieten
+            </button>
+            <button
+              onClick={() => openPicker('wanted')}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-400/30 bg-sky-400/10 py-2.5 text-[12px] font-extrabold text-sky-300 active:scale-[0.99]"
+            >
+              <Search size={14} /> Wunschkarte suchen (Gesuch)
+            </button>
+          </div>
           {myOffers.length === 0 ? (
             <div className="mt-3 rounded-2xl border border-dashed border-white/15 p-5 text-center text-[11px] text-dim">
               Du hast noch keine Karte zum Tausch angeboten.
@@ -567,7 +688,14 @@ export default function TradeBrowser({
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-extrabold">{o.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      {o.kind === 'wanted' && (
+                        <span className="rounded-full border border-sky-400/40 bg-sky-400/15 px-1.5 py-0.5 text-[8px] font-extrabold text-sky-300">
+                          GESUCH
+                        </span>
+                      )}
+                      <div className="truncate text-[13px] font-extrabold">{o.name}</div>
+                    </div>
                     <div className="truncate text-[10px] text-dim">
                       {o.set_name} · #{o.number} · {flag(o.language)} {o.condition}
                     </div>
@@ -676,7 +804,15 @@ export default function TradeBrowser({
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 md:items-center">
           <div className="sheet-in flex max-h-[84vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-t border-primary/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 shadow-[0_-18px_50px_-12px_rgba(46,230,214,0.25)] backdrop-blur-2xl md:max-h-[80vh] md:rounded-3xl md:border md:border-primary/25">
             <div className="flex items-center justify-between px-4 pb-2 pt-3">
-              <div className="text-[15px] font-extrabold">{editingOffer ? 'Angebot bearbeiten' : 'Karte anbieten'}</div>
+              <div className="text-[15px] font-extrabold">
+                {editingOffer
+                  ? pickerMode === 'wanted'
+                    ? 'Gesuch bearbeiten'
+                    : 'Angebot bearbeiten'
+                  : pickerMode === 'wanted'
+                    ? 'Wunschkarte suchen (Gesuch)'
+                    : 'Karte anbieten'}
+              </div>
               <button
                 onClick={() => setPickerOpen(false)}
                 aria-label="Schließen"
@@ -687,7 +823,10 @@ export default function TradeBrowser({
             </div>
             {picked ? (
               <div className="overflow-y-auto px-4 pb-5">
-                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
+                  {pickerMode === 'wanted' ? 'Gesucht' : 'Gibt ab'}
+                </div>
+                <div className="mt-1 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
                   {picked.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -708,7 +847,9 @@ export default function TradeBrowser({
                 </div>
                 {/* Suche dafür: welche Karten ich im Gegenzug suche */}
                 <div className="mt-3">
-                  <div className="text-[11px] font-bold text-dim">Suche dafür (optional)</div>
+                  <div className="text-[11px] font-bold text-dim">
+                    {pickerMode === 'wanted' ? 'Bietet dafür (optional)' : 'Suche dafür (optional)'}
+                  </div>
                   {wants.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {wants.map((w, i) => (
@@ -728,23 +869,54 @@ export default function TradeBrowser({
                       ))}
                     </div>
                   )}
-                  {wishlistWants.length > 0 && (
-                    <div className="mt-2">
-                      <div className="text-[10px] text-dim">Aus deiner Wunschliste:</div>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {wishlistWants
-                          .filter((w) => !wants.some((x) => x.card_id === w.card_id && x.name === w.name))
-                          .map((w) => (
-                            <button
-                              key={`${w.card_id}-${w.name}`}
-                              onClick={() => setWants((prev) => (prev.length >= 10 ? prev : [...prev, w]))}
-                              className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-bold text-foreground/85 active:scale-95"
-                            >
-                              + {w.name}
-                            </button>
-                          ))}
+                  {pickerMode === 'wanted' ? (
+                    ownOfferChoices.length > 0 && (
+                      <div className="mt-2">
+                        <div className="text-[10px] text-dim">Aus deiner Sammlung:</div>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {ownOfferChoices
+                            .filter(
+                              (c) =>
+                                c.card_id &&
+                                !wants.some((x) => x.card_id === c.card_id),
+                            )
+                            .map((c) => (
+                              <button
+                                key={c.id}
+                                onClick={() =>
+                                  setWants((prev) =>
+                                    prev.length >= 10
+                                      ? prev
+                                      : [...prev, { card_id: c.card_id, name: c.name }],
+                                  )
+                                }
+                                className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-bold text-foreground/85 active:scale-95"
+                              >
+                                + {c.name}
+                              </button>
+                            ))}
+                        </div>
                       </div>
-                    </div>
+                    )
+                  ) : (
+                    wishlistWants.length > 0 && (
+                      <div className="mt-2">
+                        <div className="text-[10px] text-dim">Aus deiner Wunschliste:</div>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {wishlistWants
+                            .filter((w) => !wants.some((x) => x.card_id === w.card_id && x.name === w.name))
+                            .map((w) => (
+                              <button
+                                key={`${w.card_id}-${w.name}`}
+                                onClick={() => setWants((prev) => (prev.length >= 10 ? prev : [...prev, w]))}
+                                className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-bold text-foreground/85 active:scale-95"
+                              >
+                                + {w.name}
+                              </button>
+                            ))}
+                        </div>
+                      </div>
+                    )
                   )}
                   <div className="relative mt-2">
                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-dim" />
@@ -802,7 +974,13 @@ export default function TradeBrowser({
                   disabled={creating}
                   className="mt-3 w-full rounded-full bg-gradient-to-r from-primary to-emerald-400 py-3 text-[14px] font-extrabold text-background shadow-[0_8px_20px_-8px_var(--primary)] disabled:opacity-50"
                 >
-                  {creating ? 'Speichere…' : editingOffer ? 'Änderungen speichern' : 'Angebot einstellen'}
+                  {creating
+                    ? 'Speichere…'
+                    : editingOffer
+                      ? 'Änderungen speichern'
+                      : pickerMode === 'wanted'
+                        ? 'Gesuch einstellen'
+                        : 'Angebot einstellen'}
                 </button>
               </div>
             ) : (
@@ -816,13 +994,70 @@ export default function TradeBrowser({
                     <input
                       value={pickerQuery}
                       onChange={(e) => setPickerQuery(e.target.value)}
-                      placeholder="Karte suchen…"
+                      placeholder={
+                        pickerMode === 'wanted' ? 'Wunschkarte suchen…' : 'Karte suchen…'
+                      }
                       className="w-full rounded-full border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
                     />
                   </div>
                 </div>
                 <div className="overflow-y-auto px-4 pb-5">
-                  {!myCards ? (
+                  {pickerMode === 'wanted' ? (
+                    (() => {
+                      const q = pickerQuery.trim();
+                      const items =
+                        q.length >= 2
+                          ? searchPickResults.map((r) => ({
+                              key: r.id,
+                              card: srToCard(r),
+                              sub: `${r.set_name || ''} · #${r.number || ''}`,
+                              val: r.price_eur || 0,
+                            }))
+                          : wishlistCardsPick.map((c) => ({
+                              key: String(c.id),
+                              card: c,
+                              sub: `${c.set_name} · #${c.number}`,
+                              val: effectiveValue(c),
+                            }));
+                      if (items.length === 0) {
+                        return (
+                          <div className="py-6 text-center text-[12px] text-dim">
+                            {q.length >= 2
+                              ? 'Keine Karten gefunden.'
+                              : 'Keine Wunschkarten in der Sammlung – suche nach einer Karte.'}
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="space-y-1.5">
+                          {items.map(({ key, card, sub, val }) => (
+                            <button
+                              key={key}
+                              onClick={() => setPicked(card)}
+                              className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-left active:scale-[0.99]"
+                            >
+                              {card.image_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={card.image_url}
+                                  alt={card.name}
+                                  loading="lazy"
+                                  className="h-12 w-9 shrink-0 rounded-md object-cover"
+                                />
+                              ) : null}
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[12px] font-bold">{card.name}</div>
+                                <div className="truncate text-[10px] text-dim">{sub}</div>
+                              </div>
+                              <span className="shrink-0 text-[11px] font-bold text-primary">
+                                {val > 0 ? fmtEur(val) : '—'}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()
+                  ) : !myCards ? (
                     <div className="py-6 text-center text-[12px] text-dim">Lade Sammlung…</div>
                   ) : visibleCards.length === 0 ? (
                     <div className="py-6 text-center text-[12px] text-dim">Keine Karten gefunden.</div>

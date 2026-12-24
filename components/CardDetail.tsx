@@ -45,6 +45,7 @@ export interface CardDetailData {
   for_sale?: number;
   for_trade?: number;
   sale_price?: number;
+  demand?: number;
   price_de?: number;
   price_en?: number;
   price_normal?: number;
@@ -624,6 +625,12 @@ export default function CardDetail<T extends CardDetailData>({
               ⇄ Zum Tausch
             </button>
           </div>
+          {!!card.demand && card.demand > 0 && (
+            <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-400/10 px-2.5 py-1.5 text-[10px] font-bold text-amber-300">
+              <span>🔍</span>
+              {card.demand} {card.demand === 1 ? 'Trainer sucht' : 'Trainer suchen'} diese Karte gerade
+            </div>
+          )}
           {!!card.for_sale && (
             <div className="mt-2.5 flex items-center gap-2">
               <span className="text-[11px] text-dim">Verkaufspreis (€)</span>

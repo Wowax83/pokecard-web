@@ -633,6 +633,7 @@ export default function CollectionList({
                   tradeBadge={
                     c.for_sale && c.for_trade ? '€ · ⇄' : c.for_sale ? '€' : c.for_trade ? '⇄' : undefined
                   }
+                  demand={c.demand}
                   onClick={() => (selectMode ? toggleSelect(c.id) : setSelectedCard(c))}
                   wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
                   onToggleWishlist={
