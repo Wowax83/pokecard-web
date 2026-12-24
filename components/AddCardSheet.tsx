@@ -26,6 +26,7 @@ export interface AddCardOptions {
   grade: string; // "PSA 10" oder "" (ungraded)
   edition: string; // "1st" | "unlimited" | "" (Set ohne 1st-Edition-Auflage)
   variant: string; // "normal" | "holo" | "reverse" | ""
+  stamp?: string; // '' | 'prerelease' | 'staff' | 'promo'
   purchasePrice: number; // 0 = kein Einkaufspreis erfasst
   sealed?: boolean; // Karte noch in der versiegelten Originalverpackung (z. B. Promo-Tüte)
   wishlist: boolean;
@@ -145,6 +146,14 @@ export default function AddCardSheet({
     init.edition ||
       ((hints.edition === '1st' || hints.first_edition) && editionPossible ? '1st' : 'unlimited'),
   );
+  const stampInitial = (init.stamp || hints.stamp || (hints.promo_stamp?.present ? 'promo' : '') || '').toLowerCase();
+  const [stamp, setStamp] = useState(stampInitial);
+  const stampPossible =
+    !!init.stamp ||
+    !!hints.stamp ||
+    !!hints.promo_stamp?.present ||
+    /promo/i.test(card.set_name || '') ||
+    /promo/i.test(card.name || '');
   // Druckvarianten laut TCGdex (z. B. "normal,holo,reverse") – Schalter nur bei >1 Option
   const variantOpts = (card.variants || '')
     .split(',')
@@ -288,6 +297,35 @@ export default function AddCardSheet({
               >
                 {t('detail.firstEdition')}
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEMPEL (Prerelease / Staff / Promo) */}
+        {stampPossible && (
+          <div className="mb-4">
+            <Label>Stempel</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['', 'Kein'],
+                  ['prerelease', 'Prerelease'],
+                  ['staff', 'Staff'],
+                  ['promo', 'Promo'],
+                ] as const
+              ).map(([code, label]) => (
+                <button
+                  key={code || 'none'}
+                  onClick={() => setStamp(code)}
+                  className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                    stamp === code
+                      ? 'border-primary bg-primary/10 text-foreground'
+                      : 'border-edge bg-surface text-dim'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -573,6 +611,7 @@ export default function AddCardSheet({
               grade: sealed ? '' : grade,
               edition: editionPossible ? edition : init.edition || '',
               variant: variant || init.variant || '',
+              stamp: stamp || init.stamp || '',
               purchasePrice,
               wishlist,
               sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,

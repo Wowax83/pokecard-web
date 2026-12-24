@@ -35,6 +35,7 @@ export interface CardDetailData {
   language?: string;
   edition?: string;
   edition_possible?: boolean;
+  stamp?: string;
   variant?: string;
   purchase_price?: number;
   manual_price?: number;
@@ -261,6 +262,13 @@ export default function CardDetail<T extends CardDetailData>({
             ? t('detail.unlimited')
             : '',
           vName,
+          card.stamp === 'prerelease'
+            ? 'Prerelease-Stempel'
+            : card.stamp === 'staff'
+              ? 'Staff-Stempel'
+              : card.stamp === 'promo'
+                ? 'Promo-Stempel'
+                : '',
           card.sealed ? 'Versiegelt' : '',
           card.grade,
         ].filter(Boolean) as string[];

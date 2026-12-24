@@ -154,6 +154,7 @@ export default function CollectionList({
           quantity: selectedCard.quantity,
           purchase_price: selectedCard.purchase_price,
           edition: selectedCard.edition,
+          stamp: selectedCard.stamp,
           price_eur: effectiveValue(liveCard),
         }}
         variants={variants}
@@ -277,6 +278,7 @@ export default function CollectionList({
             grade: liveCard.grade || '',
             edition: liveCard.edition || '',
             variant: liveCard.variant || '',
+            stamp: liveCard.stamp || '',
             purchasePrice: liveCard.purchase_price || 0,
             sealed: !!liveCard.sealed,
             wishlist: false,
@@ -291,6 +293,7 @@ export default function CollectionList({
                 grade: opts.grade,
                 edition: opts.edition,
                 variant: opts.variant,
+                stamp: opts.stamp || '',
                 purchase_price: opts.purchasePrice,
                 sealed: opts.sealed ? 1 : 0,
               });
@@ -302,6 +305,7 @@ export default function CollectionList({
                 grade: opts.grade,
                 edition: opts.edition,
                 variant: opts.variant,
+                stamp: opts.stamp || '',
                 purchase_price: opts.purchasePrice,
                 sealed: opts.sealed ? 1 : 0,
               });
@@ -771,6 +775,13 @@ export default function CollectionList({
                           </span>
                           {c.language === 'EN' ? '🇬🇧' : c.language === 'DE' ? '🇩🇪' : ''} {langName(c.language)} · {c.grade || 'ungraded'}
                           {c.edition ? ` · ${editionName(c.edition)}` : ''}
+                          {c.stamp === 'prerelease'
+                            ? ' · Prerelease-Stempel'
+                            : c.stamp === 'staff'
+                              ? ' · Staff-Stempel'
+                              : c.stamp === 'promo'
+                                ? ' · Promo-Stempel'
+                                : ''}
                           {c.variant ? ` · ${variantName(c.variant)}` : ''}
                           {c.sealed ? ' · versiegelt' : ''}
                         </span>

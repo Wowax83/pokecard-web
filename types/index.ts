@@ -27,6 +27,7 @@ export interface Card {
   edition_possible?: boolean;
   variant?: string;
   variants?: string;
+  stamp?: string;
   purchase_price?: number;
   added_at: string;
   hist_pct_24h?: number | null;

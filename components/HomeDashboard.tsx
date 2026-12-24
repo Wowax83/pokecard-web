@@ -531,6 +531,7 @@ export default function HomeDashboard({
           quantity: selectedCard.quantity,
           purchase_price: selectedCard.purchase_price,
           edition: selectedCard.edition,
+          stamp: selectedCard.stamp,
           price_eur: effectiveValue(liveCard),
         }}
         variants={variants}
@@ -651,6 +652,7 @@ export default function HomeDashboard({
             grade: liveCard.grade || '',
             edition: liveCard.edition || '',
             variant: liveCard.variant || '',
+            stamp: liveCard.stamp || '',
             purchasePrice: liveCard.purchase_price || 0,
             sealed: !!liveCard.sealed,
             wishlist: false,
@@ -665,6 +667,7 @@ export default function HomeDashboard({
                 grade: opts.grade,
                 edition: opts.edition,
                 variant: opts.variant,
+                stamp: opts.stamp || '',
                 purchase_price: opts.purchasePrice,
                 sealed: opts.sealed ? 1 : 0,
               });
@@ -676,6 +679,7 @@ export default function HomeDashboard({
                 grade: opts.grade,
                 edition: opts.edition,
                 variant: opts.variant,
+                stamp: opts.stamp || '',
                 purchase_price: opts.purchasePrice,
                 sealed: opts.sealed ? 1 : 0,
               });
