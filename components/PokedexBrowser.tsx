@@ -53,11 +53,26 @@ const TYPE_DE: Record<string, string> = {
   fairy: 'Fee',
 };
 
+// jsDelivr-CDN (schnell, zuverlässig) mit GitHub-raw als Fallback
 const ARTWORK = (id: number) =>
+  `https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/official-artwork/${id}.png`;
+const ARTWORK_FB = (id: number) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 
 const SPRITE = (id: number) =>
+  `https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/${id}.png`;
+const SPRITE_FB = (id: number) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+
+function imgFallback(fb: string) {
+  return (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const el = e.currentTarget;
+    if (el.dataset.fb !== '1') {
+      el.dataset.fb = '1';
+      el.src = fb;
+    }
+  };
+}
 
 function pad3(n: number) {
   return String(n).padStart(3, '0');
@@ -429,6 +444,8 @@ export default function PokedexBrowser({
                   src={SPRITE(e.id)}
                   alt={e.name}
                   loading="lazy"
+                  decoding="async"
+                  onError={imgFallback(SPRITE_FB(e.id))}
                   className={`mx-auto h-16 w-16 object-contain ${
                     owned ? '' : 'opacity-45 grayscale'
                   }`}
@@ -487,6 +504,8 @@ export default function PokedexBrowser({
               <img
                 src={ARTWORK(detail.id)}
                 alt={detail.name}
+                decoding="async"
+                onError={imgFallback(ARTWORK_FB(detail.id))}
                 className="h-44 w-44 object-contain"
               />
             </div>
