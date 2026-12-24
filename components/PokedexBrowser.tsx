@@ -112,6 +112,7 @@ export default function PokedexBrowser({
   const [detail, setDetail] = useState<DexEntry | null>(null);
   const [dexLoading, setDexLoading] = useState(true);
   const [dexError, setDexError] = useState(false);
+  const [dexLimit, setDexLimit] = useState(90);
 
   const loadDex = () => {
     let alive = true;
@@ -268,6 +269,12 @@ export default function PokedexBrowser({
       .map((x) => x.e);
   }, [dex, counts, filter, query]);
 
+  useEffect(() => {
+    setDexLimit(90);
+  }, [query, filter]);
+
+  const visibleDex = shown.slice(0, dexLimit);
+
   return (
     <div className="px-4 pt-6">
       <div className="mb-3 flex items-center gap-2.5">
@@ -407,7 +414,7 @@ export default function PokedexBrowser({
         <div className="py-10 text-center text-sm text-dim">Keine Treffer.</div>
       ) : (
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-          {shown.map((e) => {
+          {visibleDex.map((e) => {
             const cnt = counts.get(e.id) || 0;
             const owned = cnt > 0;
             return (
@@ -469,6 +476,16 @@ export default function PokedexBrowser({
               </div>
             );
           })}
+        </div>
+      )}
+      {shown.length > visibleDex.length && (
+        <div className="mt-4 flex justify-center">
+          <button
+            onClick={() => setDexLimit((n) => n + 120)}
+            className="rounded-full border border-primary/40 bg-primary/10 px-5 py-2.5 text-xs font-bold text-primary"
+          >
+            Mehr anzeigen ({visibleDex.length} von {shown.length})
+          </button>
         </div>
       )}
 

@@ -186,23 +186,38 @@ function authHeaders(): Record<string, string> {
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
-async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { ...authHeaders(), ...(init?.headers || {}) },
-    cache: 'no-store',
-  });
-  if (!r.ok) {
-    const err = await r.json().catch(() => ({}));
-    throw new Error((err as { error?: string }).error || `API ${path} failed: ${r.status}`);
+async function fetchJson<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
+  const ctrl = new AbortController();
+  const timeoutMs = init?.timeoutMs ?? 20000;
+  const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { ...authHeaders(), ...(init?.headers || {}) },
+      cache: 'no-store',
+      signal: ctrl.signal,
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error((err as { error?: string }).error || `API ${path} failed: ${r.status}`);
+    }
+    return r.json();
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') {
+      throw new Error('Zeitüberschreitung – Verbindung zu langsam');
+    }
+    throw e;
+  } finally {
+    clearTimeout(tm);
   }
-  return r.json();
 }
 
 export const getCollection = () => fetchJson<Card[]>('/api/collection');
 
-export const searchCards = (q: string) =>
-  fetchJson<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`);
+export const searchCards = (q: string, limit = 60, offset = 0) =>
+  fetchJson<SearchResult[]>(
+    `/api/search?q=${encodeURIComponent(q)}&limit=${limit}&offset=${offset}`,
+  );
 
 export interface MultiScanItem {
   box: [number, number, number, number];

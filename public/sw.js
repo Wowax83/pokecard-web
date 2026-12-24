@@ -1,5 +1,16 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v4';
+const CACHE = 'pokecard-v5';
+const NET_TIMEOUT_MS = 12000;
+
+async function fetchWithTimeout(req) {
+  const ctrl = new AbortController();
+  const tm = setTimeout(() => ctrl.abort(), NET_TIMEOUT_MS);
+  try {
+    return await fetch(req, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(tm);
+  }
+}
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -28,7 +39,7 @@ self.addEventListener('fetch', (event) => {
       caches.open(CACHE).then(async (c) => {
         const hit = await c.match(req);
         if (hit) return hit;
-        const resp = await fetch(req);
+        const resp = await fetchWithTimeout(req);
         if (resp.ok) c.put(req, resp.clone());
         return resp;
       })
@@ -40,7 +51,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(CACHE).then(async (c) => {
         try {
-          const resp = await fetch(req);
+          const resp = await fetchWithTimeout(req);
           if (resp.ok) c.put(req, resp.clone());
           return resp;
         } catch (e) {

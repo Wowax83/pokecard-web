@@ -43,28 +43,48 @@ export default function SearchResults({
   ) => void;
 }) {
   const { cardName } = useLanguage();
+  const PAGE = 60;
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    searchCards(query)
+    setHasMore(false);
+    searchCards(query, PAGE, 0)
       .then((r) => {
         if (!alive) return;
         setResults(r);
+        setHasMore(r.length >= PAGE);
         setLoading(false);
       })
       .catch(() => {
         if (!alive) return;
         setResults([]);
+        setHasMore(false);
         setLoading(false);
       });
     return () => {
       alive = false;
     };
   }, [query]);
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await searchCards(query, PAGE, results.length);
+      setResults((prev) => [...prev, ...r]);
+      setHasMore(r.length >= PAGE);
+    } catch {
+      /* ignore */
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   return (
     <div className="px-4 pt-5">
@@ -76,7 +96,7 @@ export default function SearchResults({
             ? 'Suche läuft …'
             : results.length === 0
               ? `Keine Karten zu „${query}“ gefunden`
-              : `${results.length} Karte${results.length === 1 ? '' : 'n'} für „${query}“`}
+              : `${results.length}${hasMore ? '+' : ''} Karte${results.length === 1 && !hasMore ? '' : 'n'} für „${query}“`}
         </p>
       </div>
 
@@ -145,6 +165,17 @@ export default function SearchResults({
         </div>
       )}
 
+      {!loading && hasMore && (
+        <div className="mt-4 flex justify-center">
+          <button
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="rounded-full border border-primary/40 bg-primary/10 px-5 py-2.5 text-xs font-bold text-primary disabled:opacity-60"
+          >
+            {loadingMore ? 'Lade …' : 'Mehr anzeigen'}
+          </button>
+        </div>
+      )}
       {pendingCard && (
         <AddCardSheet
           card={pendingCard}

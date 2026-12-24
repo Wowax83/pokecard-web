@@ -51,16 +51,20 @@ export default function SearchBar({
       setLoaded(false);
       return;
     }
+    let alive = true;
     const t = setTimeout(async () => {
       try {
-        const r = await searchCards(query);
-        setResults(r);
+        const r = await searchCards(query, 20, 0);
+        if (alive) setResults(r);
       } catch {
-        setResults([]);
+        if (alive) setResults([]);
       }
-      setLoaded(true);
+      if (alive) setLoaded(true);
     }, 300);
-    return () => clearTimeout(t);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
   }, [value]);
 
   return (
@@ -91,7 +95,7 @@ export default function SearchBar({
         />
       </div>
       {results.length > 0 && (
-        <div className="mt-2">
+        <div className="mt-2 max-h-[55vh] overflow-y-auto">
           {results.map((r) => {
             const p = r.price_eur > 0 ? fmtEur(r.price_eur) : '—';
             return (
@@ -124,6 +128,15 @@ export default function SearchBar({
               </button>
             );
           })}
+          {results.length >= 20 && onSearchSubmit && (
+            <button
+              type="button"
+              onClick={() => submit(value)}
+              className="mb-2 w-full rounded-2xl border border-primary/40 bg-primary/10 py-2.5 text-xs font-bold text-primary"
+            >
+              Alle Ergebnisse anzeigen →
+            </button>
+          )}
         </div>
       )}
       {focused && value.trim().length < 2 && history.length > 0 && (
