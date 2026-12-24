@@ -56,6 +56,7 @@ export default function Home() {
   const [tradeOpen, setTradeOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [initialTradeThread, setInitialTradeThread] = useState<number | undefined>(undefined);
+  const [initialTradeTab, setInitialTradeTab] = useState<'market' | 'mine' | 'chats'>('market');
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -145,6 +146,12 @@ export default function Home() {
     () => filteredCards.reduce((s, c) => s + effectiveValue(c) * (c.quantity || 1), 0),
     [filteredCards],
   );
+
+  const openTrade = useCallback((tab: 'market' | 'mine' | 'chats' = 'market') => {
+    setInitialTradeTab(tab);
+    setInitialTradeThread(undefined);
+    setTradeOpen(true);
+  }, []);
 
   async function handleAdd(
     r: SearchResult,
@@ -472,6 +479,7 @@ export default function Home() {
                 onTargetPriceChange={handleTargetPriceChange}
                 onSealedChange={handleSealedChange}
                 timeRange={timeRange}
+                onOpenTrade={() => openTrade('mine')}
               />
             </>
           ) : (
@@ -503,7 +511,7 @@ export default function Home() {
                 setSearchOpen(true);
               }}
               onOpenPreGrade={() => setPreGradeOpen(true)}
-              onOpenTrade={() => setTradeOpen(true)}
+              onOpenTrade={() => openTrade('mine')}
               onOpenHistory={() => setHistoryOpen(true)}
               resetKey={homeResetKey}
             />
@@ -526,9 +534,11 @@ export default function Home() {
           onBack={() => {
             setTradeOpen(false);
             setInitialTradeThread(undefined);
+            setInitialTradeTab('market');
             reload();
           }}
           initialThreadId={initialTradeThread}
+          initialTab={initialTradeTab}
         />
       )}
 

@@ -94,6 +94,7 @@ export default function CardDetail<T extends CardDetailData>({
   onTargetPriceChange,
   onSealedChange,
   onTradeFlagsChange,
+  onOpenTrade,
 }: {
   card: T;
   onBack: () => void;
@@ -120,6 +121,7 @@ export default function CardDetail<T extends CardDetailData>({
   onTargetPriceChange?: (price: number) => void;
   onSealedChange?: (sealed: boolean) => void;
   onTradeFlagsChange?: (patch: { for_sale?: number; for_trade?: number; sale_price?: number }) => void;
+  onOpenTrade?: () => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -598,14 +600,21 @@ export default function CardDetail<T extends CardDetailData>({
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-foreground">Verkauf &amp; Tausch</span>
             {(card.for_sale || card.for_trade) && (
-              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
-                in der Tauschbörse sichtbar
-              </span>
+              <button
+                onClick={() => onOpenTrade?.()}
+                className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary active:scale-95"
+              >
+                in der Tauschbörse ansehen ›
+              </button>
             )}
           </div>
           <div className="mt-2 flex gap-2">
             <button
-              onClick={() => onTradeFlagsChange({ for_sale: card.for_sale ? 0 : 1 })}
+              onClick={() => {
+                const turningOn = !card.for_sale;
+                onTradeFlagsChange({ for_sale: turningOn ? 1 : 0 });
+                if (turningOn) onOpenTrade?.();
+              }}
               className={`flex-1 rounded-full border py-2 text-[12px] font-bold transition active:scale-[0.98] ${
                 card.for_sale
                   ? 'border-gain/60 bg-gain/15 text-gain'
@@ -615,7 +624,11 @@ export default function CardDetail<T extends CardDetailData>({
               € Zum Verkauf
             </button>
             <button
-              onClick={() => onTradeFlagsChange({ for_trade: card.for_trade ? 0 : 1 })}
+              onClick={() => {
+                const turningOn = !card.for_trade;
+                onTradeFlagsChange({ for_trade: turningOn ? 1 : 0 });
+                if (turningOn) onOpenTrade?.();
+              }}
               className={`flex-1 rounded-full border py-2 text-[12px] font-bold transition active:scale-[0.98] ${
                 card.for_trade
                   ? 'border-primary/60 bg-primary/15 text-primary'

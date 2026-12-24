@@ -70,12 +70,14 @@ export default function TradeBrowser({
   onBack,
   initialCardId,
   initialThreadId,
+  initialTab = 'market',
 }: {
   onBack: () => void;
   initialCardId?: string;
   initialThreadId?: number;
+  initialTab?: 'market' | 'mine' | 'chats';
 }) {
-  const [tab, setTab] = useState<'market' | 'mine' | 'chats'>('market');
+  const [tab, setTab] = useState<'market' | 'mine' | 'chats'>(initialTab);
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [threads, setThreads] = useState<TradeThread[]>([]);
   const [loading, setLoading] = useState(true);

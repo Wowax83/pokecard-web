@@ -61,6 +61,7 @@ export default function CollectionList({
   onReload,
   onTargetPriceChange,
   onSealedChange,
+  onOpenTrade,
   timeRange,
 }: {
   cards: Card[];
@@ -81,6 +82,7 @@ export default function CollectionList({
   onReload?: () => void | Promise<void>;
   onTargetPriceChange?: (id: number, price: number) => void;
   onSealedChange?: (id: number, sealed: boolean) => void;
+  onOpenTrade?: () => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -215,6 +217,7 @@ export default function CollectionList({
               }
             : undefined
         }
+        onOpenTrade={onOpenTrade}
         onTradeFlagsChange={async (patch) => {
           const next = { ...selectedCard, ...patch };
           setSelectedCard(next);

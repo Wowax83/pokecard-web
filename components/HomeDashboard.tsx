@@ -591,6 +591,7 @@ export default function HomeDashboard({
               }
             : undefined
         }
+        onOpenTrade={onOpenTrade}
         onTradeFlagsChange={async (patch) => {
           const next = { ...selectedCard, ...patch };
           setSelectedCard(next);
