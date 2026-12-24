@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Heart, Search } from 'lucide-react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur, getSetCompletion, wishlistMissingForSet } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -408,6 +408,10 @@ export default function SetBrowser({
                   owned={owned}
                   quantity={info?.qty || 0}
                   grades={info?.grades || []}
+                  wishlisted={!!wishlistIds?.has(c.id)}
+                  onToggleWishlist={
+                    !owned && onToggleWishlist ? () => onToggleWishlist(c) : undefined
+                  }
                   onClick={() => setSelectedCard(c)}
                   onAdd={() => setPendingCard(c)}
                 />
@@ -448,6 +452,27 @@ export default function SetBrowser({
                   </div>
                 )}
               </div>
+              {!(collectionInfo.get(c.id)?.qty || 0) && onToggleWishlist && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleWishlist(c);
+                  }}
+                  aria-label={
+                    wishlistIds?.has(c.id)
+                      ? 'Von Wunschliste entfernen'
+                      : 'Zur Wunschliste hinzufügen'
+                  }
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-edge bg-background/80"
+                >
+                  <Heart
+                    size={15}
+                    className={
+                      wishlistIds?.has(c.id) ? 'fill-red-500 text-red-500' : 'text-dim'
+                    }
+                  />
+                </button>
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
