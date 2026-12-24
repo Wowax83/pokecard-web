@@ -84,6 +84,7 @@ export type Tab = 'home' | 'scan' | 'collection' | 'pokedex' | 'settings';
 export interface CardSet {
   name: string;
   name_en?: string;
+  abbreviation?: string;
   set_code: string | null;
   set_id: string;
   card_count: number;
