@@ -23,8 +23,16 @@ export const CONDITION_FACTORS: Record<string, number> = {
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
-  // Manueller Preis ist die finale Referenz
-  if (c.manual_price > 0) return c.manual_price;
+  // Gegradet: eBay-Sold hat Vorrang, wenn der manuelle Graded-Wert fehlt oder stark abweicht
+  const ebayEarly = c.ebay_sold || 0;
+  if (c.grade) {
+    const mp = c.manual_price || 0;
+    if (ebayEarly > 0 && (mp <= 0 || mp > ebayEarly * 3 || mp < ebayEarly / 3)) return ebayEarly;
+    if (mp > 0) return mp;
+  } else if (c.manual_price > 0) {
+    // Manueller Preis ist die finale Referenz
+    return c.manual_price;
+  }
   // Marktpreis (sprachspezifisch, sonst TCGdex) mit Zustands-Faktor
   const base = effectivePrice(c);
   const priceDe = c.price_de || 0;
@@ -871,6 +879,20 @@ export async function getTradeThread(id: number): Promise<TradeThreadDetail> {
   return fetchJson(`/api/trade/threads/${id}`);
 }
 
+export type PushPrefs = { price_alerts: number; movers: number; trade_wish: number };
+
+export async function getPushPrefs(): Promise<PushPrefs & { ok: boolean }> {
+  return fetchJson('/api/push/prefs');
+}
+
+export async function updatePushPrefs(patch: Partial<PushPrefs>): Promise<PushPrefs & { ok: boolean }> {
+  return fetchJson('/api/push/prefs', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+}
+
 export async function markTradeDone(id: number): Promise<{ ok: boolean }> {
   return fetchJson(`/api/trade/threads/${id}/done`, { method: 'POST' });
 }
@@ -894,3 +916,95 @@ export async function sendTradeMessage(threadId: number, body: string): Promise<
     body: JSON.stringify({ body }),
   });
 }
+
+export interface DeckSummary {
+  id: number;
+  name: string;
+  cards: number;
+  unique_cards: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeckCard {
+  id: number;
+  deck_id: number;
+  collection_id: number;
+  card_id: string;
+  name: string;
+  set_name: string;
+  number: string;
+  image_url: string;
+  language: string;
+  condition: string;
+  grade: string;
+  variant: string;
+  quantity: number;
+  owned_qty: number;
+  missing: number;
+}
+
+export interface DeckDetail {
+  deck: { id: number; name: string; created_at: string; updated_at: string };
+  cards: DeckCard[];
+  total: number;
+  missing_total: number;
+  warnings: string[];
+}
+
+export async function getDecks(): Promise<{ decks: DeckSummary[] }> {
+  return fetchJson('/api/decks');
+}
+
+export async function createDeck(name: string): Promise<{ ok: boolean; id?: number; error?: string }> {
+  return fetchJson('/api/decks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function getDeck(id: number): Promise<DeckDetail> {
+  return fetchJson(`/api/decks/${id}`);
+}
+
+export async function renameDeck(id: number, name: string): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/decks/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteDeck(id: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/decks/${id}`, { method: 'DELETE' });
+}
+
+export async function addDeckCard(
+  deckId: number,
+  collectionId: number,
+  quantity = 1,
+): Promise<{ ok: boolean; error?: string }> {
+  return fetchJson(`/api/decks/${deckId}/cards`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ collection_id: collectionId, quantity }),
+  });
+}
+
+export async function updateDeckCard(
+  deckId: number,
+  rowId: number,
+  quantity: number,
+): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/decks/${deckId}/cards/${rowId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ quantity }),
+  });
+}
+
+export async function removeDeckCard(deckId: number, rowId: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/decks/${deckId}/cards/${rowId}`, { method: 'DELETE' });
+}
+

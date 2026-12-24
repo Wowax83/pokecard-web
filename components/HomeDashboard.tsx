@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Heart,
+  Layers,
   LineChart,
   TrendingDown,
   TrendingUp,
@@ -27,6 +28,7 @@ import { useLanguage } from '@/lib/i18n';
 import Sparkline from '@/components/Sparkline';
 import PortfolioChart from '@/components/PortfolioChart';
 import CardDetail from '@/components/CardDetail';
+import DeckBuilder from '@/components/DeckBuilder';
 import SearchBar from '@/components/SearchBar';
 import { basePokemonName, loadPokedex } from '@/lib/pokedex';
 
@@ -181,6 +183,7 @@ export default function HomeDashboard({
     });
   };
   const [distPage, setDistPage] = useState(false);
+  const [deckPage, setDeckPage] = useState(false);
   const [showPushBanner, setShowPushBanner] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState('');
@@ -512,6 +515,10 @@ export default function HomeDashboard({
       new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
     [],
   );
+
+  if (deckPage) {
+    return <DeckBuilder onBack={() => setDeckPage(false)} />;
+  }
 
   if (selectedCard) {
     const liveCard = cards.find((c) => c.id === selectedCard.id) || selectedCard;
@@ -1507,6 +1514,27 @@ export default function HomeDashboard({
           </button>
         </section>
       )}
+
+      {/* Deckbau – Karten aus der eigenen Sammlung */}
+      <section className="mt-7">
+        <button
+          onClick={() => setDeckPage(true)}
+          className="glass flex w-full items-center gap-3.5 p-4 text-left transition active:scale-[0.99]"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sky-400/40 bg-gradient-to-br from-sky-500/25 to-primary/15 text-sky-300">
+            <Layers size={21} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold">Deckbau</span>
+            <span className="mt-0.5 block text-[11px] leading-snug text-dim">
+              Decks aus deiner Sammlung bauen · 60-Karten-Check, Kopienlimit &amp; fehlende Kopien
+            </span>
+          </span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-primary">
+            <ChevronRight size={16} />
+          </span>
+        </button>
+      </section>
 
       {/* Wunschliste – eigene Kategorie unten */}
       <section className="mt-7 glass p-4">

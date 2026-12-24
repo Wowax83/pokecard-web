@@ -26,6 +26,8 @@ import {
   logout,
   exportCollectionCsv,
   importCollectionCsv,
+  getPushPrefs,
+  updatePushPrefs,
   createShareLink,
   getPushStatus,
   sendTestPush,
@@ -144,6 +146,11 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
+  const [pushPrefs, setPushPrefs] = useState<{ price_alerts: number; movers: number; trade_wish: number }>({
+    price_alerts: 1,
+    movers: 1,
+    trade_wish: 1,
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -151,6 +158,31 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       .then((d) => setPushDevices(d.devices))
       .catch(() => setPushDevices(0));
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    getPushPrefs()
+      .then((r) => {
+        if (alive) setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  async function togglePushPref(key: 'price_alerts' | 'movers' | 'trade_wish', value: boolean) {
+    const next = { ...pushPrefs, [key]: value ? 1 : 0 };
+    setPushPrefs(next);
+    try {
+      const r = await updatePushPrefs({ [key]: value ? 1 : 0 });
+      setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish });
+    } catch {
+      setPushPrefs(pushPrefs);
+      setNotice('Push-Einstellung konnte nicht gespeichert werden');
+    }
+  }
 
   async function enablePush() {
     setPushBusy(true);
@@ -570,6 +602,30 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                 </button>
               )}
             </div>
+            {user && (
+              <div className="mt-3 space-y-2 border-t border-edge pt-3">
+                <div className="text-[11px] font-semibold text-dim">Welche Push-Nachrichten?</div>
+                {(
+                  [
+                    ['price_alerts', 'Wunschziel-Alarm', 'Wenn eine Wunschkarte deinen Zielpreis erreicht'],
+                    ['movers', 'Tagesbewegungen', 'Wenn der Wert deiner Sammlung um ≥ 10 % in 24 h springt'],
+                    ['trade_wish', 'Tauschbörse', 'Wenn jemand eine Karte deiner Wunschliste zum Tausch anbietet'],
+                  ] as const
+                ).map(([key, label, desc]) => (
+                  <div key={key} className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 pr-2">
+                      <div className="text-[12px] font-semibold">{label}</div>
+                      <div className="text-[10px] leading-snug text-dim">{desc}</div>
+                    </div>
+                    <Toggle
+                      on={!!pushPrefs[key]}
+                      onChange={(v) => togglePushPref(key, v)}
+                      label={label}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="mt-2 text-[10px] text-dim">
               iPhone: Seite zuerst „Zum Home-Bildschirm“ hinzufügen und aus der installierten App aktivieren.
             </div>

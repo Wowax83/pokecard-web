@@ -1,0 +1,426 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, FolderPlus, Minus, Plus, Search, Trash2 } from 'lucide-react';
+import {
+  addDeckCard,
+  createDeck,
+  deleteDeck,
+  getCollection,
+  getDeck,
+  getDecks,
+  removeDeckCard,
+  renameDeck,
+  updateDeckCard,
+  type DeckDetail,
+  type DeckSummary,
+} from '@/lib/api';
+import type { Card } from '@/types';
+
+function langLabel(l?: string) {
+  const k = (l || 'DE').toUpperCase();
+  if (k === 'JA' || k === 'JP') return '🇯🇵';
+  if (k === 'KO' || k === 'KR') return '🇰🇷';
+  if (k.startsWith('ZH')) return '🇨🇳';
+  if (k === 'EN') return '🇬🇧';
+  return '🇩🇪';
+}
+
+export default function DeckBuilder({ onBack }: { onBack: () => void }) {
+  const [decks, setDecks] = useState<DeckSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [active, setActive] = useState<DeckDetail | null>(null);
+  const [newName, setNewName] = useState('');
+  const [renaming, setRenaming] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [owned, setOwned] = useState<Card[] | null>(null);
+  const [query, setQuery] = useState('');
+
+  async function loadDecks() {
+    setLoading(true);
+    try {
+      const r = await getDecks();
+      setDecks(r.decks || []);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Decks konnten nicht geladen werden');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDecks();
+  }, []);
+
+  async function openDeck(id: number) {
+    setBusy(true);
+    setNotice('');
+    try {
+      const d = await getDeck(id);
+      setActive(d);
+      setRenaming(d.deck.name);
+      setPickerOpen(false);
+      setQuery('');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Deck konnte nicht geladen werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshActive() {
+    if (!active) return;
+    const d = await getDeck(active.deck.id);
+    setActive(d);
+  }
+
+  async function createNew() {
+    const name = newName.trim() || 'Neues Deck';
+    setBusy(true);
+    try {
+      const r = await createDeck(name);
+      if (!r.ok) throw new Error(r.error || 'Deck konnte nicht erstellt werden');
+      setNewName('');
+      await loadDecks();
+      if (r.id) await openDeck(r.id);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Deck konnte nicht erstellt werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveRename() {
+    if (!active) return;
+    const name = renaming.trim();
+    if (!name || name === active.deck.name) return;
+    setBusy(true);
+    try {
+      await renameDeck(active.deck.id, name);
+      setActive({ ...active, deck: { ...active.deck, name } });
+      await loadDecks();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Umbenennen fehlgeschlagen');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeDeck() {
+    if (!active) return;
+    if (!window.confirm(`Deck „${active.deck.name}“ wirklich löschen?`)) return;
+    setBusy(true);
+    try {
+      await deleteDeck(active.deck.id);
+      setActive(null);
+      await loadDecks();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Löschen fehlgeschlagen');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openPicker() {
+    setPickerOpen(true);
+    setNotice('');
+    if (!owned) {
+      try {
+        const list = await getCollection();
+        setOwned(list.filter((c) => !c.wishlist && (c.quantity || 0) > 0));
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : 'Sammlung konnte nicht geladen werden');
+      }
+    }
+  }
+
+  async function addCard(col: Card) {
+    if (!active || busy) return;
+    setBusy(true);
+    try {
+      await addDeckCard(active.deck.id, col.id, 1);
+      await refreshActive();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Karte konnte nicht hinzugefügt werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeQty(rowId: number, qty: number) {
+    if (!active || busy) return;
+    setBusy(true);
+    try {
+      if (qty <= 0) await removeDeckCard(active.deck.id, rowId);
+      else await updateDeckCard(active.deck.id, rowId, qty);
+      await refreshActive();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Menge konnte nicht geändert werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (owned || [])
+      .filter((c) => {
+        if (!q) return true;
+        return (
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.name_en || '').toLowerCase().includes(q) ||
+          (c.set_name || '').toLowerCase().includes(q) ||
+          (c.number || '').toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 60);
+  }, [owned, query]);
+
+  return (
+    <div className="px-4 pb-28 pt-4">
+      <div className="mb-3 flex items-center gap-3">
+        <button
+          onClick={() => (active ? setActive(null) : onBack())}
+          aria-label="Zurück"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-surface text-foreground"
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <div className="min-w-0">
+          <h1 className="truncate text-[19px] font-extrabold tracking-tight">
+            {active ? active.deck.name : 'Deckbau'}
+          </h1>
+          <p className="text-[11px] text-dim">
+            {active ? 'Deck aus deiner Sammlung' : 'Decks aus deinen Karten bauen · 60-Karten-Check & Kopienlimit'}
+          </p>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="mb-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] font-semibold text-amber-200">
+          {notice}
+        </div>
+      )}
+
+      {!active ? (
+        <>
+          <div className="glass mb-4 flex flex-wrap gap-2 p-3">
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') createNew();
+              }}
+              maxLength={80}
+              placeholder="Name für neues Deck …"
+              className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2.5 text-[13px] outline-none placeholder:text-dim focus:border-primary/60"
+            />
+            <button
+              onClick={createNew}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-[12px] font-extrabold text-background active:scale-95 disabled:opacity-50"
+            >
+              <FolderPlus size={15} /> Neues Deck
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="p-5 text-center text-[12px] text-dim">Lade Decks …</div>
+          ) : decks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-[12px] text-dim">
+              Noch keine Decks. Erstelle dein erstes Deck und füge Karten aus deiner Sammlung hinzu.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {decks.map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => openDeck(d.id)}
+                  className="glass flex w-full items-center justify-between gap-3 p-4 text-left transition active:scale-[0.99]"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-[14px] font-extrabold">{d.name}</div>
+                    <div className="mt-0.5 text-[11px] text-dim">
+                      {d.cards} Karten · {d.unique_cards} verschiedene
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+                      d.cards === 60 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'
+                    }`}
+                  >
+                    {d.cards}/60
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="glass mb-3 flex flex-wrap items-center gap-2 p-3">
+            <input
+              value={renaming}
+              onChange={(e) => setRenaming(e.target.value)}
+              onBlur={saveRename}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              }}
+              maxLength={80}
+              className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[13px] font-bold outline-none focus:border-primary/60"
+            />
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+                active.total === 60 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'
+              }`}
+            >
+              {active.total}/60
+            </span>
+            <button
+              onClick={removeDeck}
+              disabled={busy}
+              aria-label="Deck löschen"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-loss/15 text-loss disabled:opacity-50"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+
+          {active.warnings.length > 0 && (
+            <div className="mb-3 space-y-1 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-3">
+              {active.warnings.map((w) => (
+                <div key={w} className="text-[11px] font-semibold text-amber-200">
+                  ⚠ {w}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="text-[12px] font-bold text-dim">
+              {active.cards.length} Einträge · {active.missing_total > 0 ? `${active.missing_total} fehlen` : 'alle Kopien vorhanden'}
+            </span>
+            <button
+              onClick={() => (pickerOpen ? setPickerOpen(false) : openPicker())}
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-2 text-[12px] font-extrabold text-primary active:scale-95"
+            >
+              <Plus size={14} /> Karte hinzufügen
+            </button>
+          </div>
+
+          {pickerOpen && (
+            <div className="mb-3 rounded-2xl border border-primary/25 bg-surface/80 p-3">
+              <div className="mb-2 flex items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-2">
+                <Search size={14} className="shrink-0 text-dim" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Aus Sammlung suchen (Name, Set, Nummer) …"
+                  className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-dim"
+                />
+              </div>
+              {!owned ? (
+                <div className="py-4 text-center text-[11px] text-dim">Lade Sammlung …</div>
+              ) : filtered.length === 0 ? (
+                <div className="py-4 text-center text-[11px] text-dim">Keine passenden Karten in deiner Sammlung.</div>
+              ) : (
+                <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                  {filtered.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => addCard(c)}
+                      disabled={busy}
+                      className="flex w-full items-center gap-2.5 rounded-xl border border-edge/70 bg-white/[0.03] p-2 text-left transition active:scale-[0.99] disabled:opacity-50"
+                    >
+                      {c.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={c.image_url}
+                          alt={c.name}
+                          loading="lazy"
+                          className="h-14 w-10 shrink-0 rounded-md object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-white/5 text-[8px] text-dim">
+                          Karte
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-extrabold">{c.name}</span>
+                        <span className="block truncate text-[10px] text-dim">
+                          {c.set_name} · #{c.number} · {langLabel(c.language)} {c.condition}
+                          {c.grade ? ` · ${c.grade}` : ''}
+                        </span>
+                        <span className="block text-[10px] font-bold text-primary">
+                          {c.quantity}× im Besitz
+                        </span>
+                      </span>
+                      <Plus size={15} className="shrink-0 text-primary" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {active.cards.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-[12px] text-dim">
+              Noch keine Karten im Deck. Füge Karten aus deiner Sammlung hinzu.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {active.cards.map((c) => (
+                <div key={c.id} className="glass flex items-center gap-3 p-2.5">
+                  {c.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={c.image_url}
+                      alt={c.name}
+                      loading="lazy"
+                      className="h-16 w-11 shrink-0 rounded-md border border-white/10 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-16 w-11 shrink-0 items-center justify-center rounded-md bg-white/5 text-[8px] text-dim">
+                      Karte
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-extrabold">{c.name}</div>
+                    <div className="truncate text-[10px] text-dim">
+                      {c.set_name} · #{c.number} · {langLabel(c.language)} {c.condition}
+                      {c.grade ? ` · ${c.grade}` : ''}
+                    </div>
+                    <div className={`mt-0.5 text-[10px] font-bold ${c.missing > 0 ? 'text-amber-300' : 'text-dim'}`}>
+                      {c.owned_qty} im Besitz{c.missing > 0 ? ` · ${c.missing} fehlen` : ''}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      onClick={() => changeQty(c.id, c.quantity - 1)}
+                      disabled={busy}
+                      aria-label="Weniger"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-foreground disabled:opacity-40"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="w-6 text-center text-[13px] font-extrabold tabular-nums">{c.quantity}</span>
+                    <button
+                      onClick={() => changeQty(c.id, c.quantity + 1)}
+                      disabled={busy}
+                      aria-label="Mehr"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-foreground disabled:opacity-40"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
