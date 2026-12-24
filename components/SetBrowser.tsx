@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Heart, Search } from 'lucide-react';
+import { ChevronRight, Heart, Search } from 'lucide-react';
 import { CardSet, SearchResult } from '@/types';
 import { getSets, getSetCards, fmtEur, getSetCompletion, wishlistMissingForSet } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
@@ -53,7 +53,7 @@ export default function SetBrowser({
   const [binderView, setBinderView] = useState(false);
   const [wlMsg, setWlMsg] = useState('');
   const [langFilter, setLangFilter] = useState<string>('de');
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [openEra, setOpenEra] = useState<string | null>(null);
   const [eraFilter, setEraFilter] = useState<string>('all');
   const [rarityFilter, setRarityFilter] = useState<string | null>(null);
   const { cardName } = useLanguage();
@@ -64,8 +64,8 @@ export default function SetBrowser({
   });
 
   useEffect(() => {
-    onSelectionChange?.(selected !== null || selectedCard !== null);
-  }, [selected, selectedCard, onSelectionChange]);
+    onSelectionChange?.(selected !== null || selectedCard !== null || openEra !== null);
+  }, [selected, selectedCard, openEra, onSelectionChange]);
 
   // Home-Tab erneut gedrückt → zurück zur Startseite (Set-Liste, kein offenes Set/Detail/Sheet)
   useEffect(() => {
@@ -74,6 +74,7 @@ export default function SetBrowser({
     setCards([]);
     setSelectedCard(null);
     setPendingCard(null);
+    setOpenEra(null);
     setQuery('');
   }, [resetKey]);
 
@@ -136,11 +137,6 @@ export default function SetBrowser({
     });
     return entries.map(([name, items]) => ({ name, items }));
   }, [filtered]);
-
-  // Beim Laden/Filterwechsel: alle Ären eingeklappt starten
-  useEffect(() => {
-    setCollapsed(new Set(grouped.map((g) => g.name)));
-  }, [grouped]);
 
   // Era-Logo: Serien-Logo vom Server (auch für ja/ko/zh, via DE/EN-Fallback),
   // sonst Haupt-Set der Ära, sonst Basis-Set
@@ -510,6 +506,58 @@ export default function SetBrowser({
     );
   }
 
+  // Ära-Ansicht (eigene Seite statt Ausklappen)
+  if (openEra) {
+    const g = grouped.find((x) => x.name === openEra);
+    if (g) {
+      return (
+        <div className="px-4 pb-5 pt-1">
+          <BackButton onClick={() => setOpenEra(null)} label="Alle Epochen" />
+          <div className="mb-3 flex items-center gap-3">
+            {(() => {
+              const lg = eraLogo(g.items, g.name);
+              return lg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lg}
+                  alt={g.name}
+                  className="h-14 w-auto max-w-[120px] shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/30 to-primary/10 text-base font-extrabold text-primary">
+                  {g.name.slice(0, 1).toUpperCase()}
+                </span>
+              );
+            })()}
+            <div className="min-w-0">
+              <h2 className="truncate text-[19px] font-extrabold tracking-tight">{g.name}</h2>
+              <p className="text-[11px] text-dim">{g.items.length} Erweiterungen</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {g.items.map((s) => (
+              <SetTile
+                key={s.set_id}
+                set={s}
+                name={cardName(s.name, s.name_en)}
+                nameEn={s.name_en}
+                fallbackLogo={s.series_logo}
+                completion={completion.get(s.set_id)}
+                onClick={() => {
+                  setOpenEra(null);
+                  openSet(s);
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
+  }
+
   // Set-Liste
   return (
     <div className="mt-6">
@@ -565,15 +613,7 @@ export default function SetBrowser({
             {grouped.map((g) => (
               <button
                 key={g.name}
-                onClick={() => {
-                  setEraFilter(g.name);
-                  setCollapsed((prev) => {
-                    if (!prev.has(g.name)) return prev;
-                    const next = new Set(prev);
-                    next.delete(g.name);
-                    return next;
-                  });
-                }}
+                onClick={() => setEraFilter(g.name)}
                 className={`flex shrink-0 snap-start items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-150 ${
                   eraFilter === g.name
                     ? 'bg-primary text-background shadow-[0_4px_12px_-4px_var(--primary)]'
@@ -605,7 +645,6 @@ export default function SetBrowser({
               .filter((y) => /^\d{4}$/.test(y));
             const minYear = years.length ? Math.min(...years.map((y) => Number(y))) : null;
             const maxYear = years.length ? Math.max(...years.map((y) => Number(y))) : null;
-            const isCollapsed = collapsed.has(g.name);
             const seriesTotal = g.items.reduce(
               (n, s) => n + (completion.get(s.set_id)?.total || s.card_count || 0),
               0,
@@ -620,14 +659,7 @@ export default function SetBrowser({
               <div key={g.name} className="mb-5">
                 {/* Serien-Kopf wie Sammlungs-Übersicht */}
                 <button
-                  onClick={() =>
-                    setCollapsed((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(g.name)) next.delete(g.name);
-                      else next.add(g.name);
-                      return next;
-                    })
-                  }
+                  onClick={() => setOpenEra(g.name)}
                   className="w-full rounded-3xl border border-edge/80 bg-gradient-to-br from-surface to-surface/30 px-4 py-3.5 text-left shadow-[0_14px_34px_-26px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3">
@@ -661,10 +693,7 @@ export default function SetBrowser({
                       </span>
                     </span>
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-light/70">
-                      <ChevronDown
-                        size={16}
-                        className={`text-dim transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
-                      />
+                      <ChevronRight size={16} className="text-dim" />
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-2.5">
@@ -680,24 +709,6 @@ export default function SetBrowser({
                   </div>
                 </button>
 
-                {!isCollapsed && (
-                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {g.items.map((s) => {
-                      const comp = completion.get(s.set_id);
-                      return (
-                        <SetTile
-                          key={s.set_id}
-                          set={s}
-                          name={cardName(s.name, s.name_en)}
-                          nameEn={s.name_en}
-                          fallbackLogo={s.series_logo}
-                          completion={comp}
-                          onClick={() => openSet(s)}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })

@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   Camera,
   ChevronDown,
-  ChevronUp,
   Info,
   RotateCcw,
   Sparkles,
@@ -270,11 +269,34 @@ function Collapsible({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  if (open) {
+    return (
+      <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#050a14] pb-12 text-foreground">
+        <div className="app-shell px-4 pt-5">
+          <button
+            onClick={onToggle}
+            className="mb-3 inline-flex items-center gap-1 rounded-full border border-edge bg-surface px-3 py-1.5 text-xs font-bold text-foreground"
+          >
+            ← Zurück
+          </button>
+          <h2 className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight">
+            {title}
+            {badge && (
+              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
+                {badge}
+              </span>
+            )}
+          </h2>
+          <div className="mt-4 rounded-2xl border border-edge bg-surface p-3.5">{children}</div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="rounded-2xl border border-edge bg-surface">
       <button
         onClick={onToggle}
-        className="flex w-full items-center justify-between px-3.5 py-3 text-left"
+        className="flex w-full items-center justify-between px-3.5 py-3 text-left transition active:scale-[0.99]"
       >
         <span className="flex items-center gap-2 text-sm font-semibold">
           {title}
@@ -284,13 +306,11 @@ function Collapsible({
             </span>
           )}
         </span>
-        {open ? (
-          <ChevronUp size={16} className="text-dim" />
-        ) : (
-          <ChevronDown size={16} className="text-dim" />
-        )}
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-dim">
+          öffnen
+          <ChevronDown size={16} className="-rotate-90 text-dim" />
+        </span>
       </button>
-      {open && <div className="border-t border-edge px-3.5 py-3">{children}</div>}
     </div>
   );
 }

@@ -7,9 +7,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Bell,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Eye,
   EyeOff,
   Heart,
@@ -20,6 +18,7 @@ import {
 } from 'lucide-react';
 import GradeBadge from './GradeBadge';
 import { Card, SearchResult, TimeRange } from '@/types';
+import ValueDistributionView from '@/components/ValueDistributionView';
 import { fmtEur, effectiveValue, getPortfolioHistory, getSetCompletion, addSale, getPushStatus, getTradeSummary, updateCollectionItem, type PortfolioHistoryPoint, type TradeSummary } from '@/lib/api';
 import { enableWebPush, pushPermission } from '@/lib/push';
 import SellSheet from '@/components/SellSheet';
@@ -181,7 +180,7 @@ export default function HomeDashboard({
       return next;
     });
   };
-  const [distOpen, setDistOpen] = useState(false);
+  const [distPage, setDistPage] = useState(false);
   const [showPushBanner, setShowPushBanner] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState('');
@@ -437,7 +436,7 @@ export default function HomeDashboard({
       lang: Array.from(byLang.entries()).sort((a, b) => b[1] - a[1]),
       graded,
       raw,
-      sets: Array.from(bySet.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      sets: Array.from(bySet.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12),
     };
   }, [owned]);
 
@@ -1409,57 +1408,33 @@ export default function HomeDashboard({
         </section>
       )}
 
-      {/* Wertverteilung */}
+      {/* Wertverteilung → eigene Seite */}
       {dist.totalV > 0 && (
-        <section className="mt-7 glass p-4">
+        <section className="mt-7 glass overflow-hidden">
           <button
-            onClick={() => setDistOpen((v) => !v)}
-            className="flex w-full items-center justify-between text-left"
+            onClick={() => setDistPage(true)}
+            className="flex w-full items-center justify-between gap-3 p-4 text-left transition active:scale-[0.99]"
           >
-            <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-dim">
-              {distOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              {distOpen ? 'einklappen' : 'ausklappen'}
-            </span>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
+              <p className="mt-0.5 truncate text-[11px] text-dim">
+                Nach Sprache, Graded/Roh &amp; Top-Sets · {fmtEur(dist.totalV)}
+              </p>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-dim" />
           </button>
-          {distOpen &&
-            (() => {
-              const bar = (label: string, v: number, max: number) => (
-                <div key={label} className="mt-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="truncate text-foreground/90">{label}</span>
-                    <span className="shrink-0 tabular-nums text-dim">
-                      {fmtEur(v)} · {dist.totalV > 0 ? ((v / dist.totalV) * 100).toFixed(0) : 0} %
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-background/80 ring-1 ring-inset ring-edge/50">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300"
-                      style={{ width: `${Math.max(2, (v / max) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-              const maxLang = Math.max(...dist.lang.map((x) => x[1]), 1);
-              const maxSet = Math.max(...dist.sets.map((x) => x[1]), 1);
-              const maxGrade = Math.max(dist.graded, dist.raw, 1);
-              return (
-                <>
-                  <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-dim">Nach Sprache</div>
-                  {dist.lang.map(([k, v]) => bar(langLabel(k), v, maxLang))}
-                  <div className="mt-3 text-[10px] font-bold uppercase tracking-wider text-dim">
-                    Graded vs. Roh
-                  </div>
-                  {bar('Gegradet', dist.graded, maxGrade)}
-                  {bar('Roh', dist.raw, maxGrade)}
-                  <div className="mt-3 text-[10px] font-bold uppercase tracking-wider text-dim">
-                    Top-Sets nach Wert
-                  </div>
-                  {dist.sets.map(([k, v]) => bar(k, v, maxSet))}
-                </>
-              );
-            })()}
         </section>
+      )}
+
+      {distPage && (
+        <ValueDistributionView
+          lang={dist.lang}
+          sets={dist.sets}
+          graded={dist.graded}
+          raw={dist.raw}
+          totalV={dist.totalV}
+          onBack={() => setDistPage(false)}
+        />
       )}
 
       {/* Tauschbörse */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getGradedMeta, fmtEur, type GradedMeta } from '@/lib/api';
 
 export default function GradingMeta({
@@ -14,7 +15,7 @@ export default function GradingMeta({
 }) {
   const [meta, setMeta] = useState<GradedMeta | null>(null);
   const [fee, setFee] = useState('25');
-  const [popOpen, setPopOpen] = useState(false);
+  const [popPage, setPopPage] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -150,14 +151,25 @@ export default function GradingMeta({
                 </span>
               </div>
               <button
-                onClick={() => setPopOpen((v) => !v)}
+                onClick={() => setPopPage(true)}
                 className="mt-1.5 flex w-full items-center justify-between rounded-lg bg-surface-light/70 px-2.5 py-1.5 text-[11px] font-bold text-foreground/90 transition active:scale-[0.99]"
               >
                 <span>PSA-Population alle Noten ({total.toLocaleString('de-DE')} Stück)</span>
-                <span className="text-dim">{popOpen ? '▲ einklappen' : '▼ ausklappen'}</span>
+                <span className="text-dim">Seite öffnen ›</span>
               </button>
-              {popOpen && (
-                <div className="mt-1.5 overflow-hidden rounded-xl border border-edge">
+              {popPage && typeof document !== 'undefined' && createPortal(
+                <div className="fixed inset-0 z-[95] overflow-y-auto bg-[#050a14]/98 pb-12 backdrop-blur-xl">
+                  <div className="app-shell px-4 pt-5">
+                    <button
+                      onClick={() => setPopPage(false)}
+                      className="mb-3 inline-flex items-center gap-1 rounded-full border border-edge bg-surface px-3 py-1.5 text-xs font-bold text-foreground"
+                    >
+                      ← Zurück
+                    </button>
+                    <h2 className="mb-3 text-[19px] font-extrabold tracking-tight">
+                      PSA-Population{grade ? ` · ${grade}` : ''}
+                    </h2>
+                    <div className="overflow-hidden rounded-2xl border border-edge bg-surface">
                   <table className="w-full text-[11px]">
                     <thead>
                       <tr className="bg-surface-light/60 text-dim">
@@ -200,7 +212,10 @@ export default function GradingMeta({
                       </tr>
                     </tbody>
                   </table>
-                </div>
+                    </div>
+                  </div>
+                </div>,
+                document.body,
               )}
             </div>
           );
