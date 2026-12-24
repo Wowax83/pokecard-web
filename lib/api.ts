@@ -608,7 +608,8 @@ export async function bulkCollection(
 }
 
 export async function getPushKey(): Promise<{ enabled: boolean; key: string }> {
-  return fetchJson('/api/push/key');
+  // Cache-Buster: Browser darf keinen alten (kaputten) VAPID-Key cachen
+  return fetchJson(`/api/push/key?t=${Date.now()}`);
 }
 
 export async function getPushStatus(): Promise<{ devices: number; enabled: boolean }> {
