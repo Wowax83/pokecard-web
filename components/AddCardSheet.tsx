@@ -105,9 +105,21 @@ export default function AddCardSheet({
   const initGrade = parseHintGrade(init.grade);
   const hintCompany =
     hints.grade_company && COMPANIES.includes(hints.grade_company) ? hints.grade_company : undefined;
+  const cardLang =
+    card.lang === 'en'
+      ? 'EN'
+      : card.lang && card.lang !== 'de'
+        ? EXTRA_LANGS[card.lang]?.code || 'DE'
+        : 'DE';
   const [lang, setLang] = useState(
     init.language ||
-      (hints.language === 'EN' ? 'EN' : hints.language && hints.language !== 'DE' ? hints.language : 'DE'),
+      (hints.language
+        ? hints.language === 'EN'
+          ? 'EN'
+          : hints.language !== 'DE'
+            ? hints.language
+            : 'DE'
+        : cardLang),
   );
   const extraLang = card.lang ? EXTRA_LANGS[card.lang] : undefined;
   const [cond, setCond] = useState(init.condition || 'NM');
