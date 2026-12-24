@@ -13,6 +13,13 @@ import ViewToggle from '@/components/ViewToggle';
 import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 
+function normSet(s: string): string {
+  return (s || '')
+    .toLowerCase()
+    .replace(/\bvol\.?\s*/g, '')
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '');
+}
+
 export default function SetBrowser({
   onAdd,
   onSelectionChange,
@@ -93,10 +100,10 @@ export default function SetBrowser({
     if (!q) return byLang;
     return byLang.filter(
       (s) =>
-        s.name.toLowerCase().includes(q) ||
-        (s.name_en || '').toLowerCase().includes(q) ||
-        (s.abbreviation || '').toLowerCase().includes(q) ||
-        (s.set_code || '').toLowerCase().includes(q),
+        normSet(s.name).includes(normSet(query)) ||
+        normSet(s.name_en || '').includes(normSet(query)) ||
+        normSet(s.abbreviation || '').includes(normSet(query)) ||
+        normSet(s.set_code || '').includes(normSet(query)),
     );
   }, [sets, query, langFilter]);
 
