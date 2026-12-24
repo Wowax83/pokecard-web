@@ -44,9 +44,11 @@ function flag(l?: string): string {
 export default function TradeBrowser({
   onBack,
   initialCardId,
+  initialThreadId,
 }: {
   onBack: () => void;
   initialCardId?: string;
+  initialThreadId?: number;
 }) {
   const [tab, setTab] = useState<'market' | 'mine' | 'chats'>('market');
   const [offers, setOffers] = useState<TradeOffer[]>([]);
@@ -84,6 +86,20 @@ export default function TradeBrowser({
   useEffect(() => {
     load();
   }, [load]);
+
+  // Aus Push-Benachrichtigung geöffnet: direkt in den Chat springen
+  useEffect(() => {
+    if (!initialThreadId) return;
+    let alive = true;
+    getTradeThread(initialThreadId)
+      .then((d) => {
+        if (alive) setThread(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [initialThreadId]);
 
   const myOffers = useMemo(() => offers.filter((o) => o.mine), [offers]);
   const marketOffers = useMemo(() => offers.filter((o) => !o.mine), [offers]);

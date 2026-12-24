@@ -52,6 +52,7 @@ export default function Home() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [preGradeOpen, setPreGradeOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [initialTradeThread, setInitialTradeThread] = useState<number | undefined>(undefined);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -74,6 +75,24 @@ export default function Home() {
     const t = setTimeout(() => setNotice(''), 2500);
     return () => clearTimeout(t);
   }, [notice]);
+
+  // Deep-Link aus Push-Benachrichtigungen: /?trade=thread_12 bzw. /?trade=1
+  useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const tr = p.get('trade');
+      if (tr) {
+        const m = /^thread_(\d+)$/.exec(tr);
+        if (m) setInitialTradeThread(Number(m[1]));
+        setTradeOpen(true);
+        p.delete('trade');
+        const rest = p.toString();
+        window.history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : ''));
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // Besitz-Info je Karte: Anzahl über ALLE Varianten summiert (ohne Wunschliste) + vorhandene Grades
   const collectionInfo = useMemo(() => {
@@ -481,7 +500,16 @@ export default function Home() {
         </div>
       )}
 
-      {tradeOpen && <TradeBrowser onBack={() => { setTradeOpen(false); reload(); }} />}
+      {tradeOpen && (
+        <TradeBrowser
+          onBack={() => {
+            setTradeOpen(false);
+            setInitialTradeThread(undefined);
+            reload();
+          }}
+          initialThreadId={initialTradeThread}
+        />
+      )}
 
       {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
 
