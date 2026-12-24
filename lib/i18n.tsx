@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 export type Lang = 'de' | 'en' | 'es' | 'fr' | 'it' | 'nl';
+export type CardLang = 'de' | 'en' | 'ja' | 'zh';
 
 const DE: Record<string, string> = {
   'nav.home': 'Home',
@@ -455,11 +456,22 @@ function readLang(key: string, def: Lang): Lang {
   return def;
 }
 
+function readCardLang(): CardLang {
+  if (typeof window === 'undefined') return 'de';
+  try {
+    const v = localStorage.getItem('cardLang');
+    if (v === 'de' || v === 'en' || v === 'ja' || v === 'zh') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'de';
+}
+
 interface LangContextValue {
   appLang: Lang;
-  cardLang: Lang;
+  cardLang: CardLang;
   setAppLang: (l: Lang) => void;
-  setCardLang: (l: Lang) => void;
+  setCardLang: (l: CardLang) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
   cardName: (name: string, nameEn?: string) => string;
 }
@@ -468,11 +480,11 @@ const LangContext = createContext<LangContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [appLang, setAppLangState] = useState<Lang>('de');
-  const [cardLang, setCardLangState] = useState<Lang>('de');
+  const [cardLang, setCardLangState] = useState<CardLang>('de');
 
   useEffect(() => {
     setAppLangState(readLang('appLang', 'de'));
-    setCardLangState(readLang('cardLang', 'de'));
+    setCardLangState(readCardLang());
   }, []);
 
   const setAppLang = (l: Lang) => {
@@ -483,7 +495,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
   };
-  const setCardLang = (l: Lang) => {
+  const setCardLang = (l: CardLang) => {
     setCardLangState(l);
     try {
       localStorage.setItem('cardLang', l);

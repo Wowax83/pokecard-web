@@ -93,32 +93,6 @@ function Toggle({
   );
 }
 
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T;
-  options: [T, string][];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="flex rounded-xl border border-edge/70 bg-surface-light/70 p-1">
-      {options.map(([v, label]) => (
-        <button
-          key={v}
-          onClick={() => onChange(v)}
-          className={`flex-1 rounded-lg py-1.5 text-sm font-bold transition ${
-            value === v ? 'bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_18px_-12px_var(--primary)]' : 'text-dim hover:text-foreground'
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2 px-1">
@@ -574,14 +548,28 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <div className="mb-2 text-xs text-dim">
               Bevorzugte Sprache für neue Karten (Scan &amp; Suche)
             </div>
-            <Segmented
-              value={cardLang}
-              onChange={setCardLang}
-              options={[
-                ['de', t('settings.de')],
-                ['en', t('settings.en')],
-              ]}
-            />
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  ['de', 'Deutsch'],
+                  ['en', 'English'],
+                  ['ja', '日本語'],
+                  ['zh', '中文'],
+                ] as const
+              ).map(([code, label]) => (
+                <button
+                  key={code}
+                  onClick={() => setCardLang(code)}
+                  className={`rounded-xl border px-2 py-2 text-[12px] font-bold transition active:scale-[0.98] ${
+                    cardLang === code
+                      ? 'border-primary/40 bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_20px_-12px_var(--primary)]'
+                      : 'border-edge/70 bg-surface-light/70 text-dim hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="border-t border-edge pt-3">

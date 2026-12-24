@@ -89,7 +89,7 @@ export default function AddCardSheet({
   mode?: 'add' | 'edit';
   initial?: Partial<AddCardOptions>;
 }) {
-  const { t, cardName } = useLanguage();
+  const { t, cardName, cardLang: prefCardLang } = useLanguage();
   const [demand, setDemand] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -117,6 +117,7 @@ export default function AddCardSheet({
       : card.lang && card.lang !== 'de'
         ? EXTRA_LANGS[card.lang]?.code || 'DE'
         : 'DE';
+  const prefLangCode = prefCardLang === 'en' ? 'EN' : prefCardLang === 'ja' ? 'JP' : prefCardLang === 'zh' ? 'CN' : 'DE';
   const [lang, setLang] = useState(
     init.language ||
       (hints.language
@@ -124,8 +125,12 @@ export default function AddCardSheet({
           ? 'EN'
           : hints.language !== 'DE'
             ? hints.language
-            : 'DE'
-        : cardLang),
+            : prefCardLang === 'ja' || prefCardLang === 'zh'
+              ? prefLangCode
+              : 'DE'
+        : prefCardLang === 'ja' || prefCardLang === 'zh'
+          ? prefLangCode
+          : cardLang),
   );
   const extraLang = card.lang ? EXTRA_LANGS[card.lang] : undefined;
   const [cond, setCond] = useState(init.condition || 'NM');
