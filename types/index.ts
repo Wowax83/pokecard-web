@@ -70,6 +70,9 @@ export interface SearchResult {
     grade?: string;
     grade_company?: string;
     first_edition?: boolean;
+    edition?: string;
+    stamp?: string;
+    promo_stamp?: { present: boolean; confidence: number };
     variant?: string;
     variants?: Record<string, { present: boolean; confidence: number }>;
   };

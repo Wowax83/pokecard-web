@@ -59,6 +59,11 @@ const LANG_LABEL: Record<string, string> = {
   CN: 'Chinesisch',
   TW: 'Taiwanesisch',
 };
+const STAMP_LABEL: Record<string, string> = {
+  prerelease: 'Prerelease-Stempel',
+  staff: 'Staff-Stempel',
+  promo: 'Promo-Stempel',
+};
 
 function parseHintGrade(g?: string): { company: string; num: number } | null {
   if (!g) return null;
@@ -137,7 +142,8 @@ export default function AddCardSheet({
   );
   const editionPossible = !!card.edition_possible;
   const [edition, setEdition] = useState(
-    init.edition || (hints.first_edition && editionPossible ? '1st' : 'unlimited'),
+    init.edition ||
+      ((hints.edition === '1st' || hints.first_edition) && editionPossible ? '1st' : 'unlimited'),
   );
   // Druckvarianten laut TCGdex (z. B. "normal,holo,reverse") – Schalter nur bei >1 Option
   const variantOpts = (card.variants || '')
@@ -155,8 +161,14 @@ export default function AddCardSheet({
   );
   const hintParts = [
     hints.language ? LANG_LABEL[hints.language] || hints.language : '',
+    hints.edition === '1st' || hints.first_edition
+      ? t('detail.firstEdition')
+      : hints.edition === 'unlimited'
+        ? t('detail.unlimited')
+        : '',
+    hints.stamp ? STAMP_LABEL[hints.stamp] || `Stempel (${hints.stamp})` : '',
+    !hints.stamp && hints.promo_stamp?.present ? 'Promo-Stempel' : '',
     hints.variant ? VARIANT_LABEL[hints.variant] || hints.variant : '',
-    hints.first_edition ? t('detail.firstEdition') : '',
     hints.grade
       ? hints.grade.replace('.', ',')
       : hintCompany
