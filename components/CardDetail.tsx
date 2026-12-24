@@ -484,9 +484,7 @@ export default function CardDetail<T extends CardDetailData>({
             })()}
           </div>
           <div className="mt-2 border-t border-edge/70 pt-2 text-[10px] text-dim">
-            {(card.price_nm || 0) > 0 || (card.price_lp || 0) > 0 || (card.price_pl || 0) > 0 || (card.price_po || 0) > 0
-              ? 'Zustand: echte Marktpreise für NM/LP/PL/PO; EX 85 % · GD 70 % als Faktor'
-              : 'Zustand: M/NM 100 % · EX 85 % · GD 70 % · LP 50 % · PL 30 % · PO 15 %'}
+            Zustand: M/NM 100 % · EX 85 % · GD 70 % · LP 50 % · PL 30 % · PO 15 %
           </div>
         </div>
       )}

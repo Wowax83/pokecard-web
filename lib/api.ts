@@ -52,26 +52,10 @@ export const effectiveValue = (c: Card): number => {
     else market = priceDe > 0 ? priceDe : base;
   }
   const cond = c.condition || 'NM';
-  const condPrice =
-    cond === 'NM' || cond === 'M'
-      ? c.price_nm || 0
-      : cond === 'EX'
-        ? c.price_ex || 0
-        : cond === 'GD'
-          ? c.price_gd || 0
-          : cond === 'LP'
-            ? c.price_lp || 0
-            : cond === 'PL'
-              ? c.price_pl || 0
-              : cond === 'PO'
-                ? c.price_po || 0
-                : 0;
-  if (variantPrice <= 0 && condPrice > 0) {
-    market = condPrice;
-  } else {
-    const factor = CONDITION_FACTORS[cond] ?? 1.0;
-    market = market * factor;
-  }
+  // Zustandspreise (CardTrader) sind sprach-/variantengemischt und dürfen den kuratierten
+  // Sprach-/Marktpreis nicht ersetzen → weiterhin Faktor-Tabelle verwenden.
+  const factor = CONDITION_FACTORS[cond] ?? 1.0;
+  market = market * factor;
   const ebay = c.ebay_sold || 0;
   // Gegradet: Referenz ist der Graded-Preis (manuell/eBay-Graded-Comp), NICHT der Rohkartenpreis.
   // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
