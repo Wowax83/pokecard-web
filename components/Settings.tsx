@@ -178,9 +178,17 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     setPushBusy(true);
     try {
       const r = await sendTestPush();
-      setNotice(r.sent ? 'Test-Benachrichtigung gesendet' : 'Kein Gerät abonniert – erst aktivieren');
-    } catch {
-      setNotice('Test fehlgeschlagen');
+      setNotice(
+        r.sent
+          ? `Test-Benachrichtigung gesendet (${r.sent} Gerät${r.sent > 1 ? 'e' : ''})`
+          : r.error
+            ? `Test fehlgeschlagen: ${r.error}`
+            : 'Kein Gerät abonniert – erst „Push aktivieren“ drücken',
+      );
+      const st = await getPushStatus();
+      setPushDevices(st.devices);
+    } catch (e) {
+      setNotice(`Test fehlgeschlagen: ${(e as Error).message || 'Fehler'}`);
     } finally {
       setPushBusy(false);
     }

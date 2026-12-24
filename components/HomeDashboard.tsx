@@ -160,7 +160,8 @@ export default function HomeDashboard({
     (async () => {
       try {
         if (localStorage.getItem('push_banner_dismissed') === '1') return;
-        if (pushPermission() !== 'default') return;
+        const perm = pushPermission();
+        if (perm === 'denied' || perm === 'unsupported') return;
         const st = await getPushStatus();
         if (!st.enabled || st.devices > 0) return;
         if (alive) setShowPushBanner(true);

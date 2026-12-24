@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v2';
+const CACHE = 'pokecard-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0d1117',
-    theme_color: '#0d1117',
+    background_color: '#050a14',
+    theme_color: '#050a14',
     // ?v=2 bricht den Icon-Cache von Chrome/Android (Icons werden sonst beim Install eingefroren)
     icons: [
       { src: '/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
