@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Home, Library, Settings, ScanLine, BookOpen } from 'lucide-react';
 import { Tab } from '@/types';
 import { useLanguage } from '@/lib/i18n';
@@ -24,6 +26,10 @@ export default function BottomNav({
   onChange: (tab: Tab) => void;
 }) {
   const { t } = useLanguage();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const tabBtn = ({ id, labelKey, Icon }: NavItem) => {
     const act = active === id;
@@ -47,10 +53,16 @@ export default function BottomNav({
     );
   };
 
-  return (
+  const nav = (
     <nav
-      style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-      className="bottom-nav fixed bottom-3 left-1/2 z-20 grid w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 grid-cols-5 items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl"
+      style={{
+        position: 'fixed',
+        bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        WebkitTransform: 'translateX(-50%)',
+      }}
+      className="bottom-nav fixed left-1/2 z-[45] grid w-[calc(100%-1.5rem)] max-w-md grid-cols-5 items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl"
     >
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
@@ -66,4 +78,9 @@ export default function BottomNav({
       {RIGHT.map(tabBtn)}
     </nav>
   );
+
+  // Portal direkt in <body>: löst das iOS-Safari-Problem, dass position:fixed
+  // innerhalb animierter/transformierter Container beim Scrollen mitscrollt.
+  if (!mounted) return null;
+  return createPortal(nav, document.body);
 }
