@@ -2,8 +2,139 @@ import { Card, CardSet, SearchResult } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://cards.merdia.de';
 
-export const fmtEur = (n: number) =>
-  n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+export type CurrencyCode =
+  | 'EUR'
+  | 'USD'
+  | 'GBP'
+  | 'CHF'
+  | 'JPY'
+  | 'CAD'
+  | 'AUD'
+  | 'PLN'
+  | 'SEK'
+  | 'NOK'
+  | 'DKK'
+  | 'CNY';
+
+export const CURRENCY_OPTIONS: { code: CurrencyCode; label: string }[] = [
+  { code: 'EUR', label: 'Euro (EUR)' },
+  { code: 'USD', label: 'US-Dollar (USD)' },
+  { code: 'GBP', label: 'Britischer Pfund (GBP)' },
+  { code: 'CHF', label: 'Schweizer Franken (CHF)' },
+  { code: 'JPY', label: 'Japanischer Yen (JPY)' },
+  { code: 'CAD', label: 'Kanadischer Dollar (CAD)' },
+  { code: 'AUD', label: 'Australischer Dollar (AUD)' },
+  { code: 'PLN', label: 'Polnischer Złoty (PLN)' },
+  { code: 'SEK', label: 'Schwedische Krone (SEK)' },
+  { code: 'NOK', label: 'Norwegische Krone (NOK)' },
+  { code: 'DKK', label: 'Dänische Krone (DKK)' },
+  { code: 'CNY', label: 'Chinesischer Yuan (CNY)' },
+];
+
+const FX_FALLBACK: Record<CurrencyCode, number> = {
+  EUR: 1,
+  USD: 1.0695,
+  GBP: 0.83718,
+  CHF: 0.9249,
+  JPY: 173.21,
+  CAD: 1.5362,
+  AUD: 1.6412,
+  PLN: 4.4243,
+  SEK: 11.238,
+  NOK: 10.664,
+  DKK: 7.4748,
+  CNY: 7.1433,
+};
+
+let _currency: CurrencyCode | null = null;
+let _fxRates: Record<string, number> | null = null;
+
+function isCurrency(v: string | null): v is CurrencyCode {
+  return !!v && CURRENCY_OPTIONS.some((c) => c.code === v);
+}
+
+export function getSelectedCurrency(): CurrencyCode {
+  if (_currency) return _currency;
+  if (typeof window !== 'undefined') {
+    try {
+      const v = localStorage.getItem('currency');
+      if (isCurrency(v)) {
+        _currency = v;
+        return v;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  _currency = 'EUR';
+  return _currency;
+}
+
+export function setSelectedCurrency(code: CurrencyCode): void {
+  _currency = code;
+  try {
+    localStorage.setItem('currency', code);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getFxRates(): Record<string, number> {
+  if (_fxRates) return _fxRates;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem('fx_rates');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          _fxRates = parsed;
+          return _fxRates as Record<string, number>;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  _fxRates = { ...FX_FALLBACK };
+  return _fxRates;
+}
+
+export async function refreshFxRates(): Promise<Record<string, number>> {
+  try {
+    const r = await fetch(`${API_URL}/api/fx/rates`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('fx');
+    const d = await r.json();
+    if (d && d.rates && typeof d.rates === 'object') {
+      _fxRates = { ...FX_FALLBACK, ...d.rates };
+      try {
+        localStorage.setItem('fx_rates', JSON.stringify(_fxRates));
+      } catch {
+        /* ignore */
+      }
+      return _fxRates as Record<string, number>;
+    }
+  } catch {
+    /* Fallback unten */
+  }
+  return getFxRates();
+}
+
+export const fmtEur = (n: number) => {
+  const cur = getSelectedCurrency();
+  const rate = cur === 'EUR' ? 1 : getFxRates()[cur] || FX_FALLBACK[cur] || 1;
+  const val = (Number.isFinite(n) ? n : 0) * rate;
+  const digits = cur === 'JPY' ? 0 : 2;
+  try {
+    return val.toLocaleString('de-DE', {
+      style: 'currency',
+      currency: cur,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+  } catch {
+    return val.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' ' + cur;
+  }
+};
 
 export const effectivePrice = (c: Card) =>
   c.manual_price > 0 ? c.manual_price : c.price_eur;

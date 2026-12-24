@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import PokeLogo from '@/components/PokeLogo';
 import {
   Bell,
+  Coins,
   Database,
   Download,
   Globe,
@@ -31,6 +32,11 @@ import {
   createShareLink,
   getPushStatus,
   sendTestPush,
+  CURRENCY_OPTIONS,
+  getSelectedCurrency,
+  setSelectedCurrency,
+  refreshFxRates,
+  type CurrencyCode,
 } from '@/lib/api';
 import { enableWebPush, disableWebPush } from '@/lib/push';
 import SalesSection from '@/components/SalesSection';
@@ -151,6 +157,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     movers: 1,
     trade_wish: 1,
   });
+  const [currency, setCurrencyState] = useState<CurrencyCode>('EUR');
 
   useEffect(() => {
     if (!user) return;
@@ -171,6 +178,18 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       alive = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    setCurrencyState(getSelectedCurrency());
+  }, []);
+
+  async function changeCurrency(code: CurrencyCode) {
+    if (code === currency) return;
+    setCurrencyState(code);
+    await refreshFxRates();
+    setSelectedCurrency(code);
+    window.location.reload();
+  }
 
   async function togglePushPref(key: 'price_alerts' | 'movers' | 'trade_wish', value: boolean) {
     const next = { ...pushPrefs, [key]: value ? 1 : 0 };
@@ -370,7 +389,7 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
 
   function clearCache() {
     try {
-      const keep = new Set(['token', 'theme', 'appLang', 'cardLang', 'notif_price', 'notif_wishlist']);
+      const keep = new Set(['token', 'theme', 'appLang', 'cardLang', 'currency', 'fx_rates', 'notif_price', 'notif_wishlist']);
       Object.keys(localStorage)
         .filter((k) => !keep.has(k))
         .forEach((k) => localStorage.removeItem(k));
@@ -499,14 +518,28 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
             <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
               <Globe size={14} className="text-dim" /> {t('settings.appLang')}
             </div>
-            <Segmented
-              value={appLang}
-              onChange={setAppLang}
-              options={[
-                ['de', t('settings.de')],
-                ['en', t('settings.en')],
-              ]}
-            />
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ['de', 'Deutsch'],
+                  ['en', 'English'],
+                  ['es', 'Español'],
+                  ['fr', 'Français'],
+                  ['it', 'Italiano'],
+                  ['nl', 'Nederlands'],
+                ] as const
+              ).map(([code, label]) => (
+                <button
+                  key={code}
+                  onClick={() => setAppLang(code)}
+                  className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${
+                    appLang === code ? 'bg-primary text-background' : 'bg-surface-light text-dim'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="border-t border-edge pt-3">
@@ -522,6 +555,26 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                 ['en', t('settings.en')],
               ]}
             />
+          </div>
+
+          <div className="border-t border-edge pt-3">
+            <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+              <Coins size={14} className="text-dim" /> Währung
+            </div>
+            <div className="mb-2 text-xs text-dim">
+              Preise werden aus EUR umgerechnet (tagesaktueller Kurs) und überall in der gewählten Währung angezeigt.
+            </div>
+            <select
+              value={currency}
+              onChange={(e) => changeCurrency(e.target.value as CurrencyCode)}
+              className="w-full rounded-lg border border-edge bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+            >
+              {CURRENCY_OPTIONS.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
