@@ -574,6 +574,16 @@ export default function HomeDashboard({
               }
             : undefined
         }
+        onTradeFlagsChange={async (patch) => {
+          const next = { ...selectedCard, ...patch };
+          setSelectedCard(next);
+          try {
+            await updateCollectionItem(selectedCard.id, patch);
+            await onReload?.();
+          } catch (e) {
+            console.error('Verkauf/Tausch speichern fehlgeschlagen:', e);
+          }
+        }}
         targetPrice={selectedCard.target_price}
         onTargetPriceChange={
           onTargetPriceChange

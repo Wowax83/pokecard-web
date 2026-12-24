@@ -36,6 +36,9 @@ export interface Card {
   rarity?: string;
   sealed?: number;
   sealed_promo?: number;
+  for_sale?: number;
+  for_trade?: number;
+  sale_price?: number;
 }
 
 export interface SearchResult {

@@ -215,6 +215,16 @@ export default function CollectionList({
               }
             : undefined
         }
+        onTradeFlagsChange={async (patch) => {
+          const next = { ...selectedCard, ...patch };
+          setSelectedCard(next);
+          try {
+            await updateCollectionItem(selectedCard.id, patch);
+            await onReload?.();
+          } catch (e) {
+            console.error('Verkauf/Tausch speichern fehlgeschlagen:', e);
+          }
+        }}
         targetPrice={selectedCard.target_price}
         onTargetPriceChange={
           onTargetPriceChange
@@ -483,6 +493,34 @@ export default function CollectionList({
             >
               🇬🇧 EN
             </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { for_sale: 1 })}
+              className="rounded-lg bg-gain/15 px-2.5 py-1.5 text-[11px] font-bold text-gain disabled:opacity-40"
+            >
+              € Verkauf
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { for_sale: 0 })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-dim disabled:opacity-40"
+            >
+              € aus
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { for_trade: 1 })}
+              className="rounded-lg bg-primary/15 px-2.5 py-1.5 text-[11px] font-bold text-primary disabled:opacity-40"
+            >
+              ⇄ Tausch
+            </button>
+            <button
+              disabled={bulkBusy || selectedIds.size === 0}
+              onClick={() => runBulk('update', { for_trade: 0 })}
+              className="rounded-lg bg-surface-light px-2.5 py-1.5 text-[11px] font-bold text-dim disabled:opacity-40"
+            >
+              ⇄ aus
+            </button>
             {(
               [
                 ['NM', 'Zustand NM'],
@@ -592,6 +630,9 @@ export default function CollectionList({
                   grade={c.grade || undefined}
                   condition={c.condition || undefined}
                   sealed={!!c.sealed}
+                  tradeBadge={
+                    c.for_sale && c.for_trade ? '€ · ⇄' : c.for_sale ? '€' : c.for_trade ? '⇄' : undefined
+                  }
                   onClick={() => (selectMode ? toggleSelect(c.id) : setSelectedCard(c))}
                   wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
                   onToggleWishlist={

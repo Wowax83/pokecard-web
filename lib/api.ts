@@ -277,6 +277,9 @@ export async function updateCollectionItem(
     variant: string;
     purchase_price: number;
     sealed: number;
+    for_sale: number;
+    for_trade: number;
+    sale_price: number;
   }>,
 ): Promise<void> {
   await fetchJson(`/api/collection/${id}`, {
@@ -670,6 +673,8 @@ export interface TradeOffer {
   mine: boolean;
   demand: number;
   interests: number;
+  price: number;
+  collection_id: number;
 }
 
 export interface TradeThread {

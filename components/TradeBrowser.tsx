@@ -405,6 +405,11 @@ export default function TradeBrowser({
                         <span className="rounded-full bg-white/5 px-2 py-0.5">{o.quantity}×</span>
                       )}
                     </div>
+                    {o.price > 0 && (
+                      <div className="mt-1 text-[12px] font-extrabold text-gain">
+                        Verkaufspreis: {fmtEur(o.price)}
+                      </div>
+                    )}
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
                     {o.demand > 0 && (
                       <div className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
@@ -458,6 +463,11 @@ export default function TradeBrowser({
                     <div className="truncate text-[10px] text-dim">
                       {o.set_name} · #{o.number} · {flag(o.language)} {o.condition}
                     </div>
+                    {o.price > 0 && (
+                      <div className="mt-1 text-[12px] font-extrabold text-gain">
+                        Verkaufspreis: {fmtEur(o.price)}
+                      </div>
+                    )}
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
                     <div className="mt-1.5 text-[10px] font-bold text-primary">
                       {o.interests > 0

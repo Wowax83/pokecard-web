@@ -42,6 +42,9 @@ export interface CardDetailData {
   target_price?: number;
   sealed?: number;
   sealed_promo?: number;
+  for_sale?: number;
+  for_trade?: number;
+  sale_price?: number;
   price_de?: number;
   price_en?: number;
   price_normal?: number;
@@ -89,6 +92,7 @@ export default function CardDetail<T extends CardDetailData>({
   targetPrice,
   onTargetPriceChange,
   onSealedChange,
+  onTradeFlagsChange,
 }: {
   card: T;
   onBack: () => void;
@@ -114,6 +118,7 @@ export default function CardDetail<T extends CardDetailData>({
   targetPrice?: number;
   onTargetPriceChange?: (price: number) => void;
   onSealedChange?: (sealed: boolean) => void;
+  onTradeFlagsChange?: (patch: { for_sale?: number; for_trade?: number; sale_price?: number }) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -585,6 +590,64 @@ export default function CardDetail<T extends CardDetailData>({
             </span>
           </div>
         )
+      )}
+
+      {onTradeFlagsChange && (
+        <div className="mt-4 panel p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-foreground">Verkauf &amp; Tausch</span>
+            {(card.for_sale || card.for_trade) && (
+              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
+                in der Tauschbörse sichtbar
+              </span>
+            )}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <button
+              onClick={() => onTradeFlagsChange({ for_sale: card.for_sale ? 0 : 1 })}
+              className={`flex-1 rounded-full border py-2 text-[12px] font-bold transition active:scale-[0.98] ${
+                card.for_sale
+                  ? 'border-gain/60 bg-gain/15 text-gain'
+                  : 'border-white/10 bg-white/[0.05] text-dim'
+              }`}
+            >
+              € Zum Verkauf
+            </button>
+            <button
+              onClick={() => onTradeFlagsChange({ for_trade: card.for_trade ? 0 : 1 })}
+              className={`flex-1 rounded-full border py-2 text-[12px] font-bold transition active:scale-[0.98] ${
+                card.for_trade
+                  ? 'border-primary/60 bg-primary/15 text-primary'
+                  : 'border-white/10 bg-white/[0.05] text-dim'
+              }`}
+            >
+              ⇄ Zum Tausch
+            </button>
+          </div>
+          {!!card.for_sale && (
+            <div className="mt-2.5 flex items-center gap-2">
+              <span className="text-[11px] text-dim">Verkaufspreis (€)</span>
+              <input
+                key={`sp-${card.card_id}-${card.sale_price || 0}`}
+                type="number"
+                min={0}
+                step="0.01"
+                inputMode="decimal"
+                defaultValue={card.sale_price ? String(card.sale_price).replace('.', ',') : ''}
+                placeholder="z. B. 19,99"
+                onBlur={(e) => {
+                  const v = parseFloat(e.target.value.replace(',', '.'));
+                  const n = Number.isFinite(v) && v > 0 ? v : 0;
+                  if (n !== (card.sale_price || 0)) onTradeFlagsChange({ sale_price: n });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                }}
+                className="w-28 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[12px] font-bold outline-none placeholder:text-dim focus:border-primary/60"
+              />
+            </div>
+          )}
+        </div>
       )}
 
       {(card.sealed || card.sealed_promo) && (

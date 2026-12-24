@@ -25,6 +25,7 @@ export default function CollectionTile({
   condition,
   sealed,
   wishlisted,
+  tradeBadge,
   onToggleWishlist,
   onClick,
 }: {
@@ -37,6 +38,7 @@ export default function CollectionTile({
   condition?: string;
   sealed?: boolean;
   wishlisted?: boolean;
+  tradeBadge?: string;
   onToggleWishlist?: () => void;
   onClick: () => void;
 }) {
@@ -63,6 +65,13 @@ export default function CollectionTile({
 
         {/* Verlauf unten für Lesbarkeit der Preise */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+
+        {/* Verkauf/Tausch-Markierung */}
+        {tradeBadge && (
+          <span className="absolute right-1.5 top-9 z-10 rounded-full bg-sky-500/90 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow ring-1 ring-white/20">
+            {tradeBadge}
+          </span>
+        )}
 
         {/* oben links: Grading-Emblem */}
         {grade && <GradeBadge grade={grade} className="absolute left-1.5 top-1.5 z-10" />}
