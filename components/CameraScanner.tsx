@@ -370,7 +370,7 @@ export default function CameraScanner({
           onClick={() => setHistoryOpen(false)}
         >
           <div
-            className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3 text-foreground md:max-h-[80vh] md:rounded-3xl md:border"
+            className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-primary/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 px-5 pb-7 pt-3 text-foreground shadow-[0_-18px_50px_-12px_rgba(46,230,214,0.25)] backdrop-blur-2xl md:max-h-[80vh] md:rounded-3xl md:border md:border-primary/25"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />

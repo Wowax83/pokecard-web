@@ -223,7 +223,19 @@ export default function PokedexBrowser({
   }, [dex, counts, filter, query]);
 
   return (
-    <div className="px-4 pt-7">
+    <div className="px-4 pt-6">
+      <div className="mb-3 flex items-center gap-2.5">
+        <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/80 bg-gradient-to-br from-primary/25 to-sky-500/10 shadow-[0_0_18px_-4px_var(--primary)]">
+          <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-primary/80" />
+          <span className="relative h-2.5 w-2.5 rounded-full border-2 border-primary bg-[#050a14]" />
+        </span>
+        <div>
+          <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+            Pokédex
+          </div>
+          <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">1.025 Arten</div>
+        </div>
+      </div>
       <div className="card p-4">
       {/* Kopf: Gefangen / Prozent / Balken */}
       <div className="flex items-end justify-between">

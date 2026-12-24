@@ -473,7 +473,7 @@ export default function Home() {
       )}
 
       {preGradeOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-background pb-10">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl">
           <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
       )}
@@ -486,10 +486,21 @@ export default function Home() {
         <>
           {!browsingSet && (
             <>
-              <div className="px-5 pt-9 text-center">
-                <h1 className="text-[26px] font-extrabold tracking-tight">{t('home.title')}</h1>
-                <p className="mt-1 text-sm text-dim">{t('home.subtitle')}</p>
+              <div className="flex items-center justify-between px-5 pt-6">
+                <div className="flex items-center gap-2.5">
+                  <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/80 bg-gradient-to-br from-primary/25 to-sky-500/10 shadow-[0_0_18px_-4px_var(--primary)]">
+                    <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-primary/80" />
+                    <span className="relative h-2.5 w-2.5 rounded-full border-2 border-primary bg-[#050a14]" />
+                  </span>
+                  <div>
+                    <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                      Sammlung
+                    </div>
+                    <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Sets &amp; Karten</div>
+                  </div>
+                </div>
               </div>
+              <p className="mt-2 px-5 text-[11px] text-dim">{t('home.subtitle')}</p>
               <SearchBar
                 value={searchQuery}
                 onChange={setSearchQuery}
