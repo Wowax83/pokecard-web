@@ -441,10 +441,17 @@ export default function CardDetail<T extends CardDetailData>({
                 ['🇬🇧 Englisch', card.price_en || 0, false],
               ];
               const out = rows.filter(([, v]) => v > 0);
-              // Fehlt ein Sprachpreis, Marktpreis als Näherung anzeigen (überall ein Wert)
+              // Fehlt ein Sprachpreis: nur wenn eine Sprache bekannt ist, die andere mit ≈ zeigen.
+              // Fehlen beide (z. B. JP-/CN-Karten), einmal allgemeinen Marktpreis statt zwei identischer Zeilen.
+              const hasDe = (card.price_de || 0) > 0;
+              const hasEn = (card.price_en || 0) > 0;
               if (pe > 0) {
-                if (!(card.price_de || 0)) out.push(['🇩🇪 Deutsch ≈', pe, true]);
-                if (!(card.price_en || 0)) out.push(['🇬🇧 Englisch ≈', pe, true]);
+                if (!hasDe && !hasEn) {
+                  out.push(['Marktpreis (allgemein)', pe, true]);
+                } else {
+                  if (!hasDe) out.push(['🇩🇪 Deutsch ≈', pe, true]);
+                  if (!hasEn) out.push(['🇬🇧 Englisch ≈', pe, true]);
+                }
               }
               return out.map(([k, v, approx]) => (
                 <div key={String(k)} className="flex items-center justify-between gap-2 py-0.5">
