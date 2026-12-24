@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { SearchResult } from '@/types';
-import { scanCard } from '@/lib/api';
+import { scanCard, scanMulti, fmtEur, type MultiScanItem } from '@/lib/api';
 import AddCardSheet from '@/components/AddCardSheet';
-import { ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle } from 'lucide-react';
+import { ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle, Heart, Plus } from 'lucide-react';
 
 const ZOOM_SCALE: Record<string, number> = {
   '.6x': 0.6,
@@ -46,6 +46,22 @@ export default function CameraScanner({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<ScanEntry[]>([]);
 
+  // Mehrere Karten scannen (Binder/Stapel)
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<'single' | 'multi'>('single');
+  const [multiItems, setMultiItems] = useState<MultiScanItem[]>([]);
+  const [multiBusy, setMultiBusy] = useState(false);
+  const [multiSel, setMultiSel] = useState<MultiScanItem | null>(null);
+  const [multiPct, setMultiPct] = useState<100 | 90 | 80 | 70>(100);
+  const multiRef = useRef(false);
+  const multiPausedRef = useRef(false);
+  const multiLastRef = useRef(0);
+  const [multiInfo, setMultiInfo] = useState('');
+
+  useEffect(() => {
+    multiPausedRef.current = !!multiSel || !!pendingCard || !!shotUrl;
+  }, [multiSel, pendingCard, shotUrl]);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(HIST_KEY);
@@ -81,7 +97,7 @@ export default function CameraScanner({
   // mit Bild öffnet sich. (Vorherige Schärfe-Heuristik war auf texturiertem Hintergrund
   // unzuverlässig — jetzt entscheidet die echte Erkennung.)
   useEffect(() => {
-    if (!running) return;
+    if (!running || mode !== 'single') return;
     const timer = window.setInterval(async () => {
       if (probingRef.current || busy || pendingCard) return;
       if (Date.now() - lastProbeRef.current < 500) return;
@@ -115,7 +131,80 @@ export default function CameraScanner({
       }
     }, 250);
     return () => window.clearInterval(timer);
-  }, [running, busy, pendingCard]);
+  }, [running, busy, pendingCard, mode]);
+
+  async function runMulti(manual = false) {
+    if (multiRef.current) return;
+    if (!manual && multiPausedRef.current) return;
+    if (!manual && Date.now() - multiLastRef.current < 1200) return;
+    const video = videoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    multiRef.current = true;
+    multiLastRef.current = Date.now();
+    if (manual) setMultiBusy(true);
+    try {
+      const blob = await grabBlob(1400, 0.86, false);
+      if (!blob) return;
+      const res = await scanMulti(blob);
+      let items = res.cards || [];
+      if (!manual && items.length === 1 && multiItems.length > 0) {
+        // Einzelner Treffer könnte Flackern sein: kurz bestätigen
+        const conf = items[0].confidence ?? 0;
+        if (conf < 0.75) items = multiItems;
+      }
+      setMultiItems(items);
+      setMultiInfo(
+        items.length > 0
+          ? `${items.length} ${items.length === 1 ? 'Karte' : 'Karten'} erkannt`
+          : 'Keine Karten erkannt – Binder näher/ruhiger halten',
+      );
+    } catch (e) {
+      if (manual) setMultiInfo(e instanceof Error ? e.message : 'Scan fehlgeschlagen');
+    } finally {
+      multiRef.current = false;
+      if (manual) setMultiBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!running || mode !== 'multi') return;
+    const timer = window.setInterval(() => {
+      runMulti(false);
+    }, 1800);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, mode, multiItems.length]);
+
+  function mapBox(box: [number, number, number, number]) {
+    const v = videoRef.current;
+    const root = rootRef.current;
+    if (!v || !root || !v.videoWidth) return null;
+    const rw = root.clientWidth;
+    const rh = root.clientHeight;
+    const s = Math.max(rw / v.videoWidth, rh / v.videoHeight);
+    const dw = v.videoWidth * s;
+    const dh = v.videoHeight * s;
+    const ox = (rw - dw) / 2;
+    const oy = (rh - dh) / 2;
+    const [x, y, w, h] = box;
+    return { left: ox + x * dw, top: oy + y * dh, width: w * dw, height: h * dh };
+  }
+
+  function switchMode(m: 'single' | 'multi') {
+    setMode(m);
+    setReady(false);
+    setMultiItems([]);
+    setMultiSel(null);
+    setMultiInfo('');
+    setZoom('1x');
+    lastProbeRef.current = Date.now() + (m === 'multi' ? 0 : 600);
+    if (m === 'multi') {
+      setStatus('Mehrere Karten – Binder ins Bild halten');
+      window.setTimeout(() => runMulti(true), 350);
+    } else {
+      setStatus('Karte in den Rahmen halten');
+    }
+  }
 
   function grabBlob(maxWidth: number, quality: number, cropToFrame: boolean): Promise<Blob | null> {
     const video = videoRef.current;
@@ -310,7 +399,7 @@ export default function CameraScanner({
   const cornerReady = ready ? 'border-primary' : '';
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-black">
+    <div ref={rootRef} className="relative h-screen w-full overflow-hidden bg-black">
       {/* Kamera */}
       <video
         ref={videoRef}
@@ -440,6 +529,7 @@ export default function CameraScanner({
       )}
 
       {/* Zoom-Pills */}
+      {mode === 'single' && (
       <div className="absolute left-1/2 top-[68px] z-10 flex -translate-x-1/2 gap-1.5">
         {['.6x', '1x', '2x', '3x'].map((z) => (
           <button
@@ -455,10 +545,12 @@ export default function CameraScanner({
           </button>
         ))}
       </div>
+      )}
 
       {/* Scan-Rahmen: 4 L-Ecken; zieht sich leicht zusammen wenn die Karte passt */}
       <div
         ref={frameRef}
+        style={{ display: mode === 'multi' ? 'none' : undefined }}
         className={`pointer-events-none absolute left-1/2 top-[42%] aspect-[63/88] w-[88%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 ease-out ${
           ready ? 'scale-[0.94]' : 'scale-100'
         }`}
@@ -485,6 +577,47 @@ export default function CameraScanner({
         />
       </div>
 
+      {/* Multi-Overlay: grüne Boxen + Preis/Name */}
+      {mode === 'multi' && multiItems.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-10">
+          {multiItems.map((it, i) => {
+            const st = mapBox(it.box);
+            if (!st) return null;
+            return (
+              <button
+                key={`${it.card.id}-${i}`}
+                onClick={() => {
+                  setMultiSel(it);
+                  setMultiPct(100);
+                }}
+                style={st}
+                className="pointer-events-auto absolute rounded-xl border-2 border-emerald-400/90 bg-emerald-400/[0.07] shadow-[0_0_18px_-4px_rgba(16,185,129,0.9)]"
+              >
+                <span className="absolute inset-x-1 bottom-1 flex items-center justify-between gap-1 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-white backdrop-blur-sm">
+                  <span className="truncate">{it.card.name}</span>
+                  <span className="shrink-0 text-emerald-300">
+                    {it.card.price_eur > 0 ? fmtEur(it.card.price_eur) : '—'}
+                  </span>
+                </span>
+                {it.owned > 0 && (
+                  <span className="absolute right-1 top-1 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-extrabold text-black">
+                    {it.owned}×
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {multiInfo && mode === 'multi' && (
+        <div className="pointer-events-none absolute inset-x-0 top-[112px] z-10 flex justify-center">
+          <span className="rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
+            {multiInfo}
+          </span>
+        </div>
+      )}
+
       {!running && (
         <button
           onClick={start}
@@ -504,14 +637,24 @@ export default function CameraScanner({
 
         <div className="flex items-center rounded-full bg-black/45 p-1 text-[12px] font-semibold ring-1 ring-white/10 backdrop-blur-sm">
           <button
-            onClick={() => setStatus('Karte in den Rahmen halten')}
-            className="rounded-full bg-white/20 px-4 py-1.5 text-white"
+            onClick={() => switchMode('single')}
+            className={`rounded-full px-3.5 py-1.5 text-white ${
+              mode === 'single' ? 'bg-white/20' : 'text-white/70'
+            }`}
           >
             Karte
           </button>
           <button
+            onClick={() => switchMode('multi')}
+            className={`rounded-full px-3.5 py-1.5 text-white ${
+              mode === 'multi' ? 'bg-emerald-500/30 text-emerald-200' : 'text-white/70'
+            }`}
+          >
+            Mehrere
+          </button>
+          <button
             onClick={() => fileRef.current?.click()}
-            className="rounded-full px-4 py-1.5 text-white/70"
+            className="rounded-full px-3.5 py-1.5 text-white/70"
           >
             Album
           </button>
@@ -539,16 +682,16 @@ export default function CameraScanner({
 
           {/* Großer Auslöser */}
           <button
-            onClick={snap}
-            disabled={busy}
+            onClick={() => (mode === 'multi' ? runMulti(true) : snap())}
+            disabled={busy || multiBusy}
             aria-label="Karte scannen"
             className={`relative flex h-[70px] w-[70px] items-center justify-center rounded-full border-2 border-white/40 transition-transform active:scale-95 ${
-              busy ? 'opacity-60' : ''
+              busy || multiBusy ? 'opacity-60' : ''
             }`}
           >
             <span
               className={`block h-[54px] w-[54px] rounded-full transition-colors ${
-                ready ? 'bg-primary' : 'bg-white'
+                ready || (mode === 'multi' && multiItems.length > 0) ? 'bg-primary' : 'bg-white'
               }`}
             />
           </button>
@@ -577,6 +720,86 @@ export default function CameraScanner({
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             Wird analysiert …
+          </div>
+        </div>
+      )}
+
+      {multiSel && (
+        <div
+          className="absolute inset-0 z-40 flex items-end justify-center bg-black/60 md:items-center"
+          onClick={() => setMultiSel(null)}
+        >
+          <div
+            className="max-h-[82vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-emerald-400/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 p-5 text-foreground shadow-[0_-18px_50px_-12px_rgba(16,185,129,0.25)] backdrop-blur-2xl md:rounded-3xl md:border md:border-emerald-400/25"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
+            <div className="flex items-start gap-3">
+              {multiSel.card.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={multiSel.card.image_url}
+                  alt={multiSel.card.name}
+                  className="h-36 w-[104px] shrink-0 rounded-xl border border-white/10 object-cover"
+                />
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
+                  {multiSel.owned > 0
+                    ? `Im Besitz${multiSel.owned > 1 ? ` (${multiSel.owned}×)` : ''}`
+                    : multiSel.wishlisted
+                      ? 'Wunschliste'
+                      : 'Fehlt'}
+                </div>
+                <div className="mt-0.5 truncate text-[18px] font-extrabold">
+                  {multiSel.card.name}
+                </div>
+                <div className="truncate text-[11px] text-dim">
+                  {multiSel.card.set_name} #{multiSel.card.number}
+                </div>
+                <div className="mt-2 text-[26px] font-extrabold leading-none tabular-nums">
+                  {multiSel.card.price_eur > 0
+                    ? fmtEur((multiSel.card.price_eur * multiPct) / 100)
+                    : '—'}
+                </div>
+                <div className="mt-2 inline-flex rounded-full border border-white/10 bg-white/5 p-1">
+                  {([100, 90, 80, 70] as const).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setMultiPct(p)}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                        multiPct === p ? 'bg-emerald-400 text-black' : 'text-dim'
+                      }`}
+                    >
+                      {p === 100 ? 'Markt' : `${p}%`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={() => {
+                  const c = multiSel.card;
+                  setMultiSel(null);
+                  setPendingCard(c);
+                }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-primary to-emerald-400 py-3 text-[13px] font-extrabold text-background"
+              >
+                <Plus size={15} /> Zur Sammlung
+              </button>
+              <button
+                onClick={() => setMultiSel(null)}
+                className="rounded-full border border-white/10 bg-white/5 px-4 py-3 text-[13px] font-bold text-dim"
+              >
+                Schließen
+              </button>
+            </div>
+            {multiSel.wishlisted && (
+              <div className="mt-2 flex items-center justify-center gap-1.5 text-[10px] font-semibold text-rose-300">
+                <Heart size={12} className="fill-rose-400 text-rose-400" /> auf deiner Wunschliste
+              </div>
+            )}
           </div>
         </div>
       )}

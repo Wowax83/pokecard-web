@@ -204,6 +204,32 @@ export const getCollection = () => fetchJson<Card[]>('/api/collection');
 export const searchCards = (q: string) =>
   fetchJson<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`);
 
+export interface MultiScanItem {
+  box: [number, number, number, number];
+  confidence: number;
+  owned: number;
+  wishlisted: boolean;
+  card: SearchResult;
+}
+
+export async function scanMulti(
+  file: Blob,
+): Promise<{ cards: MultiScanItem[]; detected: number }> {
+  const fd = new FormData();
+  fd.append('file', file, 'multi.jpg');
+  const r = await fetch(`${API_URL}/api/scan-multi`, {
+    method: 'POST',
+    body: fd,
+    headers: authHeaders(),
+    cache: 'no-store',
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `Scan fehlgeschlagen (${r.status})`);
+  }
+  return r.json();
+}
+
 export async function scanCard(file: Blob): Promise<SearchResult> {
   const fd = new FormData();
   fd.append('file', file, 'scan.jpg');
