@@ -333,9 +333,30 @@ export default function Home() {
     }
   }
 
+  async function handleScanMany(
+    items: { card: SearchResult; opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean } }[],
+  ) {
+    if (!user) {
+      setNotice(t('login.first'));
+      setTab('settings');
+      return;
+    }
+    let ok = 0;
+    for (const it of items) {
+      try {
+        await addToCollection(it.card, it.opts);
+        ok += 1;
+      } catch (e) {
+        console.error('Batch-Hinzufügen fehlgeschlagen:', e);
+      }
+    }
+    await reload();
+    setNotice(`${ok} ${ok === 1 ? 'Karte' : 'Karten'} zur Sammlung hinzugefügt`);
+  }
+
   async function handleScanResult(
     r: SearchResult,
-    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; purchasePrice?: number; sealed?: boolean }
+    opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean }
   ) {
     if (!user) {
       setNotice(t('login.first'));
@@ -548,7 +569,7 @@ export default function Home() {
         />
       )}
 
-      {tab === 'scan' && <CameraScanner onResult={handleScanResult} onClose={() => setTab('home')} />}
+      {tab === 'scan' && <CameraScanner onResult={handleScanResult} onAddMany={handleScanMany} onClose={() => setTab('home')} />}
 
       {tab === 'pokedex' && <PokedexBrowser cards={cards} onScan={() => setTab('scan')} />}
 

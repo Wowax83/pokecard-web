@@ -15,9 +15,13 @@ const ZOOM_SCALE: Record<string, number> = {
 
 export default function CameraScanner({
   onResult,
+  onAddMany,
   onClose,
 }: {
-  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number; sealed?: boolean }) => void;
+  onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean }) => void;
+  onAddMany?: (
+    items: { card: SearchResult; opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean } }[],
+  ) => Promise<void> | void;
   onClose?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -51,6 +55,7 @@ export default function CameraScanner({
   const [mode, setMode] = useState<'single' | 'multi'>('single');
   const [multiItems, setMultiItems] = useState<MultiScanItem[]>([]);
   const [multiBusy, setMultiBusy] = useState(false);
+  const [multiAdding, setMultiAdding] = useState(false);
   const [multiSel, setMultiSel] = useState<MultiScanItem | null>(null);
   const [multiPct, setMultiPct] = useState<100 | 90 | 80 | 70>(100);
   const multiRef = useRef(false);
@@ -612,10 +617,54 @@ export default function CameraScanner({
       )}
 
       {multiInfo && mode === 'multi' && (
-        <div className="pointer-events-none absolute inset-x-0 top-[112px] z-10 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 top-[112px] z-10 flex flex-col items-center gap-2">
           <span className="rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             {multiInfo}
           </span>
+          {multiItems.length >= 2 && onAddMany && (
+            <button
+              onClick={async () => {
+                if (multiAdding) return;
+                setMultiAdding(true);
+                try {
+                  const payload = multiItems.map((it) => {
+                    const h = it.card.scan_hints || {};
+                    const lang =
+                      h.language === 'EN'
+                        ? 'EN'
+                        : h.language && h.language !== 'DE'
+                          ? h.language
+                          : it.card.lang === 'en'
+                            ? 'EN'
+                            : 'DE';
+                    return {
+                      card: it.card,
+                      opts: {
+                        language: lang,
+                        condition: 'NM',
+                        quantity: 1,
+                        grade: '',
+                        variant: h.variant || '',
+                        edition: h.edition || (h.first_edition ? '1st' : ''),
+                        stamp: h.stamp || (h.promo_stamp?.present ? 'promo' : ''),
+                      },
+                    };
+                  });
+                  await onAddMany(payload);
+                  setMultiItems([]);
+                  setMultiInfo(`${payload.length} Karten hinzugefügt`);
+                } catch (e) {
+                  setMultiInfo(e instanceof Error ? e.message : 'Hinzufügen fehlgeschlagen');
+                } finally {
+                  setMultiAdding(false);
+                }
+              }}
+              disabled={multiAdding}
+              className="pointer-events-auto rounded-full bg-emerald-500 px-4 py-2 text-[12px] font-extrabold text-black shadow-lg transition active:scale-95 disabled:opacity-60"
+            >
+              {multiAdding ? 'Füge hinzu …' : `Alle (${multiItems.length}) zur Sammlung`}
+            </button>
+          )}
         </div>
       )}
 
