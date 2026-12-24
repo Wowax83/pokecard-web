@@ -71,11 +71,20 @@ export default function TradeBrowser({
   initialCardId,
   initialThreadId,
   initialTab = 'market',
+  initialWantedCard,
 }: {
   onBack: () => void;
   initialCardId?: string;
   initialThreadId?: number;
   initialTab?: 'market' | 'mine' | 'chats';
+  initialWantedCard?: {
+    card_id?: string;
+    name: string;
+    set_name?: string;
+    number?: string;
+    image_url?: string;
+    language?: string;
+  } | null;
 }) {
   const [tab, setTab] = useState<'market' | 'mine' | 'chats'>(initialTab);
   const [offers, setOffers] = useState<TradeOffer[]>([]);
@@ -120,6 +129,42 @@ export default function TradeBrowser({
   useEffect(() => {
     load();
   }, [load]);
+
+  // Aus der Wunschliste geöffnet: Gesuch für diese Karte vorbereiten
+  useEffect(() => {
+    if (!initialWantedCard) return;
+    const c = initialWantedCard;
+    setPickerMode('wanted');
+    setPicked({
+      id: 0,
+      name: c.name,
+      set_name: c.set_name || '',
+      number: c.number || '',
+      price_eur: 0,
+      price_usd: 0,
+      avg7: 0,
+      avg30: 0,
+      image_url: c.image_url || '',
+      card_id: c.card_id || '',
+      grade: '',
+      manual_price: 0,
+      quantity: 1,
+      language: c.language || 'DE',
+      condition: 'NM',
+      added_at: '',
+    } as Card);
+    setNote('');
+    setWants([]);
+    setEditingOffer(null);
+    setPickerOpen(true);
+    setTab('mine');
+    if (!myCards) {
+      getCollection()
+        .then((list) => setMyCards(list))
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialWantedCard]);
 
   // Aus Push-Benachrichtigung geöffnet: direkt in den Chat springen
   useEffect(() => {
@@ -545,6 +590,23 @@ export default function TradeBrowser({
                 {label}
               </button>
             ))}
+          </div>
+          <div className="mb-3 flex justify-end">
+            {kindFilter === 'wanted' ? (
+              <button
+                onClick={() => openPicker('wanted')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-[11px] font-extrabold text-sky-300 active:scale-95"
+              >
+                <Search size={13} /> Gesuch einstellen
+              </button>
+            ) : (
+              <button
+                onClick={() => openPicker('offer')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-[11px] font-extrabold text-primary active:scale-95"
+              >
+                <Plus size={13} /> Karte anbieten
+              </button>
+            )}
           </div>
           {loading && offers.length === 0 ? (
             <div className="py-10 text-center text-sm text-dim">Lade Angebote…</div>

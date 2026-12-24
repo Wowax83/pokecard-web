@@ -62,6 +62,7 @@ export default function CollectionList({
   onTargetPriceChange,
   onSealedChange,
   onOpenTrade,
+  onSeekTrade,
   timeRange,
 }: {
   cards: Card[];
@@ -83,6 +84,7 @@ export default function CollectionList({
   onTargetPriceChange?: (id: number, price: number) => void;
   onSealedChange?: (id: number, sealed: boolean) => void;
   onOpenTrade?: () => void;
+  onSeekTrade?: (card: { card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string }) => void;
   timeRange: TimeRange;
 }) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
@@ -218,6 +220,7 @@ export default function CollectionList({
             : undefined
         }
         onOpenTrade={onOpenTrade}
+        onSeekTrade={onSeekTrade ? (c) => onSeekTrade(c) : undefined}
         onTradeFlagsChange={async (patch) => {
           const next = { ...selectedCard, ...patch };
           setSelectedCard(next);

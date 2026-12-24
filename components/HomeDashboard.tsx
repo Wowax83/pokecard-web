@@ -101,6 +101,7 @@ export default function HomeDashboard({
   onOpenPreGrade,
   onOpenTrade,
   onOpenHistory,
+  onSeekTrade,
   resetKey,
 }: {
   cards: Card[];
@@ -126,6 +127,7 @@ export default function HomeDashboard({
   onOpenPreGrade?: () => void;
   onOpenTrade?: () => void;
   onOpenHistory?: () => void;
+  onSeekTrade?: (card: { card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string }) => void;
   resetKey?: number;
 }) {
   const { cardName } = useLanguage();
@@ -592,6 +594,7 @@ export default function HomeDashboard({
             : undefined
         }
         onOpenTrade={onOpenTrade}
+        onSeekTrade={onSeekTrade ? (c) => onSeekTrade(c) : undefined}
         onTradeFlagsChange={async (patch) => {
           const next = { ...selectedCard, ...patch };
           setSelectedCard(next);

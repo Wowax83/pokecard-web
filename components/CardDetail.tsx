@@ -46,6 +46,7 @@ export interface CardDetailData {
   for_trade?: number;
   sale_price?: number;
   demand?: number;
+  wishlist?: number;
   price_de?: number;
   price_en?: number;
   price_normal?: number;
@@ -95,6 +96,7 @@ export default function CardDetail<T extends CardDetailData>({
   onSealedChange,
   onTradeFlagsChange,
   onOpenTrade,
+  onSeekTrade,
 }: {
   card: T;
   onBack: () => void;
@@ -122,6 +124,14 @@ export default function CardDetail<T extends CardDetailData>({
   onSealedChange?: (sealed: boolean) => void;
   onTradeFlagsChange?: (patch: { for_sale?: number; for_trade?: number; sale_price?: number }) => void;
   onOpenTrade?: () => void;
+  onSeekTrade?: (card: {
+    card_id?: string;
+    name: string;
+    set_name?: string;
+    number?: string;
+    image_url?: string;
+    language?: string;
+  }) => void;
 }) {
   const swipe = useSwipeBack(onBack);
   const { cardName, t } = useLanguage();
@@ -598,7 +608,9 @@ export default function CardDetail<T extends CardDetailData>({
       {onTradeFlagsChange && (
         <div className="mt-4 panel p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-foreground">Verkauf &amp; Tausch</span>
+            <span className="text-sm font-semibold text-foreground">
+              {card.wishlist ? 'Gesuch aufgeben' : 'Verkauf & Tausch'}
+            </span>
             {(card.for_sale || card.for_trade) && (
               <button
                 onClick={() => onOpenTrade?.()}
@@ -608,6 +620,29 @@ export default function CardDetail<T extends CardDetailData>({
               </button>
             )}
           </div>
+          {card.wishlist ? (
+            <div className="mt-2">
+              <div className="text-[11px] leading-snug text-dim">
+                Du suchst diese Karte – stelle sie als Gesuch in die Tauschbörse, damit andere Trainer sie dir anbieten können.
+              </div>
+              <button
+                onClick={() =>
+                  onSeekTrade?.({
+                    card_id: card.card_id,
+                    name: card.name,
+                    set_name: card.set_name,
+                    number: card.number,
+                    image_url: card.image_url,
+                    language: card.language,
+                  })
+                }
+                className="mt-2.5 w-full rounded-full border border-sky-400/40 bg-sky-400/10 py-2 text-[12px] font-bold text-sky-300 active:scale-[0.98]"
+              >
+                🔍 Als Gesuch in die Tauschbörse
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="mt-2 flex gap-2">
             <button
               onClick={() => {
@@ -666,6 +701,8 @@ export default function CardDetail<T extends CardDetailData>({
                 className="w-28 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[12px] font-bold outline-none placeholder:text-dim focus:border-primary/60"
               />
             </div>
+          )}
+            </>
           )}
         </div>
       )}

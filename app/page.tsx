@@ -57,6 +57,7 @@ export default function Home() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [initialTradeThread, setInitialTradeThread] = useState<number | undefined>(undefined);
   const [initialTradeTab, setInitialTradeTab] = useState<'market' | 'mine' | 'chats'>('market');
+  const [initialWantedCard, setInitialWantedCard] = useState<{ card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -480,6 +481,7 @@ export default function Home() {
                 onSealedChange={handleSealedChange}
                 timeRange={timeRange}
                 onOpenTrade={() => openTrade('mine')}
+              onSeekTrade={(c) => { setInitialWantedCard(c); openTrade('mine'); }}
               />
             </>
           ) : (
@@ -512,6 +514,7 @@ export default function Home() {
               }}
               onOpenPreGrade={() => setPreGradeOpen(true)}
               onOpenTrade={() => openTrade('mine')}
+              onSeekTrade={(c) => { setInitialWantedCard(c); openTrade('mine'); }}
               onOpenHistory={() => setHistoryOpen(true)}
               resetKey={homeResetKey}
             />
@@ -535,10 +538,12 @@ export default function Home() {
             setTradeOpen(false);
             setInitialTradeThread(undefined);
             setInitialTradeTab('market');
+            setInitialWantedCard(null);
             reload();
           }}
           initialThreadId={initialTradeThread}
           initialTab={initialTradeTab}
+          initialWantedCard={initialWantedCard}
         />
       )}
 
