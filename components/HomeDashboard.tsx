@@ -704,26 +704,63 @@ export default function HomeDashboard({
         </div>
       )}
 
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-[24px] font-extrabold tracking-tight">Meine Sammlung</h1>
-          <p className="mt-0.5 text-[11px] text-dim">Stand: {now}</p>
+      {/* Dezente Hintergrund-Silhouette (Drache/Schlange) wie im Mockup */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-[-40px] z-0 mx-auto h-[430px] w-full max-w-[520px] opacity-[0.14]"
+      >
+        <svg viewBox="0 0 400 430" className="h-full w-full" fill="none">
+          <defs>
+            <linearGradient id="bgDrag" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#2ee6d6" />
+              <stop offset="100%" stopColor="#1a6dff" stopOpacity="0.2" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M330 30 C250 10 170 40 150 95 C130 150 200 165 255 140 C315 112 360 160 330 215 C300 270 210 250 160 290 C105 334 140 400 220 405 C260 408 285 385 270 360 C255 335 215 350 215 315 C215 275 320 285 355 235 C395 178 390 55 330 30 Z"
+            fill="url(#bgDrag)"
+          />
+          <path
+            d="M120 70 C60 90 30 140 55 185 C80 230 140 220 150 185"
+            stroke="url(#bgDrag)"
+            strokeWidth="18"
+            strokeLinecap="round"
+            opacity="0.5"
+          />
+        </svg>
+      </div>
+
+      <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/80 bg-gradient-to-br from-primary/25 to-sky-500/10 shadow-[0_0_18px_-4px_var(--primary)]">
+            <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-primary/80" />
+            <span className="relative h-2.5 w-2.5 rounded-full border-2 border-primary bg-[#050a14]" />
+          </span>
+          <div>
+            <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+              PokéScan
+            </div>
+            <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Collector</div>
+          </div>
         </div>
-        <button
-          onClick={() => {
-            setHintsOpen(true);
-            if (unreadHints.length > 0) markHintsSeen(hints);
-          }}
-          aria-label="Hinweise"
-          className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface-light text-dim transition hover:text-foreground"
-        >
+        <div className="flex items-center gap-2">
+          <span className="hidden text-[10px] text-dim sm:block">Stand: {now}</span>
+          <button
+            onClick={() => {
+              setHintsOpen(true);
+              if (unreadHints.length > 0) markHintsSeen(hints);
+            }}
+            aria-label="Hinweise"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-dim transition hover:text-foreground"
+          >
           <Bell size={17} />
           {unreadHints.length > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-extrabold text-background">
               {unreadHints.length}
             </span>
           )}
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Gesamtwert-Karte: Neon-Frame + Karten-Fächer + Fortschritts-Ring */}
@@ -839,11 +876,245 @@ export default function HomeDashboard({
         </div>
       </div>
 
-      {/* Wertentwicklung + Pokédex */}
+      {/* Top-Performances */}
+      {(
+        <section className="mt-7 glass p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight">
+              <LineChart size={16} className="text-primary" /> Top-Performances · {perfRange === '24h' ? '24 h' : 'Monat'}
+            </h2>
+            {onShowAll && (
+              <button onClick={onShowAll} className="text-[11px] font-bold text-primary">
+                Alle anzeigen ›
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
+            <div className="flex gap-1.5">
+              {(
+                [
+                  ['gains', 'Gewinne'],
+                  ['losses', 'Verluste'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  onClick={() => setPerfMode(m)}
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
+                    perfMode === m
+                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                      : 'bg-surface-light text-foreground/80'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  ['eur', '€'],
+                  ['pct', '%'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  onClick={() => setPerfMetric(m)}
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
+                    perfMetric === m
+                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                      : 'bg-surface-light text-foreground/80'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="ml-auto flex gap-1.5">
+              {(
+                [
+                  ['24h', '24 h'],
+                  ['30d', 'Monat'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  onClick={() => setPerfRange(m)}
+                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
+                    perfRange === m
+                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
+                      : 'bg-surface-light text-foreground/80'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {perf.length === 0 ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-edge py-6 text-center text-xs text-dim">
+              {perfMode === 'gains'
+                ? `Keine Gewinner im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`
+                : `Keine Verluste im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`}
+              {perfRange !== '24h' && (
+                <div className="mt-1 text-[10px] text-dim/80">
+                  {activeLang !== 'all'
+                    ? 'Sprachfilter ist aktiv — ggf. auf „Alle" wechseln.'
+                    : 'Nur Karten mit belastbarem Preisverlauf aus der Tageshistorie.'}
+                </div>
+              )}
+              {(altModeCount > 0 || altRangeCount > 0) && (
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {altModeCount > 0 && (
+                    <button
+                      onClick={() => setPerfMode(otherMode)}
+                      className="rounded-full bg-surface-light px-3 py-1.5 text-[11px] font-bold text-foreground transition active:scale-95"
+                    >
+                      {otherMode === 'losses' ? 'Verluste' : 'Gewinne'} anzeigen ({altModeCount})
+                    </button>
+                  )}
+                  {altRangeCount > 0 && (
+                    <button
+                      onClick={() => setPerfRange(otherRange)}
+                      className="rounded-full bg-surface-light px-3 py-1.5 text-[11px] font-bold text-foreground transition active:scale-95"
+                    >
+                      {otherRange === '30d' ? 'Monat' : '24 h'} anzeigen ({altRangeCount})
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {perf.map(({ c, pct, abs }, idx) => {
+              const up = pct >= 0;
+              const col = up ? 'text-gain' : 'text-loss';
+              const sign = up ? '+' : '−';
+              const pctShort = `${Math.abs(pct).toFixed(Math.abs(pct) >= 100 ? 0 : 1).replace('.', ',')} %`;
+              const pctTxt = `${sign}${pctShort}`;
+              const eurTxt = `${sign}${fmtEur(Math.abs(abs))}`;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCard(c)}
+                  className="w-[31%] shrink-0 snap-start text-left transition active:scale-[0.98]"
+                >
+                  <div
+                    className={`relative aspect-[63/88] w-full overflow-hidden rounded-[18px] border-2 bg-surface shadow-[0_14px_28px_-14px_rgba(0,0,0,0.95)] transition ${
+                      up ? 'border-gain/40 hover:border-gain/70' : 'border-loss/40 hover:border-loss/70'
+                    }`}
+                  >
+                    {c.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.image_url}
+                        alt={cardName(c.name, c.name_en)}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
+                        {cardName(c.name, c.name_en)}
+                      </span>
+                    )}
+                    {/* Rang */}
+                    <span className="absolute left-1 top-1 z-10 flex h-[19px] w-[19px] items-center justify-center rounded-full bg-sky-500 text-[10px] font-extrabold text-white shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+                      {idx + 1}
+                    </span>
+                    {/* Trend-Badge */}
+                    <span
+                      className={`num absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
+                        up ? 'bg-gain text-black' : 'bg-loss text-white'
+                      }`}
+                    >
+                      {up ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />} {pctShort}
+                    </span>
+                    {/* Preis-Bubble wie bei „Zuletzt hinzugefügt“ */}
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
+                      {langFlag(c.language) && (
+                        <span className="shrink-0 text-[13px] leading-none">{langFlag(c.language)}</span>
+                      )}
+                      <span className="truncate text-[11px] font-extrabold leading-none text-white">
+                        {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-1 truncate text-[9px] font-bold uppercase tracking-wide text-dim">
+                    {c.set_name}
+                  </div>
+                  <div className="truncate text-[12px] font-extrabold leading-tight text-foreground">
+                    {cardName(c.name, c.name_en)}
+                  </div>
+                  <div className="mt-0.5 flex items-baseline justify-between gap-1">
+                    <span className="truncate text-[12px] font-extrabold tabular-nums text-foreground">
+                      {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
+                    </span>
+                  </div>
+                  <div className={`mt-0.5 text-[11px] font-extrabold leading-tight tabular-nums ${col}`}>
+                    {perfMetric === 'pct' ? `${eurTxt} · ${pctTxt}` : `${pctTxt} · ${eurTxt}`}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          )}
+        </section>
+      )}
+
+      {/* Statistiken: Sammlungsfortschritt + Wertentwicklung */}
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="glass flex flex-col items-center p-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Sammlungsfortschritt</div>
+          <div className="relative mt-2 flex h-[92px] w-[92px] items-center justify-center">
+            <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+              <circle
+                cx="40"
+                cy="40"
+                r="34"
+                fill="none"
+                stroke="url(#ringGrad2)"
+                strokeWidth="7"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${Math.max(2, completionPct)} ${100 - Math.max(2, completionPct)}`}
+              />
+              <defs>
+                <linearGradient id="ringGrad2" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#34f5a1" />
+                  <stop offset="100%" stopColor="#2ee6d6" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span className="num text-[19px] font-extrabold leading-none">{completion ? `${completionPct} %` : '—'}</span>
+          </div>
+          <div className="mt-2 text-[11px] font-bold tabular-nums text-foreground">
+            {completion ? `${completion.owned} / ${completion.total} Karten` : `${owned.reduce((s, x) => s + (x.quantity || 1), 0)} Karten`}
+          </div>
+          <div className="text-[10px] text-dim">in deinen Sets</div>
+        </div>
+
+        <div className="glass flex flex-col p-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Wertentwicklung</div>
+          <div className={`num mt-2 text-[22px] font-extrabold leading-none ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
+            {hasDelta ? `${delta24 >= 0 ? '+' : '−'}${Math.abs(deltaPct).toFixed(1).replace('.', ',')} %` : '—'}
+          </div>
+          <div className="text-[10px] font-semibold text-dim">
+            {hasDelta ? `(${deltaLabel})` : 'keine Historie'}
+          </div>
+          <div className="mt-auto flex justify-end pt-2">
+            <div className="w-full">
+              <Sparkline points={sparkPoints} height={40} dot />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Preisverlauf */}
       <div className="glass mt-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight">
-            <LineChart size={16} className="text-primary" /> Wertentwicklung
+            <LineChart size={16} className="text-primary" /> Preisverlauf
           </h2>
           {hasDelta && !hideTotal && (
             <span
@@ -857,8 +1128,6 @@ export default function HomeDashboard({
             </span>
           )}
         </div>
-
-        {/* Preisverlauf mit Punkt-Auswahl (Scrubbing) – nur für die Gesamtsammlung */}
         {activeLang === 'all' && histPoints.length >= 2 ? (
           <>
             <PortfolioChart points={histPoints} dates={histDates} hidden={hideTotal} />
@@ -883,7 +1152,6 @@ export default function HomeDashboard({
             </div>
           </div>
         )}
-
         <div className="mt-3 border-t border-white/10 pt-3">
           <div className="flex items-center justify-between gap-2 text-[11px] text-dim">
             <span className="flex items-center gap-1.5">
@@ -894,24 +1162,13 @@ export default function HomeDashboard({
               <span className="font-bold text-foreground">
                 {owned.reduce((s, x) => s + (x.quantity || 1), 0)}
               </span>{' '}
-              Karten
-              {' · '}
-              <span className="font-bold text-foreground">{owned.filter((x) => !!x.grade).length}</span> gegradet
-              {completion && (
-                <>
-                  {' · '}
-                  <span className="font-bold text-foreground">
-                    {completion.owned}/{completion.total}
-                  </span>{' '}
-                  im Set-Fortschritt
-                </>
-              )}
+              Karten · <span className="font-bold text-foreground">{owned.filter((x) => !!x.grade).length}</span> gegradet
             </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-primary transition-all"
-              style={{ width: `${Math.min(100, completion && completion.total ? (completion.owned / completion.total) * 100 : (dex / 1025) * 100)}%` }}
+              style={{ width: `${Math.min(100, (dex / 1025) * 100)}%` }}
             />
           </div>
         </div>
@@ -1090,188 +1347,6 @@ export default function HomeDashboard({
         </section>
       )}
 
-      {/* Top-Performances */}
-      {(
-        <section className="mt-7 glass p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight">
-              <LineChart size={16} className="text-primary" /> Top-Performances · {perfRange === '24h' ? '24 h' : 'Monat'}
-            </h2>
-            {onShowAll && (
-              <button onClick={onShowAll} className="text-[11px] font-bold text-primary">
-                Alle anzeigen ›
-              </button>
-            )}
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
-            <div className="flex gap-1.5">
-              {(
-                [
-                  ['gains', 'Gewinne'],
-                  ['losses', 'Verluste'],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  onClick={() => setPerfMode(m)}
-                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-                    perfMode === m
-                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
-                      : 'bg-surface-light text-foreground/80'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-1.5">
-              {(
-                [
-                  ['eur', '€'],
-                  ['pct', '%'],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  onClick={() => setPerfMetric(m)}
-                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-                    perfMetric === m
-                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
-                      : 'bg-surface-light text-foreground/80'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="ml-auto flex gap-1.5">
-              {(
-                [
-                  ['24h', '24 h'],
-                  ['30d', 'Monat'],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  onClick={() => setPerfRange(m)}
-                  className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-                    perfRange === m
-                      ? 'bg-primary text-background shadow-[0_4px_14px_-6px_var(--primary)]'
-                      : 'bg-surface-light text-foreground/80'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {perf.length === 0 ? (
-            <div className="mt-3 rounded-2xl border border-dashed border-edge py-6 text-center text-xs text-dim">
-              {perfMode === 'gains'
-                ? `Keine Gewinner im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`
-                : `Keine Verluste im Zeitraum (${perfRange === '24h' ? '24 h' : 'Monat'}).`}
-              {perfRange !== '24h' && (
-                <div className="mt-1 text-[10px] text-dim/80">
-                  {activeLang !== 'all'
-                    ? 'Sprachfilter ist aktiv — ggf. auf „Alle" wechseln.'
-                    : 'Nur Karten mit belastbarem Preisverlauf aus der Tageshistorie.'}
-                </div>
-              )}
-              {(altModeCount > 0 || altRangeCount > 0) && (
-                <div className="mt-3 flex flex-wrap justify-center gap-2">
-                  {altModeCount > 0 && (
-                    <button
-                      onClick={() => setPerfMode(otherMode)}
-                      className="rounded-full bg-surface-light px-3 py-1.5 text-[11px] font-bold text-foreground transition active:scale-95"
-                    >
-                      {otherMode === 'losses' ? 'Verluste' : 'Gewinne'} anzeigen ({altModeCount})
-                    </button>
-                  )}
-                  {altRangeCount > 0 && (
-                    <button
-                      onClick={() => setPerfRange(otherRange)}
-                      className="rounded-full bg-surface-light px-3 py-1.5 text-[11px] font-bold text-foreground transition active:scale-95"
-                    >
-                      {otherRange === '30d' ? 'Monat' : '24 h'} anzeigen ({altRangeCount})
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : (
-          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {perf.map(({ c, pct, abs }, idx) => {
-              const up = pct >= 0;
-              const col = up ? 'text-gain' : 'text-loss';
-              const sign = up ? '+' : '−';
-              const pctShort = `${Math.abs(pct).toFixed(Math.abs(pct) >= 100 ? 0 : 1).replace('.', ',')} %`;
-              const pctTxt = `${sign}${pctShort}`;
-              const eurTxt = `${sign}${fmtEur(Math.abs(abs))}`;
-              const mainTxt = perfMetric === 'pct' ? pctTxt : eurTxt;
-              const subTxt = perfMetric === 'pct' ? eurTxt : pctTxt;
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setSelectedCard(c)}
-                  className="w-[31%] shrink-0 snap-start text-left transition active:scale-[0.98]"
-                >
-                  <div
-                    className={`relative aspect-[63/88] w-full overflow-hidden rounded-2xl border-2 bg-surface shadow-[0_10px_22px_-12px_rgba(0,0,0,0.95)] transition ${
-                      up ? 'border-gain/40 hover:border-gain/70' : 'border-loss/40 hover:border-loss/70'
-                    }`}
-                  >
-                    {c.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={c.image_url}
-                        alt={cardName(c.name, c.name_en)}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-dim">
-                        {cardName(c.name, c.name_en)}
-                      </span>
-                    )}
-                    {/* Rang */}
-                    <span className="absolute left-1 top-1 z-10 flex h-[19px] w-[19px] items-center justify-center rounded-full bg-sky-500 text-[10px] font-extrabold text-white shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
-                      {idx + 1}
-                    </span>
-                    {/* Trend-Badge */}
-                    <span
-                      className={`num absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none shadow ${
-                        up ? 'bg-gain text-black' : 'bg-loss text-white'
-                      }`}
-                    >
-                      {up ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />} {pctShort}
-                    </span>
-                    {/* Preis-Bubble wie bei „Zuletzt hinzugefügt“ */}
-                    <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                      {langFlag(c.language) && (
-                        <span className="shrink-0 text-[13px] leading-none">{langFlag(c.language)}</span>
-                      )}
-                      <span className="truncate text-[11px] font-extrabold leading-none text-white">
-                        {effectiveValue(c) > 0 ? fmtEur(effectiveValue(c)) : '—'}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-1.5 truncate text-[11px] font-semibold text-foreground/90">
-                    {cardName(c.name, c.name_en)}
-                  </div>
-                  <div className={`mt-0.5 text-[14px] font-extrabold leading-tight tabular-nums ${col}`}>
-                    {mainTxt}
-                  </div>
-                  <div className="text-[10px] font-semibold leading-tight text-dim tabular-nums">
-                    {subTxt}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          )}
-        </section>
-      )}
-
       {/* Wertverteilung */}
       {dist.totalV > 0 && (
         <section className="mt-7 glass p-4">
@@ -1356,20 +1431,29 @@ export default function HomeDashboard({
 
       {/* Wunschliste – eigene Kategorie unten */}
       <section className="mt-7 glass p-4">
-        <div className="flex items-center justify-between">
+        <div className="relative flex items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold tracking-tight">Wunschliste</h2>
-          {wishes.length > 0 && onShowWishlist && (
-            <button
-              onClick={onShowWishlist}
-              className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim transition hover:text-foreground"
-            >
-              Alle anzeigen
+          {onShowWishlist && (
+            <button onClick={onShowWishlist} className="text-[11px] font-bold text-primary">
+              {wishes.length > 0 ? `${wishes.length} ${wishes.length === 1 ? 'Karte' : 'Karten'} fehlen ›` : 'Alle anzeigen ›'}
             </button>
           )}
         </div>
         {wishes.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-dashed border-edge py-6 text-center text-[11px] text-dim">
-            Leer – tippe auf das ♥ bei einer Karte, um sie hinzuzufügen.
+          <div className="relative mt-3 overflow-hidden rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-6">
+            <div className="relative z-10 flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-dim">
+                <Heart size={16} />
+              </span>
+              <div className="text-[11px] leading-snug text-dim">
+                Leer – tippe auf das <span className="text-primary">♥</span> bei einer Karte, um sie hinzuzufügen.
+              </div>
+            </div>
+            <Heart
+              size={110}
+              aria-hidden
+              className="pointer-events-none absolute -right-4 -top-3 rotate-12 text-white/[0.05]"
+            />
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
