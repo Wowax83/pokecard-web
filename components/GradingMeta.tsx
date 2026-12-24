@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { getGradedMeta, fmtEur, type GradedMeta } from '@/lib/api';
 
 export default function GradingMeta({
@@ -15,7 +14,6 @@ export default function GradingMeta({
 }) {
   const [meta, setMeta] = useState<GradedMeta | null>(null);
   const [fee, setFee] = useState('25');
-  const [popPage, setPopPage] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -163,73 +161,50 @@ export default function GradingMeta({
               </>
             ) : null}
           </div>
-          <button
-            onClick={() => setPopPage(true)}
-            className="mt-2 flex w-full items-center justify-between rounded-xl border border-edge bg-surface-light/70 px-3 py-2 text-xs font-bold text-foreground/90 transition active:scale-[0.99]"
-          >
-            <span>Alle Noten ansehen ({popTotal.toLocaleString('de-DE')} Stück)</span>
-            <span className="text-primary">Seite öffnen ›</span>
-          </button>
-          {popPage && typeof document !== 'undefined' && createPortal(
-            <div className="fixed inset-0 z-[95] overflow-y-auto bg-[#050a14]/98 pb-12 backdrop-blur-xl">
-              <div className="app-shell px-4 pt-5">
-                <button
-                  onClick={() => setPopPage(false)}
-                  className="mb-3 inline-flex items-center gap-1 rounded-full border border-edge bg-surface px-3 py-1.5 text-xs font-bold text-foreground"
-                >
-                  ← Zurück
-                </button>
-                <h2 className="mb-3 text-[19px] font-extrabold tracking-tight">
-                  PSA-Population{grade ? ` · ${grade}` : ''}
-                </h2>
-                <div className="overflow-hidden rounded-2xl border border-edge bg-surface">
-                  <table className="w-full text-[11px]">
-                    <thead>
-                      <tr className="bg-surface-light/60 text-dim">
-                        <th className="px-2 py-1.5 text-left font-bold">Note</th>
-                        <th className="px-2 py-1.5 text-right font-bold">Anzahl</th>
-                        <th className="px-2 py-1.5 text-right font-bold">Anteil</th>
-                        <th className="w-1/3 px-2 py-1.5 text-left font-bold">Verteilung</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {popEntries.map((e) => (
-                        <tr key={e.g} className="border-t border-edge/60">
-                          <td className="px-2 py-1.5 font-bold text-foreground">
-                            {e.g % 1 === 0 ? e.g.toFixed(0) : e.g.toFixed(1)}
-                            {Number.isFinite(gradeNum) && Math.abs(e.g - gradeNum) < 0.01 ? ' · deins' : ''}
-                          </td>
-                          <td className="px-2 py-1.5 text-right font-bold tabular-nums text-foreground">
-                            {e.v.toLocaleString('de-DE')}
-                          </td>
-                          <td className="px-2 py-1.5 text-right tabular-nums">
-                            {popTotal > 0 ? ((e.v / popTotal) * 100).toFixed(1).replace('.', ',') : '0'} %
-                          </td>
-                          <td className="px-2 py-1.5">
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-light">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300"
-                                style={{ width: `${Math.max(2, (e.v / popMax) * 100)}%` }}
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                      <tr className="border-t border-edge bg-surface-light/40">
-                        <td className="px-2 py-1.5 font-bold text-foreground">Gesamt</td>
-                        <td className="px-2 py-1.5 text-right font-bold tabular-nums text-foreground">
-                          {popTotal.toLocaleString('de-DE')}
-                        </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">100 %</td>
-                        <td />
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )}
+          <div className="mt-2 overflow-hidden rounded-xl border border-edge">
+            <table className="w-full text-[11px]">
+              <thead>
+                <tr className="bg-surface-light/60 text-dim">
+                  <th className="px-2 py-1.5 text-left font-bold">Note</th>
+                  <th className="px-2 py-1.5 text-right font-bold">Anzahl</th>
+                  <th className="px-2 py-1.5 text-right font-bold">Anteil</th>
+                  <th className="w-1/3 px-2 py-1.5 text-left font-bold">Verteilung</th>
+                </tr>
+              </thead>
+              <tbody>
+                {popEntries.map((e) => (
+                  <tr key={e.g} className="border-t border-edge/60">
+                    <td className="px-2 py-1.5 font-bold text-foreground">
+                      {e.g % 1 === 0 ? e.g.toFixed(0) : e.g.toFixed(1)}
+                      {Number.isFinite(gradeNum) && Math.abs(e.g - gradeNum) < 0.01 ? ' · deins' : ''}
+                    </td>
+                    <td className="px-2 py-1.5 text-right font-bold tabular-nums text-foreground">
+                      {e.v.toLocaleString('de-DE')}
+                    </td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">
+                      {popTotal > 0 ? ((e.v / popTotal) * 100).toFixed(1).replace('.', ',') : '0'} %
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-light">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-300"
+                          style={{ width: `${Math.max(2, (e.v / popMax) * 100)}%` }}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                <tr className="border-t border-edge bg-surface-light/40">
+                  <td className="px-2 py-1.5 font-bold text-foreground">Gesamt</td>
+                  <td className="px-2 py-1.5 text-right font-bold tabular-nums text-foreground">
+                    {popTotal.toLocaleString('de-DE')}
+                  </td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">100 %</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </>
