@@ -53,6 +53,15 @@ export interface CardDetailData {
   price_normal?: number;
   price_holo?: number;
   price_reverse?: number;
+  price_nm?: number;
+  price_ex?: number;
+  price_gd?: number;
+  price_lp?: number;
+  price_pl?: number;
+  price_po?: number;
+  price_source?: string;
+  price_conf?: number;
+  price_checked_at?: string;
   card_id?: string;
   ebay_sold?: number;
   variants?: string;
@@ -475,8 +484,64 @@ export default function CardDetail<T extends CardDetailData>({
             })()}
           </div>
           <div className="mt-2 border-t border-edge/70 pt-2 text-[10px] text-dim">
-            Zustand: M/NM 100 % · EX 85 % · GD 70 % · LP 50 % · PL 30 % · PO 15 %
+            {(card.price_nm || 0) > 0 || (card.price_lp || 0) > 0 || (card.price_pl || 0) > 0 || (card.price_po || 0) > 0
+              ? 'Zustand: echte Marktpreise für NM/LP/PL/PO; EX 85 % · GD 70 % als Faktor'
+              : 'Zustand: M/NM 100 % · EX 85 % · GD 70 % · LP 50 % · PL 30 % · PO 15 %'}
           </div>
+        </div>
+      )}
+
+      {(card.price_source || (card.price_conf || 0) > 0) && (
+        <div className="mt-4 panel p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-foreground">Preisquelle &amp; Belastbarkeit</span>
+            {(() => {
+              const conf = Math.round((card.price_conf || 0) * 100);
+              const label = conf >= 80 ? 'hoch' : conf >= 60 ? 'mittel' : 'niedrig';
+              const cls =
+                conf >= 80
+                  ? 'text-emerald-300 bg-emerald-500/15'
+                  : conf >= 60
+                    ? 'text-amber-300 bg-amber-400/15'
+                    : 'text-rose-300 bg-rose-500/15';
+              return (
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${cls}`}>
+                  {conf > 0 ? `${conf} % · ${label}` : 'keine Daten'}
+                </span>
+              );
+            })()}
+          </div>
+          <div className="mt-1.5 text-[11px] text-dim">
+            Quelle:{' '}
+            <span className="font-semibold text-foreground/85">
+              {card.price_source === 'cardmarket'
+                ? 'Cardmarket (TCGdex)'
+                : card.price_source === 'cardtrader'
+                  ? 'CardTrader-Listings / eBay-Fallback'
+                  : card.price_source === 'ebay'
+                    ? 'eBay-Verkäufe'
+                    : 'keine belastbare Quelle'}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full rounded-full ${
+                (card.price_conf || 0) * 100 >= 80
+                  ? 'bg-emerald-400'
+                  : (card.price_conf || 0) * 100 >= 60
+                    ? 'bg-amber-400'
+                    : 'bg-rose-400'
+              }`}
+              style={{ width: `${Math.max(4, Math.round((card.price_conf || 0) * 100))}%` }}
+            />
+          </div>
+          <div className="mt-1.5 text-[10px] leading-snug text-dim">
+            Konfidenz aus Quelle, Verfügbarkeit von Zustands-/Sprach-/Variantenpreisen und Preishistorie.
+            Cardmarket-Werte sind Markt-Trends, CardTrader-Werte Listings – kein garantierter Verkaufspreis.
+          </div>
+          {card.price_checked_at && (
+            <div className="mt-1 text-[10px] text-dim">Zuletzt geprüft: {card.price_checked_at}</div>
+          )}
         </div>
       )}
 
