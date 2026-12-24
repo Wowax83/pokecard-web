@@ -340,3 +340,21 @@ html {
     overflow-x: hidden !important;
   }
 }
+
+/* Klasse wird per JS gesetzt (zuverlässiger als Media-Query auf allen Geräten) */
+html.force-portrait {
+  overflow: hidden !important;
+  height: 100vw !important;
+  width: 100vh !important;
+}
+html.force-portrait body {
+  position: fixed !important;
+  top: 0 !important;
+  left: 100vw !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  transform: rotate(90deg) !important;
+  transform-origin: left top !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}

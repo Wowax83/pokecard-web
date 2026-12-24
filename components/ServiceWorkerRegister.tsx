@@ -17,12 +17,13 @@ export default function ServiceWorkerRegister() {
     return () => window.clearTimeout(t);
   }, []);
 
-  // Hochformat erzwingen: Screen-Orientation-Lock (installierte PWA/Android),
-  // für Browser-Tabs greift der CSS-Fallback in globals.css.
+  // Hochformat erzwingen:
+  // 1) Screen-Orientation-Lock (installierte PWA / Chromium mit Berechtigung)
+  // 2) CSS-Klasse force-portrait (rotiert die Oberfläche zurück, wenn das Gerät quer steht)
   useEffect(() => {
     const lockPortrait = () => {
       try {
-        const so = typeOf(screen);
+        const so = getOrientation();
         if (so && typeof so.lock === 'function') {
           so.lock('portrait').catch(() => {});
         }
@@ -30,15 +31,40 @@ export default function ServiceWorkerRegister() {
         /* Browser unterstützt Lock nicht → CSS-Fallback */
       }
     };
-    lockPortrait();
-    const onVis = () => {
-      if (document.visibilityState === 'visible') lockPortrait();
+
+    const applyPortrait = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const touch =
+        (navigator.maxTouchPoints || 0) > 0 ||
+        'ontouchstart' in window ||
+        window.matchMedia('(pointer: coarse)').matches;
+      const isPhone = Math.min(w, h) <= 640 && touch;
+      const needsRotate = isPhone && w > h;
+      document.documentElement.classList.toggle('force-portrait', needsRotate);
+      if (needsRotate) lockPortrait();
     };
+
+    applyPortrait();
+    lockPortrait();
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        applyPortrait();
+        lockPortrait();
+      }
+    };
+    const onGesture = () => lockPortrait();
+    window.addEventListener('resize', applyPortrait);
+    window.addEventListener('orientationchange', applyPortrait);
     document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('orientationchange', lockPortrait);
+    document.addEventListener('pointerdown', onGesture, { passive: true });
     return () => {
+      window.removeEventListener('resize', applyPortrait);
+      window.removeEventListener('orientationchange', applyPortrait);
       document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('orientationchange', lockPortrait);
+      document.removeEventListener('pointerdown', onGesture);
+      document.documentElement.classList.remove('force-portrait');
     };
   }, []);
 
@@ -47,7 +73,7 @@ export default function ServiceWorkerRegister() {
 
 type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
 
-function typeOf(s: Screen): LockableOrientation | null {
-  const o = (s as Screen & { orientation?: LockableOrientation }).orientation;
+function getOrientation(): LockableOrientation | null {
+  const o = (screen as Screen & { orientation?: LockableOrientation }).orientation;
   return o || null;
 }
