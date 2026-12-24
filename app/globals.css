@@ -320,3 +320,23 @@ html {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.12);
 }
+
+/* ---- Hochformat erzwingen (Handy quer → App bleibt hochkant) ---- */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  html {
+    overflow: hidden !important;
+    height: 100vw !important;
+    width: 100vh !important;
+  }
+  body {
+    position: fixed !important;
+    top: 0 !important;
+    left: 100vw !important;
+    width: 100vh !important;
+    height: 100vw !important;
+    transform: rotate(90deg);
+    transform-origin: left top;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+}
