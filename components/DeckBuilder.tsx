@@ -45,6 +45,7 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
   const [query, setQuery] = useState('');
   const [metaDecks, setMetaDecks] = useState<MetaDeck[]>([]);
   const [metaLoading, setMetaLoading] = useState(true);
+  const [metaError, setMetaError] = useState('');
   const [openMeta, setOpenMeta] = useState<string | null>(null);
 
   async function loadDecks() {
@@ -59,12 +60,23 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
     }
   }
 
+  async function loadMetaDecks() {
+    setMetaLoading(true);
+    setMetaError('');
+    try {
+      const r = await getMetaDecks();
+      setMetaDecks(r.decks || []);
+    } catch (e) {
+      setMetaError(e instanceof Error ? e.message : 'Meta-Decks konnten nicht geladen werden');
+    } finally {
+      setMetaLoading(false);
+    }
+  }
+
   useEffect(() => {
     loadDecks();
-    getMetaDecks()
-      .then((r) => setMetaDecks(r.decks || []))
-      .catch(() => {})
-      .finally(() => setMetaLoading(false));
+    loadMetaDecks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function openDeck(id: number) {
@@ -348,12 +360,22 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
               <div>
                 <h2 className="text-[14px] font-extrabold">Meta-Decks – aktuell</h2>
                 <p className="text-[10px] text-dim">
-                  Standard-Meta (Limitless, DLR 2026) · Karten werden mit deiner Sammlung abgeglichen
+                  Vorschläge aus deinen Karten: nach deinem Besitz sortiert · Standard-Meta (Limitless, DLR 2026)
                 </p>
               </div>
             </div>
             {metaLoading ? (
               <div className="py-3 text-center text-[11px] text-dim">Lade Meta-Decks …</div>
+            ) : metaError ? (
+              <div className="rounded-xl border border-loss/30 bg-loss/10 p-3 text-[11px] text-loss">
+                <div>{metaError}</div>
+                <button
+                  onClick={loadMetaDecks}
+                  className="mt-2 rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-foreground"
+                >
+                  Erneut versuchen
+                </button>
+              </div>
             ) : metaDecks.length === 0 ? (
               <div className="rounded-xl border border-dashed border-white/10 p-3 text-[11px] text-dim">
                 Keine Meta-Decks verfügbar.
