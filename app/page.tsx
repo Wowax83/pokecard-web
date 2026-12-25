@@ -409,11 +409,7 @@ export default function Home() {
 
   if (tcg === 'one-piece') {
     return (
-      <div className="app-shell relative min-h-screen bg-background pb-28 text-foreground">
-        <div
-          aria-hidden
-          className="app-bg-glow pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
-        />
+      <div className="app-shell op-theme relative min-h-screen pb-28 text-foreground">
         <div className="relative z-[70] flex justify-start px-4 pt-3">
           <TcgSwitcher value={tcg} onChange={switchTcg} />
         </div>
@@ -449,7 +445,7 @@ export default function Home() {
         ) : (
           <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : 'collection'} />
         )}
-        <BottomNav active={tab} onChange={(next) => setTab(next)} />
+        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex orange />
       </div>
     );
   }

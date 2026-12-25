@@ -431,8 +431,9 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 {owned.length === 0 && <div className="text-[11px] text-foreground/45">Noch keine Karten in der Sammlung.</div>}
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-5 gap-1.5">
               {([
+                ['catalog', 'Katalog', total],
                 ['collection', 'Liste', owned.length],
                 ['decks', 'Decks', decks.length],
                 ['trade', 'Tausch', offers.length],

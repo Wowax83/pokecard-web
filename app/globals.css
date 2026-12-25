@@ -358,3 +358,26 @@ html.force-portrait body {
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
+
+
+/* One Piece Theme (nur innerhalb der One-Piece-Ansicht) */
+.op-theme {
+  --background: #0d0704;
+  --foreground: #fff6ee;
+  --surface: #1a0e08;
+  --surface-light: #26160d;
+  --edge: #3d2718;
+  --primary: #f97316;
+  --dim: #c7a58d;
+  --gain: #4ade80;
+  --loss: #fb7185;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(900px 460px at 50% -8%, rgba(249, 115, 22, 0.20), transparent 62%),
+    radial-gradient(700px 380px at 95% 4%, rgba(234, 88, 12, 0.10), transparent 60%);
+}
+.op-nav {
+  --primary: #f97316;
+  background: rgba(22, 11, 5, 0.86) !important;
+  border-color: rgba(249, 115, 22, 0.28) !important;
+}
