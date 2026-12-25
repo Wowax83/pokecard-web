@@ -773,8 +773,11 @@ export async function createShareLink(): Promise<{ ok: boolean; token: string }>
 
 export interface SharedCollection {
   username: string;
+  slug?: string;
   bio?: string;
   avatar_url?: string;
+  badges?: { id: string; label: string; icon: string }[];
+  highlights?: { name: string; name_en?: string; set_name: string; number: string; image_url: string; grade: string; value_eur: number; quantity: number }[];
   show_value?: boolean;
   count: number;
   units: number;
@@ -801,11 +804,15 @@ export async function getSharedCollection(token: string): Promise<SharedCollecti
   return fetchJson<SharedCollection>(`/api/shared/${encodeURIComponent(token)}`);
 }
 
-export async function getShareProfile(): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean; avatar_url?: string }> {
+export async function getSharedCollectionBySlug(slug: string): Promise<SharedCollection> {
+  return fetchJson<SharedCollection>(`/api/shared/slug/${encodeURIComponent(slug)}`);
+}
+
+export async function getShareProfile(): Promise<{ ok: boolean; token: string; slug?: string; bio: string; show_value: boolean; avatar_url?: string }> {
   return fetchJson('/api/share/profile');
 }
 
-export async function uploadShareAvatar(file: File): Promise<{ ok: boolean; token?: string; avatar_url?: string; error?: string }> {
+export async function uploadShareAvatar(file: File): Promise<{ ok: boolean; token?: string; slug?: string; avatar_url?: string; error?: string }> {
   const fd = new FormData();
   fd.append('file', file);
   const headers: Record<string, string> = {};
@@ -824,7 +831,8 @@ export async function deleteShareAvatar(): Promise<{ ok: boolean }> {
 export async function updateShareProfile(payload: {
   bio?: string;
   show_value?: boolean;
-}): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean; avatar_url?: string }> {
+  slug?: string;
+}): Promise<{ ok: boolean; token: string; slug?: string; bio: string; show_value: boolean; avatar_url?: string; error?: string }> {
   return fetchJson('/api/share/profile', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

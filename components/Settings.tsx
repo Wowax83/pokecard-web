@@ -193,6 +193,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
   const [shareBio, setShareBio] = useState('');
   const [shareShowValue, setShareShowValue] = useState(true);
   const [shareAvatar, setShareAvatar] = useState('');
+  const [shareSlug, setShareSlug] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
@@ -248,7 +249,8 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
           setShareBio(d.bio || '');
           setShareShowValue(d.show_value !== false);
           setShareAvatar(d.avatar_url || '');
-          if (d.token) setSharedUrl(`${window.location.origin}/share/${d.token}`);
+          setShareSlug(d.slug || '');
+          if (d.token) setSharedUrl(`${window.location.origin}${d.slug ? `/u/${d.slug}` : `/share/${d.token}`}`);
         }
       })
       .catch(() => {});
@@ -457,7 +459,8 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     try {
       const r = await uploadShareAvatar(file);
       if (r.avatar_url) setShareAvatar(r.avatar_url);
-      if (r.token) setSharedUrl(`${window.location.origin}/share/${r.token}`);
+      if (r.slug) setShareSlug(r.slug);
+      if (r.token) setSharedUrl(`${window.location.origin}${r.slug ? `/u/${r.slug}` : `/share/${r.token}`}`);
       setNotice('Profilbild gespeichert');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Profilbild fehlgeschlagen');
@@ -481,20 +484,22 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
 
   async function saveShareProfile() {
     try {
-      const r = await updateShareProfile({ bio: shareBio, show_value: shareShowValue });
+      const r = await updateShareProfile({ bio: shareBio, show_value: shareShowValue, slug: shareSlug });
+      if ((r as { ok?: boolean; error?: string }).ok === false) throw new Error((r as { error?: string }).error || 'Speichern fehlgeschlagen');
       setShareBio(r.bio || '');
       setShareShowValue(r.show_value !== false);
-      if (r.token) setSharedUrl(`${window.location.origin}/share/${r.token}`);
+      setShareSlug(r.slug || '');
+      if (r.token) setSharedUrl(`${window.location.origin}${r.slug ? `/u/${r.slug}` : `/share/${r.token}`}`);
       setNotice('Profil gespeichert');
-    } catch {
-      setNotice('Profil konnte nicht gespeichert werden');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Profil konnte nicht gespeichert werden');
     }
   }
 
   async function shareCollection() {
     try {
       const r = await createShareLink();
-      const url = `${window.location.origin}/share/${r.token}`;
+      const url = `${window.location.origin}${(r as { slug?: string }).slug ? `/u/${(r as { slug?: string }).slug}` : `/share/${r.token}`}`;
       setSharedUrl(url);
       try {
         await navigator.clipboard.writeText(url);
@@ -988,6 +993,16 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                     </div>
                     <div className="mt-0.5 text-[9px] text-dim">JPG/PNG/WEBP · max. 2 MB</div>
                   </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-[10px] text-dim">/u/</span>
+                  <input
+                    value={shareSlug}
+                    onChange={(e) => setShareSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                    maxLength={30}
+                    placeholder="dein-name"
+                    className="min-w-0 flex-1 rounded-lg border border-edge bg-background px-2.5 py-2 text-[11px] outline-none focus:border-primary"
+                  />
                 </div>
                 <input
                   value={shareBio}
