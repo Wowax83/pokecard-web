@@ -195,6 +195,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
   const [shareAvatar, setShareAvatar] = useState('');
   const [shareSlug, setShareSlug] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
@@ -497,19 +498,23 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     }
   }
 
-  async function shareCollection() {
-    try {
-      const r = await createShareLink();
-      const url = `${window.location.origin}${(r as { slug?: string }).slug ? `/u/${(r as { slug?: string }).slug}` : `/share/${r.token}`}`;
-      setSharedUrl(url);
+  async function openShareSettings() {
+    setProfileOpen(true);
+    if (!sharedUrl) {
       try {
-        await navigator.clipboard.writeText(url);
-        setNotice('Sammlungs-Link erstellt & kopiert');
+        const r = await createShareLink();
+        const url = `${window.location.origin}${(r as { slug?: string }).slug ? `/u/${(r as { slug?: string }).slug}` : `/share/${r.token}`}`;
+        setSharedUrl(url);
+        const prof = await getShareProfile();
+        if (prof && prof.ok) {
+          setShareSlug(prof.slug || '');
+          setShareBio(prof.bio || '');
+          setShareShowValue(prof.show_value !== false);
+          setShareAvatar(prof.avatar_url || '');
+        }
       } catch {
-        setNotice('Sammlungs-Link erstellt');
+        /* Profil wird beim Speichern erstellt */
       }
-    } catch {
-      setNotice('Link konnte nicht erstellt werden');
     }
   }
 
@@ -931,7 +936,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
             />
           </label>
           <button
-            onClick={shareCollection}
+            onClick={openShareSettings}
             className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
@@ -944,8 +949,29 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
               </span>
             </span>
           </button>
-          {sharedUrl && (
-            <div className="border-t border-edge px-4 py-3">
+          {profileOpen && (
+            <div
+              className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 p-3 backdrop-blur-sm sm:items-center"
+              onClick={() => setProfileOpen(false)}
+            >
+              <div
+                className="max-h-[88vh] w-full max-w-md overscroll-y-contain overflow-y-auto rounded-3xl border border-primary/25 bg-[#07101d] p-4 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[15px] font-extrabold text-foreground">Öffentliches Profil</div>
+                    <div className="text-[10px] text-dim">URL, Profilbild, Bio und Sichtbarkeit</div>
+                  </div>
+                  <button
+                    onClick={() => setProfileOpen(false)}
+                    className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold text-foreground"
+                  >
+                    Fertig
+                  </button>
+                </div>
+                {sharedUrl ? (
+<div className="space-y-3">
               <div className="break-all rounded-lg bg-background px-2.5 py-2 text-[11px] text-dim">
                 {sharedUrl}
               </div>
@@ -1027,6 +1053,13 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                 >
                   Profil speichern
                 </button>
+              </div>
+            </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-edge p-4 text-center text-[11px] text-dim">
+                    Profil wird erstellt …
+                  </div>
+                )}
               </div>
             </div>
           )}
