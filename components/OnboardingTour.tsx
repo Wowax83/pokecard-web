@@ -6,8 +6,8 @@ const KEY = 'pokecard_onboarding_v1';
 const STEPS = [
   { icon: '📷', title: 'Scannen & Sammlung', text: 'Karten mit der Kamera scannen oder aus der Galerie wählen – JP/CN/EN/DE werden erkannt und direkt deiner Sammlung hinzugefügt.' },
   { icon: '📈', title: 'Preise & Verlauf', text: 'Jede Karte zeigt Marktpreis, Preisquelle/Konfidenz und den Preisverlauf – auch nach Zustand (NM, EX, LP …) und für Graded-Slabs.' },
-  { icon: '🤝', title: 'Tauschbörse', text: 'Biete Karten an, stelle Gesuche ein, chatte sicher mit anderen Trainern und hinterlasse Bewertungen.' },
-  { icon: '🧩', title: 'Deckbau & Profil', text: 'Baue Decks aus deiner Sammlung mit Meta-Vorschlägen und Legalitätscheck – und teile dein öffentliches Profil per /u/<name>.' },
+  { icon: '🤝', title: 'Tauschbörse', text: 'Biete Karten an, markiere Karten als Gesucht, chatte sicher mit anderen Trainern und hinterlasse Bewertungen.' },
+  { icon: '🧩', title: 'Deckbau & Profil', text: 'Baue Decks aus deiner Sammlung mit Meta-Vorschlägen und Legalitätscheck – und teile dein öffentliches Profil über deinen persönlichen Link /u/dein-name.' },
 ];
 
 export default function OnboardingTour() {
