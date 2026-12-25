@@ -26,9 +26,11 @@ import {
 
 type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
-export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?: Tab }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
-  useEffect(() => { setTab(initialTab); }, [initialTab]);
+export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' }) {
+  const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
+  useEffect(() => {
+    setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
+  }, [mode]);
   const [collection, setCollection] = useState<OpEntry[]>([]);
   const [cards, setCards] = useState<OpCard[]>([]);
   const [sets, setSets] = useState<OpSet[]>([]);
@@ -257,7 +259,9 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
             </span>
             <div>
               <div className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-orange-300/80">One Piece Card Game</div>
-              <h1 className="text-[21px] font-black leading-none tracking-tight">Meine Sammlung</h1>
+              <h1 className="text-[21px] font-black leading-none tracking-tight">
+                {tab === 'dashboard' ? 'Übersicht' : tab === 'catalog' ? 'Katalog' : tab === 'sets' ? 'Sammlung' : tab === 'decks' ? 'Decks' : tab === 'trade' ? 'Tauschbörse' : tab === 'wishlist' ? 'Wunschliste' : 'Meine Sammlung'}
+              </h1>
             </div>
           </div>
           <div className="text-right">
@@ -276,27 +280,17 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
           </div>
         )}
 
-        <div className="mt-4 flex gap-1.5 rounded-2xl border border-edge bg-surface p-1">
-          {([
-            ['dashboard', 'Übersicht'],
-            ['collection', `Sammlung (${owned.length})`],
-            ['catalog', 'Katalog'],
-            ['sets', 'Sets'],
-            ['decks', 'Decks'],
-            ['trade', 'Tausch'],
-            ['wishlist', `Wunschliste (${wishlist.length})`],
-          ] as [Tab, string][]).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`flex-1 rounded-xl px-2 py-2 text-[11px] font-extrabold transition ${
-                tab === id ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-black shadow' : 'text-foreground/60'
-              }`}
-            >
-              {label}
+        {(['collection', 'decks', 'trade', 'wishlist'] as Tab[]).includes(tab) && (
+          <div className="mt-4 flex items-center gap-2">
+            <button onClick={() => setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets')} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">
+              ← Zurück
             </button>
-          ))}
-        </div>
+            <button onClick={() => setTab('collection')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'collection' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Liste</button>
+            <button onClick={() => setTab('decks')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'decks' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Decks</button>
+            <button onClick={() => setTab('trade')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'trade' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Tausch</button>
+            <button onClick={() => setTab('wishlist')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'wishlist' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Wunsch</button>
+          </div>
+        )}
 
         {tab === 'catalog' && (
           <div className="mt-1 space-y-2">
@@ -336,7 +330,18 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
         )}
 
         {tab === 'sets' && (
-          <div className="mt-3">
+          <div className="mt-1">
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              searchOverride={searchOp}
+              onAdd={(r, opts) => {
+                addOpEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+            />
             <SetBrowser
               source={setSource}
               initialLangFilter="en"
@@ -402,6 +407,18 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                 ))}
                 {owned.length === 0 && <div className="text-[11px] text-foreground/45">Noch keine Karten in der Sammlung.</div>}
               </div>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {([
+                ['collection', 'Liste', owned.length],
+                ['decks', 'Decks', decks.length],
+                ['trade', 'Tausch', offers.length],
+                ['wishlist', 'Wunsch', wishlist.length],
+              ] as [Tab, string, number][]).map(([id, label, n]) => (
+                <button key={id} onClick={() => setTab(id)} className="rounded-xl border border-edge bg-surface px-2 py-2 text-[10px] font-bold text-foreground/75">
+                  {label} <span className="text-foreground/40">{n}</span>
+                </button>
+              ))}
             </div>
           </div>
         )}

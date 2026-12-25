@@ -447,7 +447,7 @@ export default function Home() {
             }}
           />
         ) : (
-          <OnePieceApp initialTab={tab === 'home' ? 'dashboard' : tab === 'pokedex' ? 'catalog' : 'collection'} />
+          <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : 'collection'} />
         )}
         <BottomNav active={tab} onChange={(next) => setTab(next)} />
       </div>
