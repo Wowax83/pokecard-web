@@ -83,22 +83,23 @@ export default function GradingMeta({
               </div>
             )}
             <div className="divide-y divide-edge/70">
+              {grade && (meta.grade_eur || 0) > 0 && calcRow(`${grade} (dein Grade)`, meta.grade_eur)}
               {calcRow(
-                grade && grade.startsWith('PSA 10') ? 'PSA 10 (dein Grade)' : 'PSA 10',
+                grade && grade.startsWith('PSA 10') ? 'PSA 10' : 'PSA 10 (Vergleich)',
                 meta.psa10_eur,
               )}
-              {calcRow(grade && grade.startsWith('PSA 9') ? 'PSA 9 (dein Grade)' : 'PSA 9', meta.psa9_eur)}
+              {calcRow(grade && grade.startsWith('PSA 9') ? 'PSA 9' : 'PSA 9 (Vergleich)', meta.psa9_eur)}
             </div>
           </div>
         )}
-        {!grade && raw > 0 && meta.companies_eur && Object.keys(meta.companies_eur).length > 1 && (
+        {meta.companies_eur && Object.keys(meta.companies_eur).filter((k) => (meta.companies_eur?.[k] || 0) > 0).length > 1 && (
           <div className="mt-2 border-t border-edge/70 pt-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-dim">
-              Vergleich Firmen (Note 10, geschätzte Gebühr)
+              Andere Firmen (Note 10, geschätzte Gebühr)
             </div>
             <div className="mt-1 space-y-1">
               {(() => {
-                const FEES: Record<string, number> = { PSA: 25, CGC: 15, BGS: 25, SGC: 15 };
+                const FEES: Record<string, number> = { PSA: 25, CGC: 15, BGS: 25, SGC: 15, ACE: 15, TAG: 20 };
                 const rows = Object.entries(meta.companies_eur)
                   .filter(([, v]) => (v || 0) > 0)
                   .map(([k, v]) => {
