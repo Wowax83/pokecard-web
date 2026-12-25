@@ -36,7 +36,7 @@ export default function CameraScanner({
   const lastAutoMatchRef = useRef<{ id: string; at: number } | null>(null);
   const [running, setRunning] = useState(false);
   const [torch, setTorch] = useState(false);
-  const [status, setStatus] = useState('Karte in den Rahmen halten');
+  const [status, setStatus] = useState(tr(tr("Karte in den Rahmen halten")));
   const [zoom, setZoom] = useState('1x');
   const [count, setCount] = useState(0);
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
@@ -94,7 +94,7 @@ export default function CameraScanner({
       if (r.single.length > 0) {
         const last = r.single[r.single.length - 1];
         setPendingCard(last);
-        setStatus(`Offline-Scan nachgeholt: ${last.name} · ${last.set_name}`);
+        setStatus(`${tr("Offline-Scan nachgeholt:")} ${last.name} · ${last.set_name}`);
       }
       if (r.multi.length > 0) {
         const merged = r.multi.flat();
@@ -161,7 +161,7 @@ export default function CameraScanner({
         if (confirmed) {
           lastAutoMatchRef.current = null;
           setReady(true);
-          setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
+          setStatus(`${tr("Erkannt:")} ${result.name} · ${result.set_name}`);
           setCount((c) => c + 1);
           setPendingCard(result);
         }
@@ -209,13 +209,13 @@ export default function CameraScanner({
         try {
           await enqueueScan('multi', blob);
           setOfflineCount(await getQueuedScanCount());
-          setMultiInfo('Offline – Binder-Scan gespeichert, wird automatisch nachgeholt');
+          setMultiInfo(tr(tr("Offline – Binder-Scan gespeichert, wird automatisch nachgeholt")));
           return;
         } catch {
           /* Queue nicht verfügbar → normaler Fehler */
         }
       }
-      if (manual) setMultiInfo(msg || 'Scan fehlgeschlagen');
+      if (manual) setMultiInfo(msg || tr(tr("Scan fehlgeschlagen")));
     } finally {
       multiRef.current = false;
       if (manual) setMultiBusy(false);
@@ -255,10 +255,10 @@ export default function CameraScanner({
     setZoom('1x');
     lastProbeRef.current = Date.now() + (m === 'multi' ? 0 : 600);
     if (m === 'multi') {
-      setStatus('Binder-Seite (9 Karten) ins Bild halten');
+      setStatus(tr(tr("Binder-Seite (9 Karten) ins Bild halten")));
       window.setTimeout(() => runMulti(true), 350);
     } else {
-      setStatus('Karte in den Rahmen halten');
+      setStatus(tr(tr("Karte in den Rahmen halten")));
     }
   }
 
@@ -331,7 +331,7 @@ export default function CameraScanner({
       }
       await applyBestFocus();
       setRunning(true);
-      setStatus('Karte in den Rahmen halten');
+      setStatus(tr(tr("Karte in den Rahmen halten")));
     } catch (e) {
       const name = e instanceof Error ? e.name : 'unbekannt';
       setStatus(`Kamera nicht verfügbar (${name})`);
@@ -356,11 +356,11 @@ export default function CameraScanner({
   }
 
   async function recognize(blob: Blob) {
-    setStatus('Erkenne Karte …');
+    setStatus(tr(tr("Erkenne Karte …")));
     setBusy(true);
     try {
       const result = await scanCard(blob);
-      setStatus(`Erkannt: ${result.name} · ${result.set_name}`);
+      setStatus(`${tr("Erkannt:")} ${result.name} · ${result.set_name}`);
       setCount((c) => c + 1);
       setPendingCard(result);
     } catch (e) {
@@ -370,7 +370,7 @@ export default function CameraScanner({
         try {
           await enqueueScan('single', blob);
           setOfflineCount(await getQueuedScanCount());
-          setStatus('Offline – Scan gespeichert, wird automatisch nachgeholt');
+          setStatus(tr(tr("Offline – Scan gespeichert, wird automatisch nachgeholt")));
           return;
         } catch {
           /* Queue nicht verfügbar → normaler Fehler */
@@ -424,7 +424,7 @@ export default function CameraScanner({
         /* ignorieren */
       }
     }
-    setStatus('Foto wird aufgenommen …');
+    setStatus(tr(tr("Foto wird aufgenommen …")));
     const blob = await takePhoto();
     applyBestFocus();
     if (!blob) {
@@ -457,7 +457,7 @@ export default function CameraScanner({
       await track.applyConstraints({ advanced: [{ torch: !torch } as unknown as MediaTrackConstraintSet] });
       setTorch(!torch);
     } catch {
-      setStatus('Taschenlampe wird von diesem Gerät nicht unterstützt');
+      setStatus(tr(tr("Taschenlampe wird von diesem Gerät nicht unterstützt")));
     }
   }
 
@@ -720,7 +720,7 @@ export default function CameraScanner({
                   setMultiItems([]);
                   setMultiInfo(`${payload.length} Karten hinzugefügt`);
                 } catch (e) {
-                  setMultiInfo(e instanceof Error ? e.message : 'Hinzufügen fehlgeschlagen');
+                  setMultiInfo(e instanceof Error ? e.message : tr(tr("Hinzufügen fehlgeschlagen")));
                 } finally {
                   setMultiAdding(false);
                 }

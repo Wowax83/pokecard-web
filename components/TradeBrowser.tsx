@@ -118,7 +118,7 @@ export default function TradeBrowser({
   const [ratingComment, setRatingComment] = useState('');
   const [tradeActionResult, setTradeActionResult] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const [reportReason, setReportReason] = useState('Betrug');
+  const [reportReason, setReportReason] = useState(tr(tr("Betrug")));
   const [reportNote, setReportNote] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -664,10 +664,10 @@ export default function TradeBrowser({
                       onChange={(e) => setReportReason(e.target.value)}
                       className="rounded-lg border border-edge bg-surface px-2 py-1 text-[11px] outline-none"
                     >
-                      <option>Betrug</option>
-                      <option>Spam</option>
-                      <option>Beleidigung</option>
-                      <option>Sonstiges</option>
+                      <option>{tr(tr("Betrug"))}</option>
+                      <option>{tr(tr("Spam"))}</option>
+                      <option>{tr(tr("Beleidigung"))}</option>
+                      <option>{tr(tr("Sonstiges"))}</option>
                     </select>
                     <input
                       value={reportNote}
@@ -728,7 +728,7 @@ export default function TradeBrowser({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-edge/70 bg-white/[0.03] p-2">
-                  <span className="text-[10px] font-bold text-dim">Versand:</span>
+                  <span className="text-[10px] font-bold text-dim">{tr(tr("Versand:"))}</span>
                   {(
                     [
                       ['pending', 'Offen'],
@@ -1320,16 +1320,16 @@ export default function TradeBrowser({
                   className="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
                 />
                 <label className="mt-2 flex items-center justify-between gap-2 text-[11px] text-dim">
-                  <span>Angebot gültig</span>
+                  <span>{tr(tr("Angebot gültig"))}</span>
                   <select
                     value={expiresDays}
                     onChange={(e) => setExpiresDays(Number(e.target.value))}
                     className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-foreground outline-none"
                   >
-                    <option value={7}>7 Tage</option>
-                    <option value={14}>14 Tage</option>
-                    <option value={30}>30 Tage</option>
-                    <option value={0}>Unbegrenzt</option>
+                    <option value={7}>{tr(tr("7 Tage"))}</option>
+                    <option value={14}>{tr(tr("14 Tage"))}</option>
+                    <option value={30}>{tr(tr("30 Tage"))}</option>
+                    <option value={0}>{tr(tr("Unbegrenzt"))}</option>
                   </select>
                 </label>
                 <button

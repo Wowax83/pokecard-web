@@ -1207,6 +1207,202 @@ const UI_PHRASES: Record<string, Record<string,string>> = {
     "fr": "Encore dans l’emballage d’origine (p. ex. sachet promo) – géré comme variante séparée.",
     "it": "Ancora nella confezione originale (es. bustina promo) – gestita come variante separata.",
     "nl": "Nog in originele verpakking (bijv. promo-zakje) – aparte variant."
+  },
+  "Zur Wunschliste": {
+    "en": "Add to wishlist",
+    "es": "Añadir a deseos",
+    "fr": "Ajouter aux envies",
+    "it": "Aggiungi ai desideri",
+    "nl": "Aan verlanglijst toevoegen"
+  },
+  "Karte bearbeiten": {
+    "en": "Edit card",
+    "es": "Editar carta",
+    "fr": "Modifier la carte",
+    "it": "Modifica carta",
+    "nl": "Kaart bewerken"
+  },
+  "Speichern": {
+    "en": "Save",
+    "es": "Guardar",
+    "fr": "Enregistrer",
+    "it": "Salva",
+    "nl": "Opslaan"
+  },
+  "Karte in den Rahmen halten": {
+    "en": "Hold the card in the frame",
+    "es": "Mantén la carta en el marco",
+    "fr": "Place la carte dans le cadre",
+    "it": "Tieni la carta nel riquadro",
+    "nl": "Houd de kaart in het kader"
+  },
+  "Binder-Seite (9 Karten) ins Bild halten": {
+    "en": "Hold the binder page (9 cards) in view",
+    "es": "Mantén la página del binder (9 cartas) en el encuadre",
+    "fr": "Place la page du classeur (9 cartes) dans le cadre",
+    "it": "Inquadra la pagina del raccoglitore (9 carte)",
+    "nl": "Houd de binderpagina (9 kaarten) in beeld"
+  },
+  "Erkenne Karte …": {
+    "en": "Recognizing card …",
+    "es": "Reconociendo carta …",
+    "fr": "Reconnaissance de la carte …",
+    "it": "Riconoscimento carta …",
+    "nl": "Kaart herkennen …"
+  },
+  "Erkannt:": {
+    "en": "Recognized:",
+    "es": "Reconocida:",
+    "fr": "Reconnue :",
+    "it": "Riconosciuta:",
+    "nl": "Herkend:"
+  },
+  "Kamera nicht verfügbar": {
+    "en": "Camera not available",
+    "es": "Cámara no disponible",
+    "fr": "Caméra indisponible",
+    "it": "Fotocamera non disponibile",
+    "nl": "Camera niet beschikbaar"
+  },
+  "Foto wird aufgenommen …": {
+    "en": "Taking photo …",
+    "es": "Tomando foto …",
+    "fr": "Prise de photo …",
+    "it": "Scatto foto …",
+    "nl": "Foto maken …"
+  },
+  "Taschenlampe wird von diesem Gerät nicht unterstützt": {
+    "en": "Flashlight is not supported on this device",
+    "es": "La linterna no es compatible con este dispositivo",
+    "fr": "La torche n’est pas prise en charge sur cet appareil",
+    "it": "La torcia non è supportata su questo dispositivo",
+    "nl": "Zaklamp wordt niet ondersteund op dit apparaat"
+  },
+  "Offline – Scan gespeichert, wird automatisch nachgeholt": {
+    "en": "Offline – scan saved, will retry automatically",
+    "es": "Sin conexión: escaneo guardado, se reintentará automáticamente",
+    "fr": "Hors ligne – scan enregistré, nouvelle tentative automatique",
+    "it": "Offline – scansione salvata, verrà riprovata automaticamente",
+    "nl": "Offline – scan opgeslagen, wordt automatisch opnieuw geprobeerd"
+  },
+  "Offline – Binder-Scan gespeichert, wird automatisch nachgeholt": {
+    "en": "Offline – binder scan saved, will retry automatically",
+    "es": "Sin conexión: escaneo de binder guardado, se reintentará automáticamente",
+    "fr": "Hors ligne – scan de classeur enregistré, nouvelle tentative automatique",
+    "it": "Offline – scansione raccoglitore salvata, verrà riprovata automaticamente",
+    "nl": "Offline – binderscan opgeslagen, wordt automatisch opnieuw geprobeerd"
+  },
+  "Offline-Scan nachgeholt:": {
+    "en": "Offline scan completed:",
+    "es": "Escaneo sin conexión completado:",
+    "fr": "Scan hors ligne rattrapé :",
+    "it": "Scansione offline recuperata:",
+    "nl": "Offline scan ingehaald:"
+  },
+  "Hinzufügen fehlgeschlagen": {
+    "en": "Could not add",
+    "es": "Error al añadir",
+    "fr": "Échec de l’ajout",
+    "it": "Aggiunta non riuscita",
+    "nl": "Toevoegen mislukt"
+  },
+  "Scan fehlgeschlagen": {
+    "en": "Scan failed",
+    "es": "Escaneo fallido",
+    "fr": "Échec du scan",
+    "it": "Scansione non riuscita",
+    "nl": "Scan mislukt"
+  },
+  "Angebot gültig": {
+    "en": "Offer valid",
+    "es": "Oferta válida",
+    "fr": "Offre valable",
+    "it": "Offerta valida",
+    "nl": "Aanbieding geldig"
+  },
+  "7 Tage": {
+    "en": "7 days",
+    "es": "7 días",
+    "fr": "7 jours",
+    "it": "7 giorni",
+    "nl": "7 dagen"
+  },
+  "14 Tage": {
+    "en": "14 days",
+    "es": "14 días",
+    "fr": "14 jours",
+    "it": "14 giorni",
+    "nl": "14 dagen"
+  },
+  "30 Tage": {
+    "en": "30 days",
+    "es": "30 días",
+    "fr": "30 jours",
+    "it": "30 giorni",
+    "nl": "30 dagen"
+  },
+  "Unbegrenzt": {
+    "en": "Unlimited",
+    "es": "Ilimitado",
+    "fr": "Illimité",
+    "it": "Illimitato",
+    "nl": "Onbeperkt"
+  },
+  "GESUCH": {
+    "en": "WANTED",
+    "es": "BUSCADA",
+    "fr": "RECHERCHÉE",
+    "it": "CERCATA",
+    "nl": "GEZOCHT"
+  },
+  "Melden": {
+    "en": "Report",
+    "es": "Reportar",
+    "fr": "Signaler",
+    "it": "Segnala",
+    "nl": "Melden"
+  },
+  "Betrug": {
+    "en": "Fraud",
+    "es": "Fraude",
+    "fr": "Fraude",
+    "it": "Frode",
+    "nl": "Fraude"
+  },
+  "Spam": {
+    "en": "Spam",
+    "es": "Spam",
+    "fr": "Spam",
+    "it": "Spam",
+    "nl": "Spam"
+  },
+  "Beleidigung": {
+    "en": "Abuse",
+    "es": "Insulto",
+    "fr": "Insulte",
+    "it": "Insulto",
+    "nl": "Belediging"
+  },
+  "Sonstiges": {
+    "en": "Other",
+    "es": "Otro",
+    "fr": "Autre",
+    "it": "Altro",
+    "nl": "Overig"
+  },
+  "Absenden": {
+    "en": "Send",
+    "es": "Enviar",
+    "fr": "Envoyer",
+    "it": "Invia",
+    "nl": "Versturen"
+  },
+  "Versand:": {
+    "en": "Shipping:",
+    "es": "Envío:",
+    "fr": "Envoi :",
+    "it": "Spedizione:",
+    "nl": "Verzending:"
   }
 };
 

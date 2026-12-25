@@ -239,7 +239,7 @@ export default function AddCardSheet({
               <button
                 type="button"
                 onClick={() => setWishlist((v) => !v)}
-                aria-label={wishlist ? tr("Von Wunschliste entfernen") : 'Zur Wunschliste'}
+                aria-label={wishlist ? tr("Von Wunschliste entfernen") : tr(tr("Zur Wunschliste"))}
                 className={`absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-edge bg-background/95 shadow-md transition active:scale-90 ${
                   wishlist ? 'text-red-500' : 'text-dim'
                 }`}
@@ -251,7 +251,7 @@ export default function AddCardSheet({
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[16px] font-bold leading-tight">
-              {isEdit ? 'Karte bearbeiten' : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
+              {isEdit ? tr(tr("Karte bearbeiten")) : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
             </div>
             <div className="mt-0.5 truncate text-sm font-semibold text-foreground">
               {cardName(card.name, card.name_en)}
@@ -624,7 +624,7 @@ export default function AddCardSheet({
           }
           className="w-full rounded-full bg-primary py-3 text-[15px] font-bold text-background transition active:scale-[0.99]"
         >
-          {isEdit ? 'Speichern' : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
+          {isEdit ? tr(tr("Speichern")) : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
         </button>
       </div>
     </div>
