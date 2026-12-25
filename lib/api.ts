@@ -1132,6 +1132,12 @@ export async function wishlistMissingFromDeck(
   return fetchJson(`/api/decks/${deckId}/wishlist-missing`, { method: 'POST' });
 }
 
+export async function wantedMissingFromDeck(
+  deckId: number,
+): Promise<{ ok: boolean; added: number; skipped: number; missing: number; limit_reached: boolean; error?: string }> {
+  return fetchJson(`/api/decks/${deckId}/wanted-missing`, { method: 'POST' });
+}
+
 export interface MetaDeckCard {
   count: number;
   name: string;

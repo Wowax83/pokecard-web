@@ -15,6 +15,7 @@ import {
   renameDeck,
   updateDeckCard,
   wishlistMissingFromDeck,
+  wantedMissingFromDeck,
   type DeckDetail,
   type DeckSummary,
   type MetaDeck,
@@ -99,6 +100,24 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
       );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'Wunschliste konnte nicht aktualisiert werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addMissingAsWanted() {
+    if (!active || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const r = await wantedMissingFromDeck(active.deck.id);
+      setNotice(
+        `${r.added} ${r.added === 1 ? 'Karte' : 'Karten'} als Gesucht eingestellt` +
+          (r.skipped ? `, ${r.skipped} übersprungen` : '') +
+          (r.limit_reached ? ' (Limit 25 offene Angebote erreicht)' : ''),
+      );
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Gesucht konnte nicht eingestellt werden');
     } finally {
       setBusy(false);
     }
@@ -441,6 +460,19 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
             </button>
           </div>
 
+          {(() => {
+            const isEnergy = (n: string) => /energy|energie|énergie|エネルギー|能量|에너지/i.test(n || '');
+            const energy = active.cards.filter((c) => isEnergy(c.name)).reduce((n, c) => n + c.quantity, 0);
+            const other = active.total - energy;
+            return (
+              <div className="mb-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Energie {energy}</span>
+                <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Andere {other}</span>
+                <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Fehlend {active.missing_total}</span>
+              </div>
+            );
+          })()}
+
           {active.warnings.length > 0 && (
             <div className="mb-3 space-y-1 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-3">
               {active.warnings.map((w) => (
@@ -457,13 +489,22 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {active.missing_total > 0 && (
-                <button
-                  onClick={addMissingToWishlist}
-                  disabled={busy}
-                  className="rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-2 text-[11px] font-extrabold text-sky-300 active:scale-95 disabled:opacity-50"
-                >
-                  Fehlende auf Wunschliste
-                </button>
+                <>
+                  <button
+                    onClick={addMissingToWishlist}
+                    disabled={busy}
+                    className="rounded-full border border-sky-400/35 bg-sky-400/10 px-3 py-2 text-[11px] font-extrabold text-sky-300 active:scale-95 disabled:opacity-50"
+                  >
+                    Fehlende auf Wunschliste
+                  </button>
+                  <button
+                    onClick={addMissingAsWanted}
+                    disabled={busy}
+                    className="rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3 py-2 text-[11px] font-extrabold text-emerald-300 active:scale-95 disabled:opacity-50"
+                  >
+                    Fehlende als Gesucht
+                  </button>
+                </>
               )}
               <button
                 onClick={() => (pickerOpen ? setPickerOpen(false) : openPicker())}
