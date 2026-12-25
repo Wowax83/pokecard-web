@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import ErrorTelemetry from "@/components/ErrorTelemetry";
+import OnboardingTour from "@/components/OnboardingTour";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -54,6 +56,8 @@ export default function RootLayout({
         <LanguageProvider>
           {children}
           <ServiceWorkerRegister />
+          <ErrorTelemetry />
+          <OnboardingTour />
         </LanguageProvider>
       </body>
     </html>

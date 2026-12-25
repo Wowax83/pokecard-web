@@ -1,20 +1,43 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function ServiceWorkerRegister() {
+  const [updateReady, setUpdateReady] = useState(false);
+
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
     if (!('serviceWorker' in navigator)) return;
+    let timer = 0;
+    const watch = (r: ServiceWorkerRegistration) => {
+      if (r.waiting) setUpdateReady(true);
+      r.addEventListener('updatefound', () => {
+        const nw = r.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) setUpdateReady(true);
+        });
+      });
+    };
     const reg = () => {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-        .then((r) => r.update().catch(() => {}))
+        .then((r) => {
+          watch(r);
+          r.update().catch(() => {});
+        })
         .catch(() => {});
     };
     reg();
-    const t = window.setTimeout(reg, 2500);
-    return () => window.clearTimeout(t);
+    timer = window.setTimeout(reg, 2500);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r?.update().catch(() => {})).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   // Hochformat erzwingen:
@@ -68,7 +91,23 @@ export default function ServiceWorkerRegister() {
     };
   }, []);
 
-  return null;
+  if (!updateReady) return null;
+  return (
+    <div className="fixed bottom-24 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full border border-primary/40 bg-[#081120]/95 px-3 py-2 text-[11px] font-bold text-foreground shadow-xl backdrop-blur-xl">
+      <span>Neue Version verfügbar</span>
+      <button
+        onClick={() => {
+          navigator.serviceWorker.getRegistration().then((r) => {
+            r?.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            window.setTimeout(() => window.location.reload(), 400);
+          });
+        }}
+        className="rounded-full bg-primary px-3 py-1 text-[11px] font-extrabold text-background"
+      >
+        Neu laden
+      </button>
+    </div>
+  );
 }
 
 type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) => Promise<void> };

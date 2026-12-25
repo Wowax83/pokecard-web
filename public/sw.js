@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v6';
+const CACHE = 'pokecard-v7';
 const NET_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(req) {
@@ -14,6 +14,10 @@ async function fetchWithTimeout(req) {
 
 self.addEventListener('install', () => {
   self.skipWaiting();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

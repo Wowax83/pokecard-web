@@ -1345,6 +1345,8 @@ export interface SystemStatus {
   restore_test?: { ok?: boolean; time?: string; backup?: string; integrity?: string; cards?: number; sets?: number; error?: string };
   meta_updated?: string;
   cron_status?: { updated_at?: string; jobs?: { id?: string; name?: string; schedule?: string; enabled?: boolean; state?: string; last_run_at?: string | null; last_status?: string | null; last_error?: string; next_run_at?: string | null }[] };
+  errors_24h?: number;
+  recent_errors?: { message: string; source: string; context: string; created_at: string }[];
 }
 
 export async function getSystemStatus(): Promise<SystemStatus> {

@@ -214,6 +214,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     restore_test?: { ok?: boolean; time?: string; backup?: string; integrity?: string; cards?: number; sets?: number; error?: string };
     meta_updated?: string;
     cron_status?: { updated_at?: string; jobs?: { id?: string; name?: string; schedule?: string; enabled?: boolean; state?: string; last_run_at?: string | null; last_status?: string | null; last_error?: string; next_run_at?: string | null }[] };
+    errors_24h?: number;
   } | null>(null);
 
   useEffect(() => {
@@ -1093,6 +1094,12 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                 <span className="text-sm text-dim">Preisstand</span>
                 <span className="text-[12px] font-bold text-foreground">
                   {sysStatus.price_checked_at || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
+                <span className="text-sm text-dim">Client-Fehler (24 h)</span>
+                <span className={`text-[12px] font-bold ${(sysStatus.errors_24h || 0) > 0 ? 'text-amber-300' : 'text-foreground'}`}>
+                  {sysStatus.errors_24h || 0}
                 </span>
               </div>
               <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
