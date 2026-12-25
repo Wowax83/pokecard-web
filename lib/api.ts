@@ -779,6 +779,7 @@ export interface SharedCollection {
   units: number;
   total: number;
   stats?: { graded: number; sets: number; languages: Record<string, number> };
+  reputation?: { rating_avg: number; rating_count: number; trades_done: number };
   updated: string;
   cards: {
     name: string;

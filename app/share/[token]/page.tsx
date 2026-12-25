@@ -43,6 +43,20 @@ export default function SharedCollectionPage() {
               {data.count} Karten ({data.units} Stück) · Stand {data.updated}
             </div>
             {data.bio && <div className="mt-2 max-w-xl whitespace-pre-wrap text-xs text-foreground/85">{data.bio}</div>}
+            {data.reputation && (data.reputation.trades_done > 0 || data.reputation.rating_count > 0) && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-bold text-dim">
+                {data.reputation.rating_count > 0 && (
+                  <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-300">
+                    ★ {data.reputation.rating_avg.toFixed(1).replace('.', ',')} ({data.reputation.rating_count} Bewertungen)
+                  </span>
+                )}
+                {data.reputation.trades_done > 0 && (
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+                    ✓ {data.reputation.trades_done} abgeschlossene Trades
+                  </span>
+                )}
+              </div>
+            )}
             {data.stats && (
               <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
                 <span className="rounded-full bg-white/5 px-2 py-0.5 text-dim">Sets {data.stats.sets}</span>
