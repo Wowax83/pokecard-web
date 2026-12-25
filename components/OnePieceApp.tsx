@@ -8,6 +8,7 @@ import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
 import SearchBar from '@/components/SearchBar';
 import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
+import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
 import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
@@ -27,6 +28,7 @@ import {
 type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
 export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' }) {
+  const { t } = useLanguage();
   const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
   useEffect(() => {
     setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
@@ -256,18 +258,18 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
           <>
             <div className="flex items-center justify-between px-5 pt-6">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/30">
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-emerald-400 text-background shadow-[0_0_18px_-6px_var(--primary)]">
                   <Anchor size={20} />
                 </span>
                 <div>
-                  <div className="bg-gradient-to-r from-amber-300 via-orange-400 to-orange-500 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                  <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
                     Sammlung
                   </div>
                   <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Sets &amp; Karten</div>
                 </div>
               </div>
             </div>
-            <p className="mt-2 px-5 text-[11px] text-dim">One Piece Karten nach Sets durchsuchen und direkt zur Sammlung hinzufügen.</p>
+            <p className="mt-2 px-5 text-[11px] text-dim">{t('home.subtitle')}</p>
           </>
         ) : (
         <div className="flex items-start justify-between gap-3">
@@ -364,7 +366,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
             />
             <SetBrowser
               source={setSource}
-              initialLangFilter="en"
+              initialLangFilter="all"
               showLangFilters={false}
               detailMode="sheet"
               collectionInfo={collectionInfo}

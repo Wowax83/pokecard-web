@@ -111,7 +111,7 @@ export default function SetBrowser({
   }, [source]);
 
   const filtered = useMemo(() => {
-    const byLang = sets.filter((s) => langFilter === 'all' || (s.lang || 'de') === langFilter);
+    const byLang = sets.filter((s) => langFilter === 'all' || (s.lang || s.language || 'de') === langFilter);
     const q = query.trim().toLowerCase();
     if (!q) return byLang;
     return byLang.filter(

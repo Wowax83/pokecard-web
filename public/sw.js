@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v7';
+const CACHE = 'pokecard-v8';
 const NET_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(req) {
