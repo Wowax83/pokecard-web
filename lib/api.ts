@@ -1139,6 +1139,16 @@ export interface DeckDetail {
   missing_total: number;
   missing_cost?: number;
   warnings: string[];
+  legality?: {
+    pokemon: number;
+    basic_pokemon: number;
+    trainer: number;
+    energy: number;
+    unknown: number;
+    standard_ok: boolean | null;
+    not_standard: string[];
+    not_standard_count: number;
+  } | null;
 }
 
 export async function getDecks(): Promise<{ decks: DeckSummary[] }> {

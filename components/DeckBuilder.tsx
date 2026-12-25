@@ -728,12 +728,20 @@ export default function DeckBuilder({
 
           {(() => {
             const isEnergy = (n: string) => /energy|energie|énergie|エネルギー|能量|에너지/i.test(n || '');
-            const energy = active.cards.filter((c) => isEnergy(c.name)).reduce((n, c) => n + c.quantity, 0);
+            const energy = active.legality ? active.legality.energy : active.cards.filter((c) => isEnergy(c.name)).reduce((n, c) => n + c.quantity, 0);
             const other = active.total - energy;
             return (
               <div className="mb-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                {active.legality && (
+                  <>
+                    <span className="rounded-full bg-white/5 px-2 py-1 text-dim">
+                      Pokémon {active.legality.pokemon} · Basis {active.legality.basic_pokemon}
+                    </span>
+                    <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Trainer {active.legality.trainer}</span>
+                  </>
+                )}
                 <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Energie {energy}</span>
-                <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Andere {other}</span>
+                {!active.legality && <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Andere {other}</span>}
                 <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Fehlend {active.missing_total}</span>
                 {(active.missing_cost || 0) > 0 && (
                   <span className="rounded-full bg-amber-400/10 px-2 py-1 text-amber-300">
