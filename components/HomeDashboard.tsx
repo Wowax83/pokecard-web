@@ -529,6 +529,7 @@ export default function HomeDashboard({
             setSelectedCard(c);
           }
         }}
+        onAdd={onAdd}
       />
     );
   }

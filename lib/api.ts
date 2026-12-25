@@ -1226,6 +1226,16 @@ export interface MetaDeckCard {
   image_url: string;
   set_name: string;
   language: string;
+  price_eur?: number;
+  price_usd?: number;
+  avg7?: number;
+  avg30?: number;
+  price_de?: number;
+  price_en?: number;
+  price_normal?: number;
+  price_holo?: number;
+  price_reverse?: number;
+  rarity?: string;
 }
 
 export interface MetaDeck {

@@ -21,7 +21,8 @@ import {
   type DeckSummary,
   type MetaDeck,
 } from '@/lib/api';
-import type { Card } from '@/types';
+import type { Card, SearchResult } from '@/types';
+import AddCardSheet from '@/components/AddCardSheet';
 
 function langLabel(l?: string) {
   const k = (l || 'DE').toUpperCase();
@@ -32,7 +33,16 @@ function langLabel(l?: string) {
   return '🇩🇪';
 }
 
-export default function DeckBuilder({ onBack, onOpenCard }: { onBack: () => void; onOpenCard?: (collectionId: number) => void }) {
+export default function DeckBuilder({
+  onBack,
+  onOpenCard,
+  onAdd,
+}: {
+  onBack: () => void;
+  onOpenCard?: (collectionId: number) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onAdd?: (r: SearchResult, opts?: any) => void;
+}) {
   const [decks, setDecks] = useState<DeckSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<DeckDetail | null>(null);
@@ -47,6 +57,7 @@ export default function DeckBuilder({ onBack, onOpenCard }: { onBack: () => void
   const [metaLoading, setMetaLoading] = useState(true);
   const [metaError, setMetaError] = useState('');
   const [openMeta, setOpenMeta] = useState<string | null>(null);
+  const [previewMetaCard, setPreviewMetaCard] = useState<MetaDeck['cards'][number] | null>(null);
 
   async function loadDecks() {
     setLoading(true);
@@ -497,16 +508,24 @@ export default function DeckBuilder({ onBack, onOpenCard }: { onBack: () => void
                                           key={`${c.name}-${i}`}
                                           type="button"
                                           onClick={() => {
-                                            if (c.collection_id && c.owned > 0) onOpenCard?.(c.collection_id);
+                                            if (c.collection_id && c.owned > 0 && onOpenCard) {
+                                              onOpenCard(c.collection_id);
+                                            } else if (onAdd) {
+                                              setPreviewMetaCard(c);
+                                            }
                                           }}
-                                          disabled={!c.collection_id || c.owned <= 0 || !onOpenCard}
+                                          disabled={
+                                            !(c.collection_id && c.owned > 0 && onOpenCard) && !onAdd
+                                          }
                                           title={
                                             c.collection_id && c.owned > 0 && onOpenCard
                                               ? 'In deiner Sammlung öffnen'
-                                              : 'Nicht in deiner Sammlung'
+                                              : onAdd
+                                                ? 'Karte ansehen / zur Sammlung hinzufügen'
+                                                : 'Nicht in deiner Sammlung'
                                           }
                                           className={`flex w-full items-center gap-2.5 rounded-xl border border-edge/70 bg-background/40 p-2 text-left transition ${
-                                            c.collection_id && c.owned > 0 && onOpenCard
+                                            (c.collection_id && c.owned > 0 && onOpenCard) || onAdd
                                               ? 'cursor-pointer hover:border-primary/50 hover:bg-primary/[0.06] active:scale-[0.99]'
                                               : 'cursor-default opacity-90'
                                           }`}
@@ -553,7 +572,7 @@ export default function DeckBuilder({ onBack, onOpenCard }: { onBack: () => void
                                           >
                                             {c.missing > 0 ? `${c.missing} fehlt` : '✓'}
                                           </span>
-                                          {c.collection_id && c.owned > 0 && onOpenCard && (
+                                          {((c.collection_id && c.owned > 0 && onOpenCard) || onAdd) && (
                                             <span className="shrink-0 text-[12px] font-bold text-primary">›</span>
                                           )}
                                         </button>
@@ -815,6 +834,49 @@ export default function DeckBuilder({ onBack, onOpenCard }: { onBack: () => void
             </div>
           )}
         </>
+      )}
+      {previewMetaCard && (
+        <AddCardSheet
+          card={{
+            id: previewMetaCard.card_id || previewMetaCard.name,
+            name: previewMetaCard.name,
+            set_name: previewMetaCard.set_name || '',
+            number: previewMetaCard.number || '',
+            price_eur: previewMetaCard.price_eur || 0,
+            price_usd: previewMetaCard.price_usd || 0,
+            avg7: previewMetaCard.avg7 || 0,
+            avg30: previewMetaCard.avg30 || 0,
+            image_url: previewMetaCard.image_url || '',
+            price_de: previewMetaCard.price_de,
+            price_en: previewMetaCard.price_en,
+            price_normal: previewMetaCard.price_normal,
+            price_holo: previewMetaCard.price_holo,
+            price_reverse: previewMetaCard.price_reverse,
+            rarity: previewMetaCard.rarity,
+            lang: (previewMetaCard.language || 'EN').toLowerCase(),
+          }}
+          mode="add"
+          onClose={() => setPreviewMetaCard(null)}
+          onConfirm={(opts) => {
+            const c = previewMetaCard;
+            setPreviewMetaCard(null);
+            onAdd?.(
+              {
+                id: c.card_id || c.name,
+                name: c.name,
+                set_name: c.set_name || '',
+                number: c.number || '',
+                price_eur: c.price_eur || 0,
+                price_usd: c.price_usd || 0,
+                avg7: c.avg7 || 0,
+                avg30: c.avg30 || 0,
+                image_url: c.image_url || '',
+                lang: (c.language || 'EN').toLowerCase(),
+              },
+              opts,
+            );
+          }}
+        />
       )}
     </div>
   );
