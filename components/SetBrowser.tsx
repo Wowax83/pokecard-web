@@ -20,6 +20,13 @@ function normSet(s: string): string {
     .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '');
 }
 
+export interface SetBrowserSource {
+  getSets: () => Promise<CardSet[]>;
+  getSetCards: (setId: string) => Promise<SearchResult[]>;
+  getSetCompletion: () => Promise<{ set_id: string; total: number; owned: number; missing_value?: number }[]>;
+  wishlistMissingForSet?: (setId: string) => Promise<{ added: number; value: number }>;
+}
+
 export default function SetBrowser({
   onAdd,
   onSelectionChange,
@@ -28,6 +35,10 @@ export default function SetBrowser({
   onToggleWishlist,
   resetKey,
   onReload,
+  source,
+  initialLangFilter = 'de',
+  showLangFilters = true,
+  detailMode = 'full',
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
@@ -36,6 +47,10 @@ export default function SetBrowser({
   onToggleWishlist?: (c: SearchResult) => void;
   resetKey?: number;
   onReload?: () => void | Promise<void>;
+  source?: SetBrowserSource;
+  initialLangFilter?: string;
+  showLangFilters?: boolean;
+  detailMode?: 'full' | 'sheet';
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -52,7 +67,7 @@ export default function SetBrowser({
   const [setFilter, setSetFilter] = useState<'all' | 'missing' | 'owned'>('all');
   const [binderView, setBinderView] = useState(false);
   const [wlMsg, setWlMsg] = useState('');
-  const [langFilter, setLangFilter] = useState<string>('de');
+  const [langFilter, setLangFilter] = useState<string>(initialLangFilter);
   const [openEra, setOpenEra] = useState<string | null>(null);
   const [eraFilter, setEraFilter] = useState<string>('all');
   const [rarityFilter, setRarityFilter] = useState<string | null>(null);
@@ -79,21 +94,21 @@ export default function SetBrowser({
   }, [resetKey]);
 
   useEffect(() => {
-    getSets()
+    (source ? source.getSets() : getSets())
       .then((data) => setSets(data))
       .catch(() => setSets([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [source]);
 
   useEffect(() => {
-    getSetCompletion()
+    (source ? source.getSetCompletion() : getSetCompletion())
       .then((data) => {
         const m = new Map<string, { total: number; owned: number; missing_value?: number }>();
         for (const c of data) m.set(c.set_id, { total: c.total, owned: c.owned, missing_value: c.missing_value || 0 });
         setCompletion(m);
       })
       .catch(() => {});
-  }, []);
+  }, [source]);
 
   const filtered = useMemo(() => {
     const byLang = sets.filter((s) => langFilter === 'all' || (s.lang || 'de') === langFilter);
@@ -174,7 +189,7 @@ export default function SetBrowser({
     setBinderView(false);
     setWlMsg('');
     setCardsLoading(true);
-    getSetCards(s.set_id)
+    (source ? source.getSetCards(s.set_id) : getSetCards(s.set_id))
       .then((d) => setCards(d))
       .catch(() => setCards([]))
       .finally(() => setCardsLoading(false));
@@ -271,11 +286,11 @@ export default function SetBrowser({
                 </div>
               );
             })()}
-            {!cardsLoading && missingCountInSet > 0 && (
+            {!cardsLoading && missingCountInSet > 0 && (!source || source.wishlistMissingForSet) && (
               <button
                 onClick={async () => {
                   try {
-                    const r = await wishlistMissingForSet(selected.set_id);
+                    const r = source?.wishlistMissingForSet ? await source.wishlistMissingForSet(selected.set_id) : await wishlistMissingForSet(selected.set_id);
                     setWlMsg(`${r.added} Karten (ca. ${fmtEur(r.value)}) auf die Wunschliste gelegt`);
                     await onReload?.();
                   } catch {
@@ -417,7 +432,7 @@ export default function SetBrowser({
                   onToggleWishlist={
                     !owned && onToggleWishlist ? () => onToggleWishlist(c) : undefined
                   }
-                  onClick={() => setSelectedCard(c)}
+                  onClick={() => (detailMode === 'sheet' ? setPendingCard(c) : setSelectedCard(c))}
                   onAdd={() => setPendingCard(c)}
                 />
               );
@@ -427,7 +442,7 @@ export default function SetBrowser({
           shownCards.map((c) => (
             <div
               key={c.id}
-              onClick={() => setSelectedCard(c)}
+              onClick={() => (detailMode === 'sheet' ? setPendingCard(c) : setSelectedCard(c))}
               className="mb-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-edge bg-surface px-3 py-2.5 transition hover:border-primary/40 active:scale-[0.99]"
             >
               {c.image_url ? (
@@ -567,7 +582,7 @@ export default function SetBrowser({
         </h2>
         <div className="mt-2.5 -mx-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="inline-flex items-center gap-1 rounded-full border border-edge/80 bg-surface/80 p-1 shadow-[0_6px_18px_-14px_rgba(0,0,0,0.9)] backdrop-blur-sm">
-            {LANG_FILTERS.map((lf) => (
+            {showLangFilters && LANG_FILTERS.map((lf) => (
               <button
                 key={lf.id}
                 onClick={() => setLangFilter(lf.id)}

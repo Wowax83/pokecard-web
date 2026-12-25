@@ -6,6 +6,8 @@ import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
 import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
 import SearchBar from '@/components/SearchBar';
+import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
+import type { CardSet } from '@/types';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -19,7 +21,7 @@ import {
   type OpSet,
 } from '@/lib/opApi';
 
-type Tab = 'collection' | 'catalog' | 'wishlist';
+type Tab = 'collection' | 'catalog' | 'sets' | 'wishlist';
 
 export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -57,12 +59,15 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
     }));
   }, []);
 
-  const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);
-  const allCards = useMemo(() => collection.map(toCard), [collection, toCard]);
-  const opWishlistIds = useMemo(() => new Set(wishlist.map((e) => e.id)), [wishlist]);
-
-  const totalValue = useMemo(() => owned.reduce((s, e) => s + (e.price_eur || 0) * (e.quantity || 1), 0), [owned]);
-  const units = useMemo(() => owned.reduce((s, e) => s + (e.quantity || 1), 0), [owned]);
+  const collectionInfo = useMemo(() => {
+    const m = new Map<string, { qty: number; grades: string[] }>();
+    for (const e of owned) {
+      const cur = m.get(e.id) || { qty: 0, grades: [] };
+      cur.qty += e.quantity || 1;
+      m.set(e.id, cur);
+    }
+    return m;
+  }, [owned]);
 
   const reloadCollection = useCallback(async () => {
     try {
@@ -72,6 +77,52 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
       if (e instanceof Error && /401|Anmeldung|Token/i.test(e.message)) setAuthError(true);
     }
   }, []);
+
+  const setSource: SetBrowserSource = useMemo(() => ({
+    getSets: async (): Promise<CardSet[]> => {
+      const ss = await listOpSets();
+      return ss.map((x) => ({
+        name: x.set_name, name_en: x.set_name, abbreviation: x.set_id, set_code: x.set_id,
+        set_id: x.set_id, card_count: x.count, language: 'en', serie_name: 'One Piece',
+      }));
+    },
+    getSetCards: async (setId: string): Promise<SearchResult[]> => {
+      const r = await listOpCards({ set: setId, limit: 200 });
+      return r.cards.map((c) => ({
+        id: c.id, name: c.name, name_en: c.name, set_name: c.set_name, number: c.card_set_id,
+        price_eur: c.price_eur || 0, price_usd: c.price_usd || 0, avg7: 0, avg30: 0,
+        image_url: c.image_url, rarity: c.rarity,
+      }));
+    },
+    getSetCompletion: async () => {
+      const ss = await listOpSets();
+      return ss.map((x) => ({
+        set_id: x.set_id,
+        total: x.count,
+        owned: new Set(owned.filter((e) => e.set_id === x.set_id).map((e) => e.id)).size,
+        missing_value: 0,
+      }));
+    },
+    wishlistMissingForSet: async (setId: string) => {
+      const r = await listOpCards({ set: setId, limit: 200 });
+      const have = new Set([...owned, ...wishlist].map((e) => e.id));
+      let added = 0; let value = 0;
+      for (const c of r.cards) {
+        if (have.has(c.id)) continue;
+        await addOpEntry(c.id, { wishlist: true });
+        added += 1; value += c.price_eur || 0;
+      }
+      await reloadCollection();
+      return { added, value };
+    },
+  }), [owned, wishlist, reloadCollection]);
+
+  const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);
+  const allCards = useMemo(() => collection.map(toCard), [collection, toCard]);
+  const opWishlistIds = useMemo(() => new Set(wishlist.map((e) => e.id)), [wishlist]);
+
+  const totalValue = useMemo(() => owned.reduce((s, e) => s + (e.price_eur || 0) * (e.quantity || 1), 0), [owned]);
+  const units = useMemo(() => owned.reduce((s, e) => s + (e.quantity || 1), 0), [owned]);
 
   useEffect(() => {
     reloadCollection();
@@ -183,6 +234,7 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
           {([
             ['collection', `Sammlung (${owned.length})`],
             ['catalog', 'Katalog'],
+            ['sets', 'Sets'],
             ['wishlist', `Wunschliste (${wishlist.length})`],
           ] as [Tab, string][]).map(([id, label]) => (
             <button
@@ -231,6 +283,30 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
               <span>{total} Karten gefunden</span>
               {catalogLoading && <span>Lade …</span>}
             </div>
+          </div>
+        )}
+
+        {tab === 'sets' && (
+          <div className="mt-3">
+            <SetBrowser
+              source={setSource}
+              initialLangFilter="en"
+              showLangFilters={false}
+              detailMode="sheet"
+              collectionInfo={collectionInfo}
+              wishlistIds={opWishlistIds}
+              onAdd={(r, opts) => {
+                addOpEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+              onToggleWishlist={(r) => {
+                const e = owned.find((x) => x.id === r.id);
+                if (e) add(e, true);
+              }}
+              onReload={reloadCollection}
+            />
           </div>
         )}
 
