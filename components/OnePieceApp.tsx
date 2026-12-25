@@ -10,7 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -738,6 +738,28 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                 className={`rounded-full px-2 py-1 text-[9px] font-bold ${chat.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-surface text-foreground/60'}`}
               >
                 {chat.done ? 'Abgeschlossen ✓' : 'Als abgeschlossen markieren'}
+              </button>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <button
+                onClick={() => {
+                  const other = chat.is_owner ? chat.interest_user_id : chat.offer_user_id;
+                  blockOpTradeUser(other).then(loadOffers).then(() => setNotice('Nutzer blockiert / freigegeben')).catch(() => setNotice('Aktion fehlgeschlagen'));
+                }}
+                className="rounded-full bg-surface px-2 py-1 text-[9px] font-bold text-rose-300"
+              >
+                Nutzer blockieren / freigeben
+              </button>
+              <button
+                onClick={() => {
+                  const other = chat.is_owner ? chat.interest_user_id : chat.offer_user_id;
+                  const reason = window.prompt('Meldegrund (z. B. Betrug, Spam, Beleidigung):');
+                  if (!reason) return;
+                  reportOpTradeUser(other, reason).then(() => setNotice('Meldung gesendet')).catch(() => setNotice('Meldung fehlgeschlagen'));
+                }}
+                className="rounded-full bg-surface px-2 py-1 text-[9px] font-bold text-foreground/60"
+              >
+                Melden
               </button>
             </div>
             {chat.done ? (

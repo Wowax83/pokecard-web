@@ -115,6 +115,16 @@ export default function SharedProfile({ token, slug }: { token?: string; slug?: 
             <span>One Piece Card Game</span>
             <span>{data.op_stats.units} Karten{data.op_stats.total > 0 ? ` · ${fmtEur(data.op_stats.total)}` : ''}</span>
           </div>
+          {((data.op_stats.rating_count || 0) > 0 || (data.op_stats.trades_done || 0) > 0) && (
+            <div className="mb-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+              {(data.op_stats.rating_count || 0) > 0 && (
+                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-300">★ {(data.op_stats.rating_avg || 0).toFixed(1).replace('.', ',')} ({data.op_stats.rating_count})</span>
+              )}
+              {(data.op_stats.trades_done || 0) > 0 && (
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-300">✓ {data.op_stats.trades_done} One-Piece-Trades</span>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
             {data.op_stats.cards.map((c, i) => (
               <div key={`${c.card_set_id}-${i}`} className="overflow-hidden rounded-xl border border-edge bg-surface">

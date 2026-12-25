@@ -139,6 +139,8 @@ export interface OpTradeThread { id: number; offer_id: number; offer_user_id: nu
 export interface OpTradeMessage { id: number; sender_id: number; body: string; created_at: string; username?: string; mine: boolean }
 export function startOpTradeThread(offerId: number): Promise<{ ok: boolean; thread_id: number; error?: string }> { return req(`/api/op/trade/offers/${offerId}/thread`, { method: 'POST' }); }
 export function listOpTradeThreads(): Promise<OpTradeThread[]> { return req('/api/op/trade/threads'); }
+export function blockOpTradeUser(uid: number): Promise<{ ok: boolean; blocked: boolean }> { return req(`/api/op/trade/block/${uid}`, { method: 'POST' }); }
+export function reportOpTradeUser(uid: number, reason: string, note = ''): Promise<{ ok: boolean }> { return req(`/api/op/trade/report/${uid}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason, note }) }); }
 export function updateOpTradeThread(threadId: number, payload: { shipping_status?: string; done?: boolean }): Promise<{ ok: boolean }> { return req(`/api/op/trade/threads/${threadId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); }
 export function rateOpTradeThread(threadId: number, rating: number, comment = ''): Promise<{ ok: boolean }> { return req(`/api/op/trade/threads/${threadId}/rating`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rating, comment }) }); }
 export function getOpTradeMessages(threadId: number): Promise<OpTradeMessage[]> { return req(`/api/op/trade/threads/${threadId}/messages`); }
