@@ -205,6 +205,9 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     missing_prices: number;
     missing_images: number;
     price_checked_at: string;
+    backups?: { name: string; size_mb: number; mtime: string }[];
+    restore_test?: { ok?: boolean; time?: string; backup?: string; integrity?: string; cards?: number; sets?: number; error?: string };
+    meta_updated?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -1012,6 +1015,21 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                 <span className="text-sm text-dim">Preisstand</span>
                 <span className="text-[12px] font-bold text-foreground">
                   {sysStatus.price_checked_at || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
+                <span className="text-sm text-dim">Meta-Decks</span>
+                <span className="text-[12px] font-bold text-foreground">
+                  {sysStatus.meta_updated || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
+                <span className="text-sm text-dim">Backup / Restore-Test</span>
+                <span className={`text-[11px] font-bold ${sysStatus.restore_test?.ok ? 'text-gain' : 'text-amber-300'}`}>
+                  {sysStatus.restore_test?.time
+                    ? `${sysStatus.restore_test.ok ? '✓' : '⚠'} ${sysStatus.restore_test.time}`
+                    : 'noch kein Test'}
+                  {sysStatus.backups?.[0] ? ` · ${sysStatus.backups[0].size_mb} MB` : ''}
                 </span>
               </div>
             </>

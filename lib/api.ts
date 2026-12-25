@@ -1279,6 +1279,9 @@ export interface SystemStatus {
   price_checked_at: string;
   price_sources: Record<string, number>;
   graded_rows: number;
+  backups?: { name: string; size_mb: number; mtime: string }[];
+  restore_test?: { ok?: boolean; time?: string; backup?: string; integrity?: string; cards?: number; sets?: number; error?: string };
+  meta_updated?: string;
 }
 
 export async function getSystemStatus(): Promise<SystemStatus> {
