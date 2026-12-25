@@ -50,6 +50,8 @@ export interface OpEntry extends OpCard {
   language: string;
   wishlist: boolean;
   purchase_price: number;
+  target_price?: number;
+  alert_pct?: number;
 }
 
 export interface OpSet {
@@ -83,7 +85,7 @@ export function addOpEntry(cardId: string, opts?: { quantity?: number; wishlist?
   });
 }
 
-export function updateOpEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number }): Promise<{ ok: boolean }> {
+export function updateOpEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number; target_price?: number; alert_pct?: number }): Promise<{ ok: boolean }> {
   return req(`/api/op/collection/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

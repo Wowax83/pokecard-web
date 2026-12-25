@@ -54,7 +54,7 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
     id: e.entry_id, name: e.name, name_en: e.name, set_name: e.set_name, number: e.card_set_id,
     price_eur: e.price_eur || 0, price_usd: e.price_usd || 0, avg7: 0, avg30: 0, image_url: e.image_url,
     card_id: e.id, grade: '', manual_price: 0, quantity: e.quantity || 1, language: e.language || 'EN',
-    condition: e.condition || 'NM', wishlist: e.wishlist ? 1 : 0, purchase_price: e.purchase_price || 0,
+    condition: e.condition || 'NM', wishlist: e.wishlist ? 1 : 0, purchase_price: e.purchase_price || 0, target_price: e.target_price || 0, alert_pct: e.alert_pct || 0,
     added_at: '', rarity: e.rarity,
   }), []);
 
@@ -482,6 +482,10 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                 setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, purchase_price } : e)));
                 try { await updateOpEntry(id, { purchase_price }); } catch { reloadCollection(); }
               }}
+              onTargetPriceChange={async (id, target_price) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, target_price } : e)));
+                try { await updateOpEntry(id, { target_price }); } catch { reloadCollection(); }
+              }}
               onReload={reloadCollection}
               wishlistIds={opWishlistIds}
               onToggleWishlist={(c) => {
@@ -509,6 +513,29 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                   <div className="truncate text-[10px] text-foreground/45">{e.set_id} · {e.card_set_id} · {e.rarity || '—'} · {e.card_type}</div>
                   <div className="mt-0.5 text-[11px] font-bold tabular-nums text-amber-300">{fmtOpEur((e.price_eur || 0) * (e.quantity || 1))}</div>
                 </div>
+                {tab === 'wishlist' ? (
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[9px] text-foreground/45">Ziel €</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        defaultValue={e.target_price || ''}
+                        placeholder="—"
+                        onBlur={(ev) => {
+                          const val = Math.max(0, Number(ev.target.value) || 0);
+                          if (val === (e.target_price || 0)) return;
+                          updateOpEntry(e.entry_id, { target_price: val }).then(reloadCollection).catch(() => {});
+                        }}
+                        className="w-16 rounded-lg border border-edge bg-background px-1.5 py-1 text-right text-[10px] outline-none"
+                      />
+                    </div>
+                    {(e.target_price || 0) > 0 && (e.price_eur || 0) <= (e.target_price || 0) && (
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-300">Ziel erreicht</span>
+                    )}
+                  </div>
+                ) : null}
                 {tab === 'wishlist' ? (
                   <div className="flex shrink-0 items-center gap-1">
                     <button onClick={() => moveToCollection(e)} className="rounded-lg bg-amber-500/20 px-2 py-1.5 text-[10px] font-bold text-amber-200">
