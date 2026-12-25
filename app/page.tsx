@@ -412,7 +412,7 @@ export default function Home() {
       />
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
       {searchOpen && searchTerm && (
-        <div className="fixed inset-0 z-[60] touch-pan-y overflow-y-auto overscroll-contain bg-background pb-28">
+        <div className="fixed inset-0 z-[60] touch-pan-y overflow-y-auto overscroll-y-contain bg-background pb-28">
           <div className="app-shell">
           <SearchResults
             query={searchTerm}
@@ -558,7 +558,7 @@ export default function Home() {
       )}
 
       {preGradeOpen && (
-        <div className="fixed inset-0 z-50 touch-pan-y overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
+        <div className="fixed inset-0 z-50 touch-pan-y overflow-y-auto overscroll-y-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
           <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
       )}

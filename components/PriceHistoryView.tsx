@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useScrollLock } from '@/lib/useScrollLock';
+import useSwipeBack from '@/lib/useSwipeBack';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
 import { Card } from '@/types';
 import { effectiveValue, fmtEur, getPortfolioHistory, type PortfolioHistoryPoint } from '@/lib/api';
@@ -51,6 +52,7 @@ export default function PriceHistoryView({
   initialRange?: RangeId;
 }) {
   useScrollLock();
+  const swipeBack = useSwipeBack(onBack);
   const [range, setRange] = useState<RangeId>(initialRange);
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -147,7 +149,7 @@ export default function PriceHistoryView({
   }, [owned, pctField, langFilter, query, mode]);
 
   return (
-    <div className="fixed inset-0 z-50 touch-pan-y overscroll-contain overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-16 backdrop-blur-xl">
+    <div className="fixed inset-0 z-50 overscroll-y-contain overflow-y-auto bg-[#050a14]/97 pb-16 backdrop-blur-xl" {...swipeBack}>
       {/* Kopf */}
       <div className="sticky top-0 z-10 border-b border-white/5 bg-[#050a14]/85 px-4 pb-3 pt-3 backdrop-blur-xl">
         <div className="flex items-center gap-3">

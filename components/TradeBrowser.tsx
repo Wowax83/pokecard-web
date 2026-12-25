@@ -17,6 +17,8 @@ import {
 import { Card, SearchResult } from '@/types';
 import PokeLogo from '@/components/PokeLogo';
 import { useLanguage } from '@/lib/i18n';
+import { useScrollLock } from '@/lib/useScrollLock';
+import useSwipeBack from '@/lib/useSwipeBack';
 import {
   createTradeOffer,
   deleteTradeOffer,
@@ -96,22 +98,21 @@ export default function TradeBrowser({
 }) {
   const { tr } = useLanguage();
   // Hintergrund-Seite sperren: nur die Tauschbörse selbst scrollt
-  useEffect(() => {
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overscrollBehavior = 'none';
-    return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
-    };
-  }, []);
+  useScrollLock();
   const [tab, setTab] = useState<'market' | 'mine' | 'chats'>(initialTab);
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [threads, setThreads] = useState<TradeThread[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [thread, setThread] = useState<TradeThreadDetail | null>(null);
+  const swipeBack = useSwipeBack(() => {
+    if (thread) {
+      setThread(null);
+      load();
+    } else {
+      onBack();
+    }
+  });
   const [chatText, setChatText] = useState('');
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState('');
@@ -508,7 +509,7 @@ export default function TradeBrowser({
 
 
   return (
-    <div className="fixed inset-0 z-50 touch-pan-y overscroll-contain overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
+    <div className="fixed inset-0 z-50 overscroll-y-contain overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl" {...swipeBack}>
       {/* Kopf */}
       <div className="sticky top-0 z-10 border-b border-white/5 bg-[#050a14]/80 px-4 pb-2 pt-3 backdrop-blur-xl">
         <div className="flex items-center gap-3">
@@ -1160,7 +1161,7 @@ export default function TradeBrowser({
               </button>
             </div>
             {picked ? (
-              <div className="overscroll-contain overflow-y-auto px-4 pb-5">
+              <div className="overscroll-y-contain overflow-y-auto px-4 pb-5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
                   {pickerMode === 'wanted' ? 'Gesucht' : 'Gibt ab'}
                 </div>
@@ -1266,7 +1267,7 @@ export default function TradeBrowser({
                     />
                   </div>
                   {wantResults.length > 0 && (
-                    <div className="mt-1.5 max-h-40 overscroll-contain overflow-y-auto rounded-xl border border-white/10 bg-white/[0.04]">
+                    <div className="mt-1.5 max-h-40 overscroll-y-contain overflow-y-auto rounded-xl border border-white/10 bg-white/[0.04]">
                       {wantResults.map((r) => {
                         const already = wants.some((w) => w.card_id === r.id);
                         return (
@@ -1339,7 +1340,7 @@ export default function TradeBrowser({
                     />
                   </div>
                 </div>
-                <div className="overscroll-contain overflow-y-auto px-4 pb-5">
+                <div className="overscroll-y-contain overflow-y-auto px-4 pb-5">
                   {pickerMode === 'wanted' ? (
                     (() => {
                       const q = pickerQuery.trim();

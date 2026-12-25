@@ -5,6 +5,7 @@ import { Heart } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { searchCards, fmtEur } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
+import useSwipeBack from '@/lib/useSwipeBack';
 import BackButton from '@/components/BackButton';
 import AddCardSheet from '@/components/AddCardSheet';
 
@@ -43,6 +44,7 @@ export default function SearchResults({
   ) => void;
 }) {
   const { cardName } = useLanguage();
+  const swipeBack = useSwipeBack(onBack);
   const PAGE = 60;
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ export default function SearchResults({
   }
 
   return (
-    <div className="px-4 pt-5">
+    <div className="px-4 pt-5" {...swipeBack}>
       <BackButton onClick={onBack} label="Zurück" />
       <div className="mt-2 px-1">
         <h1 className="text-[20px] font-extrabold tracking-tight">Suchergebnisse</h1>

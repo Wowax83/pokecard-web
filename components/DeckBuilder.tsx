@@ -23,6 +23,7 @@ import {
 } from '@/lib/api';
 import type { Card, SearchResult } from '@/types';
 import AddCardSheet from '@/components/AddCardSheet';
+import useSwipeBack from '@/lib/useSwipeBack';
 
 function langLabel(l?: string) {
   const k = (l || 'DE').toUpperCase();
@@ -59,6 +60,10 @@ export default function DeckBuilder({
   const [openMeta, setOpenMeta] = useState<string | null>(null);
   const [previewMetaCard, setPreviewMetaCard] = useState<MetaDeck['cards'][number] | null>(null);
   const [wishAdded, setWishAdded] = useState<Record<string, boolean>>({});
+  const swipeBack = useSwipeBack(() => {
+    if (active) setActive(null);
+    else onBack();
+  });
 
   async function loadDecks() {
     setLoading(true);
@@ -337,7 +342,7 @@ export default function DeckBuilder({
   }
 
   return (
-    <div className="px-4 pb-28 pt-4">
+    <div className="px-4 pb-28 pt-4" {...swipeBack}>
       <div className="mb-3 flex items-center gap-3">
         <button
           onClick={() => (active ? setActive(null) : onBack())}
@@ -499,7 +504,7 @@ export default function DeckBuilder({
                             <span>{m.total} Karten · {m.cards.length} Einträge</span>
                             <span>{m.owned_cards}/{m.total} in deiner Sammlung</span>
                           </div>
-                          <div className="max-h-[420px] space-y-3 overscroll-contain overflow-y-auto pr-1">
+                          <div className="max-h-[420px] space-y-3 overscroll-y-contain overflow-y-auto pr-1">
                             {(() => {
                               const groups: Record<string, typeof m.cards> = {};
                               for (const c of m.cards) {
@@ -791,7 +796,7 @@ export default function DeckBuilder({
               ) : filtered.length === 0 ? (
                 <div className="py-4 text-center text-[11px] text-dim">Keine passenden Karten in deiner Sammlung.</div>
               ) : (
-                <div className="max-h-72 space-y-1.5 overscroll-contain overflow-y-auto pr-1">
+                <div className="max-h-72 space-y-1.5 overscroll-y-contain overflow-y-auto pr-1">
                   {filtered.map((c) => (
                     <button
                       key={c.id}

@@ -740,7 +740,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
                   {result.warnings.length}
                 </span>
               </div>
-              <ul className="mt-2 max-h-44 space-y-1.5 overscroll-contain overflow-y-auto pr-1 text-[11px] leading-snug text-foreground/85">
+              <ul className="mt-2 max-h-44 space-y-1.5 overscroll-y-contain overflow-y-auto pr-1 text-[11px] leading-snug text-foreground/85">
                 {result.warnings.map((w, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="text-dim">•</span>
