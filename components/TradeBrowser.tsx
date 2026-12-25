@@ -127,6 +127,7 @@ export default function TradeBrowser({
   const [myCards, setMyCards] = useState<Card[] | null>(null);
   const [pickerQuery, setPickerQuery] = useState('');
   const [note, setNote] = useState('');
+  const [expiresDays, setExpiresDays] = useState(14);
   const [picked, setPicked] = useState<Card | null>(null);
   const [creating, setCreating] = useState(false);
   const [wants, setWants] = useState<{ card_id?: string; name: string }[]>([]);
@@ -181,6 +182,7 @@ export default function TradeBrowser({
       added_at: '',
     } as Card);
     setNote('');
+    setExpiresDays(14);
     setWants([]);
     setEditingOffer(null);
     setPickerOpen(true);
@@ -335,6 +337,7 @@ export default function TradeBrowser({
     setPickerOpen(true);
     setPicked(null);
     setNote('');
+    setExpiresDays(14);
     setWants([]);
     setWantQuery('');
     setWantResults([]);
@@ -373,6 +376,11 @@ export default function TradeBrowser({
       added_at: '',
     } as Card);
     setNote(o.note || '');
+    setExpiresDays(() => {
+      if (!o.expires_at) return 0;
+      const days = Math.ceil((new Date(o.expires_at).getTime() - Date.now()) / 86400000);
+      return Math.max(1, Math.min(365, days));
+    });
     setWants(o.wants || []);
     setWantQuery('');
     setWantResults([]);
@@ -384,7 +392,7 @@ export default function TradeBrowser({
     setCreating(true);
     try {
       if (editingOffer) {
-        await updateTradeOffer(editingOffer.id, { note: note.trim(), wants });
+        await updateTradeOffer(editingOffer.id, { note: note.trim(), wants, expires_days: expiresDays });
         setPickerOpen(false);
         setEditingOffer(null);
         setTab('mine');
@@ -402,6 +410,7 @@ export default function TradeBrowser({
           note: note.trim(),
           wants,
           kind: pickerMode === 'wanted' ? 'wanted' : 'offer',
+          expires_days: expiresDays,
         });
         if (!r.ok) {
           setMsg(r.error || 'Angebot konnte nicht erstellt werden');
@@ -950,6 +959,7 @@ export default function TradeBrowser({
                       </div>
                     )}
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
+                    {o.expires_at && <div className="mt-1 text-[10px] font-semibold text-dim">gültig bis {o.expires_at}</div>}
                     {o.wants && o.wants.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1">
                         <span className="text-[10px] font-bold text-dim">
@@ -1052,6 +1062,7 @@ export default function TradeBrowser({
                       </div>
                     )}
                     {o.note && <div className="mt-1 text-[11px] text-foreground/85">{o.note}</div>}
+                    {o.expires_at && <div className="mt-1 text-[10px] font-semibold text-dim">gültig bis {o.expires_at}</div>}
                     <div className="mt-1.5 text-[10px] font-bold text-primary">
                       {o.interests > 0
                         ? `${o.interests} ${o.interests === 1 ? 'Interessent' : 'Interessenten'} · Nachrichten ansehen`
@@ -1308,6 +1319,19 @@ export default function TradeBrowser({
                   placeholder={tr("Notiz (z. B. Zustand, Wunschkarten für den Tausch …)")}
                   className="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
                 />
+                <label className="mt-2 flex items-center justify-between gap-2 text-[11px] text-dim">
+                  <span>Angebot gültig</span>
+                  <select
+                    value={expiresDays}
+                    onChange={(e) => setExpiresDays(Number(e.target.value))}
+                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-foreground outline-none"
+                  >
+                    <option value={7}>7 Tage</option>
+                    <option value={14}>14 Tage</option>
+                    <option value={30}>30 Tage</option>
+                    <option value={0}>Unbegrenzt</option>
+                  </select>
+                </label>
                 <button
                   onClick={submitOffer}
                   disabled={creating}

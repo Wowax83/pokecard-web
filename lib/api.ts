@@ -911,6 +911,7 @@ export interface TradeOffer {
   collection_id: number;
   wants: { card_id?: string; name: string }[];
   kind?: string;
+  expires_at?: string;
 }
 
 export interface TradeThread {
@@ -996,6 +997,7 @@ export async function createTradeOffer(payload: {
   note?: string;
   wants?: { card_id?: string; name: string }[];
   kind?: 'offer' | 'wanted';
+  expires_days?: number;
 }): Promise<{ ok: boolean; id?: number; error?: string }> {
   return fetchJson('/api/trade/offers', {
     method: 'POST',
@@ -1006,7 +1008,7 @@ export async function createTradeOffer(payload: {
 
 export async function updateTradeOffer(
   id: number,
-  patch: { note?: string; wants?: { card_id?: string; name: string }[] },
+  patch: { note?: string; wants?: { card_id?: string; name: string }[]; expires_days?: number },
 ): Promise<{ ok: boolean }> {
   return fetchJson(`/api/trade/offers/${id}`, {
     method: 'PATCH',
