@@ -519,7 +519,18 @@ export default function HomeDashboard({
   );
 
   if (deckPage) {
-    return <DeckBuilder onBack={() => setDeckPage(false)} />;
+    return (
+      <DeckBuilder
+        onBack={() => setDeckPage(false)}
+        onOpenCard={(collectionId) => {
+          const c = cards.find((x) => x.id === collectionId);
+          if (c) {
+            setDeckPage(false);
+            setSelectedCard(c);
+          }
+        }}
+      />
+    );
   }
 
   if (selectedCard) {

@@ -32,7 +32,7 @@ function langLabel(l?: string) {
   return '🇩🇪';
 }
 
-export default function DeckBuilder({ onBack }: { onBack: () => void }) {
+export default function DeckBuilder({ onBack, onOpenCard }: { onBack: () => void; onOpenCard?: (collectionId: number) => void }) {
   const [decks, setDecks] = useState<DeckSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<DeckDetail | null>(null);
@@ -382,15 +382,23 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
               </div>
             ) : (
               <div className="space-y-2">
-                {metaDecks.map((m) => {
+                {metaDecks.map((m, idx) => {
                   const open = openMeta === m.id;
                   const missingList = m.cards.filter((c) => c.missing > 0);
                   return (
-                    <div key={m.id} className="rounded-2xl border border-edge/80 bg-white/[0.03] p-3">
+                    <div
+                      key={m.id}
+                      className={`rounded-2xl border p-3.5 transition ${
+                        open ? 'border-primary/40 bg-primary/[0.06]' : 'border-edge/80 bg-gradient-to-br from-white/[0.05] to-white/[0.02]'
+                      }`}
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-[13px] font-extrabold">{m.name}</span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-[10px] font-extrabold text-dim">
+                              {idx + 1}
+                            </span>
+                            <span className="truncate text-[14px] font-extrabold">{m.name}</span>
                             {m.share != null && (
                               <span className="rounded-full bg-sky-400/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">
                                 {m.share.toFixed(1)} % Meta
@@ -419,10 +427,14 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
                           {m.coverage} %
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-black/25">
                         <div
-                          className={`h-full rounded-full ${
-                            m.coverage >= 90 ? 'bg-emerald-400' : m.coverage >= 50 ? 'bg-amber-400' : 'bg-rose-400'
+                          className={`h-full rounded-full transition-all ${
+                            m.coverage >= 90
+                              ? 'bg-gradient-to-r from-emerald-400 to-teal-300'
+                              : m.coverage >= 50
+                                ? 'bg-gradient-to-r from-amber-400 to-yellow-300'
+                                : 'bg-gradient-to-r from-rose-500 to-orange-400'
                           }`}
                           style={{ width: `${Math.max(4, m.coverage)}%` }}
                         />
@@ -481,9 +493,23 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
                                     </div>
                                     <div className="space-y-1.5">
                                       {groups[label].map((c, i) => (
-                                        <div
+                                        <button
                                           key={`${c.name}-${i}`}
-                                          className="flex items-center gap-2.5 rounded-xl border border-edge/70 bg-background/40 p-2"
+                                          type="button"
+                                          onClick={() => {
+                                            if (c.collection_id && c.owned > 0) onOpenCard?.(c.collection_id);
+                                          }}
+                                          disabled={!c.collection_id || c.owned <= 0 || !onOpenCard}
+                                          title={
+                                            c.collection_id && c.owned > 0 && onOpenCard
+                                              ? 'In deiner Sammlung öffnen'
+                                              : 'Nicht in deiner Sammlung'
+                                          }
+                                          className={`flex w-full items-center gap-2.5 rounded-xl border border-edge/70 bg-background/40 p-2 text-left transition ${
+                                            c.collection_id && c.owned > 0 && onOpenCard
+                                              ? 'cursor-pointer hover:border-primary/50 hover:bg-primary/[0.06] active:scale-[0.99]'
+                                              : 'cursor-default opacity-90'
+                                          }`}
                                         >
                                           {c.image_url ? (
                                             // eslint-disable-next-line @next/next/no-img-element
@@ -527,7 +553,10 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
                                           >
                                             {c.missing > 0 ? `${c.missing} fehlt` : '✓'}
                                           </span>
-                                        </div>
+                                          {c.collection_id && c.owned > 0 && onOpenCard && (
+                                            <span className="shrink-0 text-[12px] font-bold text-primary">›</span>
+                                          )}
+                                        </button>
                                       ))}
                                     </div>
                                   </div>
@@ -730,7 +759,15 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
           ) : (
             <div className="space-y-2">
               {active.cards.map((c) => (
-                <div key={c.id} className="glass flex items-center gap-3 p-2.5">
+                <div
+                  key={c.id}
+                  onClick={() => {
+                    if (c.collection_id && onOpenCard) onOpenCard(c.collection_id);
+                  }}
+                  className={`glass flex items-center gap-3 p-2.5 ${
+                    c.collection_id && onOpenCard ? 'cursor-pointer active:scale-[0.99]' : ''
+                  }`}
+                >
                   {c.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -754,7 +791,7 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
                       {c.owned_qty} im Besitz{c.missing > 0 ? ` · ${c.missing} fehlen` : ''}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => changeQty(c.id, c.quantity - 1)}
                       disabled={busy}
