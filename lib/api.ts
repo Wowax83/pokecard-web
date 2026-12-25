@@ -174,6 +174,7 @@ export const effectiveValue = (c: Card): number => {
     if (c.language === 'EN') market = priceEn > 0 ? priceEn : base;
     else market = priceDe > 0 ? priceDe : base;
   }
+  const nmMarket = market;
   const cond = c.condition || 'NM';
   // LP/PL/PO: echte, sprachbereinigte Zustandspreise nutzen, wenn vorhanden.
   // NM/M bleiben kuratierter Marktpreis (keine Zustands-Überschreibung).
@@ -194,7 +195,8 @@ export const effectiveValue = (c: Card): number => {
   // Gegradet: Referenz ist der Graded-Preis (manuell/eBay-Graded-Comp), NICHT der Rohkartenpreis.
   // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
   if (c.grade) {
-    return ebay > 0 ? ebay : market;
+    // Graded-Comp vorhanden? Sonst (z. B. GSG/AOG/PCA ohne Referenz) gilt der NM-Rohpreis.
+    return ebay > 0 ? ebay : nmMarket;
   }
   // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
   // liegt (dann hat die Suche günstigere Varianten gemischt — z.B. "Lugia" 30th vs Crystal).
