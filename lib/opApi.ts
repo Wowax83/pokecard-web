@@ -35,6 +35,12 @@ export interface OpCard {
   image_url: string;
   price_usd: number;
   price_eur: number;
+  price_nm?: number;
+  price_ex?: number;
+  price_gd?: number;
+  price_lp?: number;
+  price_pl?: number;
+  price_po?: number;
 }
 
 export interface OpEntry extends OpCard {

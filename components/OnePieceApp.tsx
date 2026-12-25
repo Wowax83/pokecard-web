@@ -505,6 +505,14 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                 {detail.counter && <div><span className="text-foreground/40">Counter:</span> {detail.counter}</div>}
                 {detail.life && <div><span className="text-foreground/40">Leben:</span> {detail.life}</div>}
                 {detail.sub_types && <div><span className="text-foreground/40">Typen:</span> {detail.sub_types}</div>}
+                {(detail.price_lp || detail.price_pl || detail.price_po) ? (
+                  <div className="mt-1 flex flex-wrap gap-1 text-[9px]">
+                    {detail.price_nm ? <span className="rounded-full bg-background px-1.5 py-0.5">NM {fmtOpEur(detail.price_nm)}</span> : null}
+                    {detail.price_lp ? <span className="rounded-full bg-background px-1.5 py-0.5">LP {fmtOpEur(detail.price_lp)}</span> : null}
+                    {detail.price_pl ? <span className="rounded-full bg-background px-1.5 py-0.5">PL {fmtOpEur(detail.price_pl)}</span> : null}
+                    {detail.price_po ? <span className="rounded-full bg-background px-1.5 py-0.5">PO {fmtOpEur(detail.price_po)}</span> : null}
+                  </div>
+                ) : null}
               </div>
             </div>
             {detail.card_text && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-surface p-2.5 text-[10.5px] leading-relaxed text-foreground/70">{detail.card_text}</p>}
