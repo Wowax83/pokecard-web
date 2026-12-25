@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, FolderPlus, Heart, Minus, Plus, Search, Trash2 } from 'lucide-react';
 import {
+  fmtEur,
   addDeckCard,
   createDeck,
   deleteDeck,
@@ -734,6 +735,11 @@ export default function DeckBuilder({
                 <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Energie {energy}</span>
                 <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Andere {other}</span>
                 <span className="rounded-full bg-white/5 px-2 py-1 text-dim">Fehlend {active.missing_total}</span>
+                {(active.missing_cost || 0) > 0 && (
+                  <span className="rounded-full bg-amber-400/10 px-2 py-1 text-amber-300">
+                    Fehlend ca. {fmtEur(active.missing_cost || 0)}
+                  </span>
+                )}
               </div>
             );
           })()}

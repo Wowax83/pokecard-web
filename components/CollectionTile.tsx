@@ -27,6 +27,7 @@ export default function CollectionTile({
   wishlisted,
   tradeBadge,
   demand,
+  priceConfidence,
   onToggleWishlist,
   onClick,
 }: {
@@ -41,6 +42,7 @@ export default function CollectionTile({
   wishlisted?: boolean;
   tradeBadge?: string;
   demand?: number;
+  priceConfidence?: { source?: string; conf?: number; checked?: string };
   onToggleWishlist?: () => void;
   onClick: () => void;
 }) {
@@ -114,6 +116,21 @@ export default function CollectionTile({
           <span className="num absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1.5 rounded-full bg-black/60 py-0.5 pl-2 pr-2 text-[11px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/15 backdrop-blur-md">
             {flag && <span className="text-[13px] leading-none">{flag}</span>}
             {priceText}
+            {priceConfidence && (priceConfidence.source || (priceConfidence.conf || 0) > 0) && (() => {
+              const conf = priceConfidence.conf || 0;
+              const col =
+                !priceConfidence.source || priceConfidence.source === 'none'
+                  ? 'bg-zinc-400'
+                  : conf >= 0.8
+                    ? 'bg-emerald-400'
+                    : conf >= 0.5
+                      ? 'bg-amber-400'
+                      : 'bg-rose-400';
+              const label =
+                `Preisquelle: ${priceConfidence.source || 'unbekannt'} · Konfidenz ${(conf * 100).toFixed(0)} %` +
+                (priceConfidence.checked ? ` · geprüft ${priceConfidence.checked}` : '');
+              return <span title={label} aria-label={label} className={`h-1.5 w-1.5 shrink-0 rounded-full ${col}`} />;
+            })()}
           </span>
         )}
       </div>

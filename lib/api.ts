@@ -1126,6 +1126,8 @@ export interface DeckCard {
   quantity: number;
   owned_qty: number;
   missing: number;
+  market_price?: number;
+  missing_cost?: number;
 }
 
 export interface DeckDetail {
@@ -1133,6 +1135,7 @@ export interface DeckDetail {
   cards: DeckCard[];
   total: number;
   missing_total: number;
+  missing_cost?: number;
   warnings: string[];
 }
 

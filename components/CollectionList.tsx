@@ -664,6 +664,7 @@ export default function CollectionList({
                     c.for_sale && c.for_trade ? '€ · ⇄' : c.for_sale ? '€' : c.for_trade ? '⇄' : undefined
                   }
                   demand={c.demand}
+                  priceConfidence={{ source: c.price_source, conf: c.price_conf, checked: c.price_checked_at }}
                   onClick={() => (selectMode ? toggleSelect(c.id) : setSelectedCard(c))}
                   wishlisted={!!c.card_id && !!wishlistIds?.has(c.card_id)}
                   onToggleWishlist={

@@ -28,6 +28,9 @@ export interface Card {
   price_pl?: number;
   price_po?: number;
   price_prev?: number;
+  price_source?: string;
+  price_conf?: number;
+  price_checked_at?: string;
   ebay_sold?: number;
   edition?: string;
   edition_possible?: boolean;
