@@ -19,11 +19,13 @@ export default function SearchBar({
   onChange,
   onAdd,
   onSearchSubmit,
+  searchOverride,
 }: {
   value: string;
   onChange: (v: string) => void;
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSearchSubmit?: (q: string) => void;
+  searchOverride?: (query: string, limit: number, offset: number) => Promise<SearchResult[]>;
 }) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -54,7 +56,7 @@ export default function SearchBar({
     let alive = true;
     const t = setTimeout(async () => {
       try {
-        const r = await searchCards(query, 20, 0);
+        const r = await (searchOverride ? searchOverride(query, 20, 0) : searchCards(query, 20, 0));
         if (alive) setResults(r);
       } catch {
         if (alive) setResults([]);
@@ -65,7 +67,7 @@ export default function SearchBar({
       alive = false;
       clearTimeout(t);
     };
-  }, [value]);
+  }, [value, searchOverride]);
 
   return (
     <>

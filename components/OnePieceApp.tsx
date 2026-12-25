@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Heart, Plus, Search, Trash2, X, Minus, Package, FileText } from 'lucide-react';
+import { Anchor, Heart, Plus, Trash2, X, Minus, Package, FileText } from 'lucide-react';
 import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
-import type { Card, SortMode, TimeRange } from '@/types';
+import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
+import SearchBar from '@/components/SearchBar';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -46,6 +47,15 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
     condition: e.condition || 'NM', wishlist: e.wishlist ? 1 : 0, purchase_price: e.purchase_price || 0,
     added_at: '', rarity: e.rarity,
   }), []);
+
+  const searchOp = useCallback(async (q: string, limit: number, offset: number): Promise<SearchResult[]> => {
+    const r = await listOpCards({ q, limit, offset });
+    return r.cards.map((c) => ({
+      id: c.id, name: c.name, name_en: c.name, set_name: c.set_name, number: c.card_set_id,
+      price_eur: c.price_eur || 0, price_usd: c.price_usd || 0, avg7: 0, avg30: 0,
+      image_url: c.image_url, rarity: c.rarity,
+    }));
+  }, []);
 
   const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);
   const allCards = useMemo(() => collection.map(toCard), [collection, toCard]);
@@ -188,16 +198,18 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
         </div>
 
         {tab === 'catalog' && (
-          <div className="mt-4 space-y-2">
-            <div className="relative">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground/35" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Karte, Set oder Nummer suchen (z. B. Luffy, OP01-001) …"
-                className="w-full rounded-xl border border-edge bg-surface py-2.5 pl-9 pr-3 text-[12px] outline-none placeholder:text-foreground/35 focus:border-orange-400/60"
-              />
-            </div>
+          <div className="mt-1 space-y-2">
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              searchOverride={searchOp}
+              onAdd={(r, opts) => {
+                addOpEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+            />
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               <button
                 onClick={() => setSetFilter('')}
