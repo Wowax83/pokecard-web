@@ -408,11 +408,32 @@ export default function Home() {
 
   if (tcg === 'one-piece') {
     return (
-      <div className="min-h-screen bg-[#0b0705]">
-        <div className="sticky top-0 z-[75] flex justify-end bg-[#0b0705]/80 px-4 pb-1 pt-3 backdrop-blur-xl">
+      <div className="app-shell relative min-h-screen bg-background pb-28 text-foreground">
+        <div
+          aria-hidden
+          className="app-bg-glow pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(52,196,164,0.12),transparent)]"
+        />
+        <div className="relative z-[70] flex justify-start px-4 pt-3">
           <TcgSwitcher value={tcg} onChange={switchTcg} />
         </div>
-        <OnePieceApp />
+        {tab === 'settings' ? (
+          <Settings
+            user={user}
+            onLogin={(u) => {
+              setUser(u);
+              setNotice('');
+              reload();
+            }}
+            onLogout={() => {
+              setUser(null);
+              setCards([]);
+            }}
+            onOpenInventoryReport={() => setReportOpen(true)}
+          />
+        ) : (
+          <OnePieceApp initialTab={tab === 'pokedex' || tab === 'scan' ? 'catalog' : 'collection'} />
+        )}
+        <BottomNav active={tab} onChange={(next) => setTab(next)} />
       </div>
     );
   }
@@ -442,7 +463,7 @@ export default function Home() {
         aria-hidden
         className="pointer-events-none fixed inset-x-0 bottom-0 h-56 bg-[radial-gradient(70%_100%_at_50%_100%,rgba(52,196,164,0.06),transparent)]"
       />
-      <div className="relative z-[70] flex justify-end px-4 pt-3">
+      <div className="relative z-[70] flex justify-start px-4 pt-3">
         <TcgSwitcher value={tcg} onChange={switchTcg} />
       </div>
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
