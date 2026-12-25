@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useScrollLock } from '@/lib/useScrollLock';
 import PokeLogo from '@/components/PokeLogo';
 import { Card, SearchResult, SortMode, Tab, TimeRange } from '@/types';
 import { useLanguage } from '@/lib/i18n';
@@ -62,6 +63,7 @@ export default function Home() {
   const [initialWantedCard, setInitialWantedCard] = useState<{ card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
+  useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen);
 
   const reload = useCallback(async () => {
     try {
@@ -410,7 +412,7 @@ export default function Home() {
       />
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
       {searchOpen && searchTerm && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-background pb-10">
+        <div className="fixed inset-0 z-40 touch-pan-y overflow-y-auto overscroll-contain bg-background pb-10">
           <div className="app-shell">
           <SearchResults
             query={searchTerm}
@@ -556,7 +558,7 @@ export default function Home() {
       )}
 
       {preGradeOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl">
+        <div className="fixed inset-0 z-50 touch-pan-y overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
           <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
       )}

@@ -1649,7 +1649,7 @@ export default function HomeDashboard({
           onClick={() => setHintsOpen(false)}
         >
           <div
-            className="sheet-in max-h-[70vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3 md:max-h-[80vh] md:rounded-3xl md:border"
+            className="sheet-in max-h-[70vh] w-full max-w-md overscroll-contain overflow-y-auto rounded-t-3xl border-t border-edge bg-background px-5 pb-7 pt-3 md:max-h-[80vh] md:rounded-3xl md:border"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />

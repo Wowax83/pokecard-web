@@ -95,7 +95,7 @@ export default function SearchBar({
         />
       </div>
       {results.length > 0 && (
-        <div className="mt-2 max-h-[55vh] overflow-y-auto">
+        <div className="mt-2 max-h-[55vh] overscroll-contain overflow-y-auto">
           {results.map((r) => {
             const p = r.price_eur > 0 ? fmtEur(r.price_eur) : '—';
             return (

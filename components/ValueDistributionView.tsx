@@ -1,6 +1,7 @@
 'use client';
 
 import BackButton from '@/components/BackButton';
+import { useScrollLock } from '@/lib/useScrollLock';
 import { fmtEur } from '@/lib/api';
 
 function langLabel(l?: string): string {
@@ -26,6 +27,7 @@ export default function ValueDistributionView({
   totalV: number;
   onBack: () => void;
 }) {
+  useScrollLock();
   const bar = (label: string, v: number, max: number) => (
     <div key={label} className="mt-2">
       <div className="flex items-center justify-between text-xs">
@@ -48,7 +50,7 @@ export default function ValueDistributionView({
   const maxGrade = Math.max(graded, raw, 1);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-background pb-16">
+    <div className="fixed inset-0 z-50 touch-pan-y overscroll-contain overflow-y-auto overscroll-contain bg-background pb-16">
       <div className="app-shell px-4 pt-5">
         <BackButton onClick={onBack} label="Home" />
         <div className="mt-2 flex items-baseline justify-between gap-2">

@@ -508,7 +508,7 @@ export default function TradeBrowser({
 
 
   return (
-    <div className="fixed inset-0 z-50 touch-pan-y overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
+    <div className="fixed inset-0 z-50 touch-pan-y overscroll-contain overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
       {/* Kopf */}
       <div className="sticky top-0 z-10 border-b border-white/5 bg-[#050a14]/80 px-4 pb-2 pt-3 backdrop-blur-xl">
         <div className="flex items-center gap-3">
@@ -1160,7 +1160,7 @@ export default function TradeBrowser({
               </button>
             </div>
             {picked ? (
-              <div className="overflow-y-auto px-4 pb-5">
+              <div className="overscroll-contain overflow-y-auto px-4 pb-5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-dim">
                   {pickerMode === 'wanted' ? 'Gesucht' : 'Gibt ab'}
                 </div>
@@ -1266,7 +1266,7 @@ export default function TradeBrowser({
                     />
                   </div>
                   {wantResults.length > 0 && (
-                    <div className="mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.04]">
+                    <div className="mt-1.5 max-h-40 overscroll-contain overflow-y-auto rounded-xl border border-white/10 bg-white/[0.04]">
                       {wantResults.map((r) => {
                         const already = wants.some((w) => w.card_id === r.id);
                         return (
@@ -1339,7 +1339,7 @@ export default function TradeBrowser({
                     />
                   </div>
                 </div>
-                <div className="overflow-y-auto px-4 pb-5">
+                <div className="overscroll-contain overflow-y-auto px-4 pb-5">
                   {pickerMode === 'wanted' ? (
                     (() => {
                       const q = pickerQuery.trim();

@@ -499,7 +499,7 @@ export default function DeckBuilder({
                             <span>{m.total} Karten · {m.cards.length} Einträge</span>
                             <span>{m.owned_cards}/{m.total} in deiner Sammlung</span>
                           </div>
-                          <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+                          <div className="max-h-[420px] space-y-3 overscroll-contain overflow-y-auto pr-1">
                             {(() => {
                               const groups: Record<string, typeof m.cards> = {};
                               for (const c of m.cards) {
@@ -791,7 +791,7 @@ export default function DeckBuilder({
               ) : filtered.length === 0 ? (
                 <div className="py-4 text-center text-[11px] text-dim">Keine passenden Karten in deiner Sammlung.</div>
               ) : (
-                <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                <div className="max-h-72 space-y-1.5 overscroll-contain overflow-y-auto pr-1">
                   {filtered.map((c) => (
                     <button
                       key={c.id}

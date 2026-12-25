@@ -496,7 +496,7 @@ export default function PokedexBrowser({
           onClick={() => setDetail(null)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-edge bg-surface p-5 shadow-2xl"
+            className="max-h-[85vh] w-full max-w-md overscroll-contain overflow-y-auto rounded-3xl border border-edge bg-surface p-5 shadow-2xl"
             onClick={(ev) => ev.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -584,7 +584,7 @@ export default function PokedexBrowser({
           onClick={() => setShowTrophies(false)}
         >
           <div
-            className="max-h-[82vh] w-full max-w-md overflow-y-auto rounded-3xl border border-edge bg-surface p-5 shadow-2xl"
+            className="max-h-[82vh] w-full max-w-md overscroll-contain overflow-y-auto rounded-3xl border border-edge bg-surface p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
