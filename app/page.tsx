@@ -39,6 +39,7 @@ import Settings from '@/components/Settings';
 import PreGrading from '@/components/PreGrading';
 import TradeBrowser from '@/components/TradeBrowser';
 import PriceHistoryView from '@/components/PriceHistoryView';
+import InventoryReport from '@/components/InventoryReport';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -58,12 +59,13 @@ export default function Home() {
   const [preGradeOpen, setPreGradeOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [initialTradeThread, setInitialTradeThread] = useState<number | undefined>(undefined);
   const [initialTradeTab, setInitialTradeTab] = useState<'market' | 'mine' | 'chats'>('market');
   const [initialWantedCard, setInitialWantedCard] = useState<{ card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
-  useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen);
+  useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen || reportOpen);
 
   const reload = useCallback(async () => {
     try {
@@ -567,6 +569,8 @@ export default function Home() {
         <PriceHistoryView cards={cards} onBack={() => setHistoryOpen(false)} />
       )}
 
+      {reportOpen && <InventoryReport cards={cards} onBack={() => setReportOpen(false)} />}
+
       {tradeOpen && (
         <TradeBrowser
           onBack={() => {
@@ -637,6 +641,7 @@ export default function Home() {
             setUser(null);
             setCards([]);
           }}
+          onOpenInventoryReport={() => setReportOpen(true)}
         />
       )}
 

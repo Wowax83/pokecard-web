@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Share2,
   Sun,
+  FileText,
   Trash2,
   Upload,
   User as UserIcon,
@@ -168,11 +169,12 @@ type Props = {
   user: AuthUser | null;
   onLogin: (u: AuthUser) => void;
   onLogout: () => void;
+  onOpenInventoryReport?: () => void;
 };
 
 const APP_VERSION = '1.0.0';
 
-export default function Settings({ user, onLogin, onLogout }: Props) {
+export default function Settings({ user, onLogin, onLogout, onOpenInventoryReport }: Props) {
   const { appLang, cardLang, setAppLang, setCardLang, t } = useLanguage();
   const s = (key: string) => settingsText(appLang, key);
   const [theme, setTheme] = useState<Theme>('dark');
@@ -817,6 +819,22 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
               {s('automatic')}
             </span>
           </div>
+          {onOpenInventoryReport && (
+            <button
+              onClick={onOpenInventoryReport}
+              className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
+            >
+              <span className="flex items-center gap-3">
+                <FileText size={16} className="text-dim" />
+                <span>
+                  <span className="block text-sm font-semibold">Inventar- &amp; Versicherungsreport (PDF)</span>
+                  <span className="block text-xs text-dim">
+                    Druckbare Liste mit Bildern, Kaufpreisen, Zeitwert &amp; Graded getrennt
+                  </span>
+                </span>
+              </span>
+            </button>
+          )}
           <button
             onClick={exportCollection}
             className="flex w-full items-center justify-between border-t border-edge/70 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
