@@ -10,6 +10,7 @@ import {
   getDeck,
   getDecks,
   getMetaDecks,
+  importDeck,
   importMetaDeck,
   removeDeckCard,
   renameDeck,
@@ -118,6 +119,56 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
       );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'Gesucht konnte nicht eingestellt werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function exportDeck() {
+    if (!active) return;
+    const payload = {
+      app: 'PokeScan',
+      version: 1,
+      name: active.deck.name,
+      cards: active.cards.map((c) => ({
+        name: c.name,
+        set_name: c.set_name,
+        number: c.number,
+        card_id: c.card_id,
+        image_url: c.image_url,
+        language: c.language,
+        condition: c.condition,
+        grade: c.grade,
+        variant: c.variant,
+        quantity: c.quantity,
+        collection_id: c.collection_id,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pokecard-deck-${(active.deck.name || 'deck').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setNotice('Deck exportiert');
+  }
+
+  async function importDeckFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const parsed = JSON.parse(await file.text());
+      const r = await importDeck(parsed);
+      if (!r.ok) throw new Error(r.error || 'Import fehlgeschlagen');
+      await loadDecks();
+      if (r.id) await openDeck(r.id);
+      setNotice(`Deck importiert (${r.cards || 0} Einträge)`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Deck konnte nicht importiert werden');
     } finally {
       setBusy(false);
     }
@@ -286,6 +337,10 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
             >
               <FolderPlus size={15} /> Neues Deck
             </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-edge/70 bg-surface-light/70 px-3 py-2.5 text-[12px] font-extrabold text-dim">
+              Importieren
+              <input type="file" accept=".json,application/json" className="hidden" onChange={importDeckFile} disabled={busy} />
+            </label>
           </div>
 
           <div className="mb-4">
@@ -450,6 +505,13 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
             >
               {active.total}/60
             </span>
+            <button
+              onClick={exportDeck}
+              disabled={busy}
+              className="rounded-full border border-edge/70 bg-surface-light/70 px-3 py-1.5 text-[11px] font-extrabold text-dim disabled:opacity-50"
+            >
+              Export
+            </button>
             <button
               onClick={removeDeck}
               disabled={busy}

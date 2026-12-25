@@ -1074,6 +1074,17 @@ export async function getDecks(): Promise<{ decks: DeckSummary[] }> {
   return fetchJson('/api/decks');
 }
 
+export async function importDeck(payload: {
+  name: string;
+  cards: { name: string; set_name?: string; number?: string; card_id?: string; image_url?: string; language?: string; condition?: string; grade?: string; variant?: string; quantity?: number; collection_id?: number }[];
+}): Promise<{ ok: boolean; id?: number; cards?: number; error?: string }> {
+  return fetchJson('/api/decks/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function createDeck(name: string): Promise<{ ok: boolean; id?: number; error?: string }> {
   return fetchJson('/api/decks', {
     method: 'POST',
