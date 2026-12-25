@@ -109,6 +109,29 @@ export default function SharedProfile({ token, slug }: { token?: string; slug?: 
         </div>
       )}
 
+      {data.op_stats && (
+        <div className="mt-5 print:hidden">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-dim">
+            <span>One Piece Card Game</span>
+            <span>{data.op_stats.units} Karten{data.op_stats.total > 0 ? ` · ${fmtEur(data.op_stats.total)}` : ''}</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+            {data.op_stats.cards.map((c, i) => (
+              <div key={`${c.card_set_id}-${i}`} className="overflow-hidden rounded-xl border border-edge bg-surface">
+                <div className="aspect-[5/7] bg-background p-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.image_url} alt={c.name} className="h-full w-full rounded object-cover" />
+                </div>
+                <div className="px-1.5 pb-1.5 pt-1">
+                  <div className="truncate text-[10px] font-bold">{c.name}</div>
+                  <div className="truncate text-[9px] text-dim">{c.set_id} · {c.quantity}×{c.value_eur > 0 ? ` · ${fmtEur(c.value_eur)}` : ''}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {data.trade_offers && data.trade_offers.length > 0 && (
         <div className="mt-5 print:hidden">
           <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-dim">
