@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Heart, Plus, Search, Trash2, X, Minus, Package } from 'lucide-react';
+import { Anchor, Heart, Plus, Search, Trash2, X, Minus, Package, FileText } from 'lucide-react';
+import CollectionList from '@/components/CollectionList';
+import InventoryReport from '@/components/InventoryReport';
+import type { Card, SortMode, TimeRange } from '@/types';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -30,9 +33,24 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
   const [detail, setDetail] = useState<OpCard | null>(null);
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [sortMode, setSortMode] = useState<SortMode>('value');
+  const timeRange: TimeRange = '1M';
 
   const owned = useMemo(() => collection.filter((e) => !e.wishlist), [collection]);
   const wishlist = useMemo(() => collection.filter((e) => e.wishlist), [collection]);
+  const toCard = useCallback((e: OpEntry): Card => ({
+    id: e.entry_id, name: e.name, name_en: e.name, set_name: e.set_name, number: e.card_set_id,
+    price_eur: e.price_eur || 0, price_usd: e.price_usd || 0, avg7: 0, avg30: 0, image_url: e.image_url,
+    card_id: e.id, grade: '', manual_price: 0, quantity: e.quantity || 1, language: e.language || 'EN',
+    condition: e.condition || 'NM', wishlist: e.wishlist ? 1 : 0, purchase_price: e.purchase_price || 0,
+    added_at: '', rarity: e.rarity,
+  }), []);
+
+  const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);
+  const allCards = useMemo(() => collection.map(toCard), [collection, toCard]);
+  const opWishlistIds = useMemo(() => new Set(wishlist.map((e) => e.id)), [wishlist]);
+
   const totalValue = useMemo(() => owned.reduce((s, e) => s + (e.price_eur || 0) * (e.quantity || 1), 0), [owned]);
   const units = useMemo(() => owned.reduce((s, e) => s + (e.quantity || 1), 0), [owned]);
 
@@ -139,6 +157,9 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
             <div className="text-[9px] font-bold uppercase tracking-wider text-foreground/45">Gesamtwert</div>
             <div className="text-[20px] font-black tabular-nums text-amber-300">{fmtOpEur(totalValue)}</div>
             <div className="text-[9px] text-foreground/45">{units} Karten · {owned.length} Einträge · {setCount} Sets</div>
+            <button onClick={() => setReportOpen(true)} className="mt-1 inline-flex items-center gap-1 rounded-full border border-edge px-2 py-1 text-[9px] font-bold text-foreground/70">
+              <FileText size={11} /> Report
+            </button>
           </div>
         </div>
 
@@ -201,11 +222,53 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
           </div>
         )}
 
-        {(tab === 'collection' || tab === 'wishlist') && (
+        {tab === 'collection' && (
+          <div className="mt-4">
+            <CollectionList
+              cards={ownedCards}
+              sortMode={sortMode}
+              onSort={setSortMode}
+              withDelete
+              onDelete={(id) => {
+                const e = owned.find((x) => x.entry_id === id);
+                if (e) remove(e);
+              }}
+              onQuantityChange={async (id, qty) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, quantity: qty } : e)));
+                try {
+                  await updateOpEntry(id, { quantity: qty });
+                } catch {
+                  reloadCollection();
+                }
+              }}
+              onLanguageChange={async (id, language) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, language } : e)));
+                try { await updateOpEntry(id, { language }); } catch { reloadCollection(); }
+              }}
+              onConditionChange={async (id, condition) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, condition } : e)));
+                try { await updateOpEntry(id, { condition }); } catch { reloadCollection(); }
+              }}
+              onPurchasePriceChange={async (id, purchase_price) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, purchase_price } : e)));
+                try { await updateOpEntry(id, { purchase_price }); } catch { reloadCollection(); }
+              }}
+              onReload={reloadCollection}
+              wishlistIds={opWishlistIds}
+              onToggleWishlist={(c) => {
+                const e = owned.find((x) => x.entry_id === c.id);
+                if (e) add(e, true);
+              }}
+              timeRange={timeRange}
+            />
+          </div>
+        )}
+
+        {tab === 'wishlist' && (
           <div className="mt-4 space-y-1.5">
             {list.length === 0 && !authError && (
               <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-[12px] text-foreground/45">
-                {tab === 'collection' ? 'Noch keine One-Piece-Karten in der Sammlung. Öffne den Katalog und füge Karten hinzu.' : 'Wunschliste ist leer.'}
+                Wunschliste ist leer.
               </div>
             )}
             {list.map((e) => (
@@ -317,6 +380,7 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
           </div>
         </div>
       )}
+      {reportOpen && <InventoryReport cards={allCards} onBack={() => setReportOpen(false)} />}
     </div>
   );
 }
