@@ -905,6 +905,8 @@ export interface TradeThread {
   last_at: string;
   unread: number;
   is_owner: boolean;
+  done?: boolean;
+  shipping_status?: string;
 }
 
 export interface TradeMessage {
@@ -933,6 +935,8 @@ export interface TradeThreadDetail {
     done_by_me?: boolean;
     shipping_status?: string;
     shipping_note?: string;
+    blocked_by_me?: boolean;
+    blocked_me?: boolean;
     other_rating_avg?: number;
     other_rating_count?: number;
     my_rating?: number;
@@ -1023,6 +1027,26 @@ export async function updatePushPrefs(patch: Partial<PushPrefs>): Promise<PushPr
 
 export async function markTradeDone(id: number): Promise<{ ok: boolean }> {
   return fetchJson(`/api/trade/threads/${id}/done`, { method: 'POST' });
+}
+
+export async function blockTradeUser(id: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/trade/threads/${id}/block`, { method: 'POST' });
+}
+
+export async function unblockTradeUser(id: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/trade/threads/${id}/unblock`, { method: 'POST' });
+}
+
+export async function reportTradeUser(
+  id: number,
+  reason: string,
+  note: string,
+): Promise<{ ok: boolean; error?: string }> {
+  return fetchJson(`/api/trade/threads/${id}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason, note }),
+  });
 }
 
 export async function updateTradeShipping(

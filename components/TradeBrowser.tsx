@@ -31,6 +31,9 @@ import {
   markTradeDone,
   rateTrade,
   updateTradeShipping,
+  blockTradeUser,
+  unblockTradeUser,
+  reportTradeUser,
   tradeInterest,
   TradeOffer,
   TradeThread,
@@ -102,6 +105,9 @@ export default function TradeBrowser({
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState('');
   const [tradeActionResult, setTradeActionResult] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('Betrug');
+  const [reportNote, setReportNote] = useState('');
   const [sending, setSending] = useState(false);
 
   // „Karte anbieten“
@@ -430,6 +436,36 @@ export default function TradeBrowser({
     }
   }
 
+  async function toggleBlock() {
+    if (!thread || tradeActionResult) return;
+    setTradeActionResult(true);
+    try {
+      if (thread.thread.blocked_by_me) await unblockTradeUser(thread.thread.id);
+      else await blockTradeUser(thread.thread.id);
+      setThread(await getTradeThread(thread.thread.id));
+      setMsg(thread.thread.blocked_by_me ? 'Blockierung aufgehoben' : 'Nutzer blockiert');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Aktion fehlgeschlagen');
+    } finally {
+      setTradeActionResult(false);
+    }
+  }
+
+  async function sendReport() {
+    if (!thread || tradeActionResult) return;
+    setTradeActionResult(true);
+    try {
+      await reportTradeUser(thread.thread.id, reportReason, reportNote.trim());
+      setReportOpen(false);
+      setReportNote('');
+      setMsg('Meldung gesendet – danke');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Meldung fehlgeschlagen');
+    } finally {
+      setTradeActionResult(false);
+    }
+  }
+
   async function setShipping(status: 'pending' | 'shipped' | 'received' | 'completed') {
     if (!thread || tradeActionResult) return;
     setTradeActionResult(true);
@@ -573,6 +609,62 @@ export default function TradeBrowser({
                   </span>
                 )}
               </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <button
+                  onClick={toggleBlock}
+                  disabled={tradeActionResult}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    thread.thread.blocked_by_me
+                      ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
+                      : 'border-loss/35 bg-loss/10 text-loss'
+                  }`}
+                >
+                  {thread.thread.blocked_by_me ? 'Entblocken' : 'Blockieren'}
+                </button>
+                <button
+                  onClick={() => setReportOpen((v) => !v)}
+                  className="rounded-full border border-amber-400/35 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+                >
+                  Melden
+                </button>
+              </div>
+              {(thread.thread.blocked_by_me || thread.thread.blocked_me) && (
+                <div className="mt-1.5 rounded-lg border border-amber-400/25 bg-amber-400/10 px-2 py-1 text-[10px] font-semibold text-amber-200">
+                  {thread.thread.blocked_by_me
+                    ? 'Du hast diesen Nutzer blockiert – neue Nachrichten sind deaktiviert.'
+                    : 'Dieser Nutzer hat dich blockiert.'}
+                </div>
+              )}
+              {reportOpen && (
+                <div className="mt-2 rounded-xl border border-amber-400/25 bg-background/50 p-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    <select
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="rounded-lg border border-edge bg-surface px-2 py-1 text-[11px] outline-none"
+                    >
+                      <option>Betrug</option>
+                      <option>Spam</option>
+                      <option>Beleidigung</option>
+                      <option>Sonstiges</option>
+                    </select>
+                    <input
+                      value={reportNote}
+                      onChange={(e) => setReportNote(e.target.value)}
+                      maxLength={500}
+                      placeholder="Notiz (optional)"
+                      className="min-w-0 flex-1 rounded-lg border border-edge bg-surface px-2 py-1 text-[11px] outline-none"
+                    />
+                    <button
+                      onClick={sendReport}
+                      disabled={tradeActionResult}
+                      className="rounded-lg bg-amber-400/90 px-2.5 py-1 text-[11px] font-extrabold text-black disabled:opacity-50"
+                    >
+                      Absenden
+                    </button>
+                  </div>
+                </div>
+              )}
               {thread.thread.wants && thread.thread.wants.length > 0 && (
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <span className="text-[9px] font-bold text-dim">{tr("Sucht dafür:")}</span>
@@ -712,13 +804,18 @@ export default function TradeBrowser({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') sendMessage();
               }}
-              placeholder={tr("Nachricht schreiben…")}
+              placeholder={
+                thread.thread.blocked_by_me || thread.thread.blocked_me
+                  ? 'Blockiert – keine Nachrichten möglich'
+                  : tr("Nachricht schreiben…")
+              }
+              disabled={!!thread.thread.blocked_by_me || !!thread.thread.blocked_me}
               maxLength={500}
-              className="flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-[13px] outline-none placeholder:text-dim focus:border-primary/60"
+              className="flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-[13px] outline-none placeholder:text-dim focus:border-primary/60 disabled:opacity-50"
             />
             <button
               onClick={sendMessage}
-              disabled={sending || !chatText.trim()}
+              disabled={sending || !chatText.trim() || !!thread.thread.blocked_by_me || !!thread.thread.blocked_me}
               aria-label={tr("Senden")}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_20px_-8px_var(--primary)] disabled:opacity-40"
             >
@@ -1006,6 +1103,11 @@ export default function TradeBrowser({
                       {t.unread > 0 && (
                         <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-extrabold text-background">
                           {t.unread}
+                        </span>
+                      )}
+                      {t.done && (
+                        <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[8px] font-extrabold text-emerald-300">
+                          ✓ Abgeschlossen
                         </span>
                       )}
                     </div>
