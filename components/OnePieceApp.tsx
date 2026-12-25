@@ -1,0 +1,321 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Anchor, Heart, Plus, Search, Trash2, X, Minus, Package } from 'lucide-react';
+import {
+  addOpEntry,
+  deleteOpEntry,
+  fmtOpEur,
+  getOpCollection,
+  listOpCards,
+  listOpSets,
+  updateOpEntry,
+  type OpCard,
+  type OpEntry,
+  type OpSet,
+} from '@/lib/opApi';
+
+type Tab = 'collection' | 'catalog' | 'wishlist';
+
+export default function OnePieceApp() {
+  const [tab, setTab] = useState<Tab>('collection');
+  const [collection, setCollection] = useState<OpEntry[]>([]);
+  const [cards, setCards] = useState<OpCard[]>([]);
+  const [sets, setSets] = useState<OpSet[]>([]);
+  const [total, setTotal] = useState(0);
+  const [query, setQuery] = useState('');
+  const [setFilter, setSetFilter] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [detail, setDetail] = useState<OpCard | null>(null);
+  const [notice, setNotice] = useState('');
+  const [authError, setAuthError] = useState(false);
+
+  const owned = useMemo(() => collection.filter((e) => !e.wishlist), [collection]);
+  const wishlist = useMemo(() => collection.filter((e) => e.wishlist), [collection]);
+  const totalValue = useMemo(() => owned.reduce((s, e) => s + (e.price_eur || 0) * (e.quantity || 1), 0), [owned]);
+  const units = useMemo(() => owned.reduce((s, e) => s + (e.quantity || 1), 0), [owned]);
+
+  const reloadCollection = useCallback(async () => {
+    try {
+      setCollection(await getOpCollection());
+      setAuthError(false);
+    } catch (e) {
+      if (e instanceof Error && /401|Anmeldung|Token/i.test(e.message)) setAuthError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    reloadCollection();
+    listOpSets().then(setSets).catch(() => {});
+  }, [reloadCollection]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCatalogLoading(true);
+    const tm = setTimeout(() => {
+      listOpCards({ q: query, set: setFilter, limit: 120 })
+        .then((r) => {
+          if (cancelled) return;
+          setCards(r.cards);
+          setTotal(r.total);
+          setAuthError(false);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setCatalogLoading(false);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(tm);
+    };
+  }, [query, setFilter]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  async function add(card: OpCard, wishlist = false) {
+    try {
+      await addOpEntry(card.id, { wishlist, quantity: 1 });
+      await reloadCollection();
+      setNotice(wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen');
+    }
+  }
+
+  async function changeQty(entry: OpEntry, delta: number) {
+    const next = Math.max(1, (entry.quantity || 1) + delta);
+    setCollection((prev) => prev.map((e) => (e.entry_id === entry.entry_id ? { ...e, quantity: next } : e)));
+    try {
+      await updateOpEntry(entry.entry_id, { quantity: next });
+    } catch {
+      reloadCollection();
+    }
+  }
+
+  async function remove(entry: OpEntry) {
+    setCollection((prev) => prev.filter((e) => e.entry_id !== entry.entry_id));
+    try {
+      await deleteOpEntry(entry.entry_id);
+    } catch {
+      reloadCollection();
+    }
+  }
+
+  async function moveToCollection(entry: OpEntry) {
+    try {
+      await addOpEntry(entry.id, { wishlist: false, quantity: 1 });
+      await deleteOpEntry(entry.entry_id);
+      await reloadCollection();
+      setNotice('In die Sammlung übernommen');
+    } catch {
+      reloadCollection();
+    }
+  }
+
+  const list = tab === 'wishlist' ? wishlist : owned;
+  const setCount = new Set(owned.map((e) => e.set_id)).size;
+
+  return (
+    <div className="min-h-screen bg-[#0b0705] pb-28 text-white">
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(249,115,22,0.22),transparent)]" />
+      <div className="relative mx-auto max-w-3xl px-4 pb-28 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/40">
+              <Anchor size={21} />
+            </span>
+            <div>
+              <div className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-orange-300/80">One Piece Card Game</div>
+              <h1 className="text-[21px] font-black leading-none tracking-tight">Meine Sammlung</h1>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-white/45">Gesamtwert</div>
+            <div className="text-[20px] font-black tabular-nums text-amber-300">{fmtOpEur(totalValue)}</div>
+            <div className="text-[9px] text-white/45">{units} Karten · {owned.length} Einträge · {setCount} Sets</div>
+          </div>
+        </div>
+
+        {authError && (
+          <div className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-200">
+            Bitte zuerst einloggen (unter Pokémon → Einstellungen), damit deine One-Piece-Sammlung gespeichert wird.
+          </div>
+        )}
+
+        <div className="mt-4 flex gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1">
+          {([
+            ['collection', `Sammlung (${owned.length})`],
+            ['catalog', 'Katalog'],
+            ['wishlist', `Wunschliste (${wishlist.length})`],
+          ] as [Tab, string][]).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`flex-1 rounded-xl px-2 py-2 text-[11px] font-extrabold transition ${
+                tab === id ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-black shadow' : 'text-white/60'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'catalog' && (
+          <div className="mt-4 space-y-2">
+            <div className="relative">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Karte, Set oder Nummer suchen (z. B. Luffy, OP01-001) …"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-9 pr-3 text-[12px] outline-none placeholder:text-white/35 focus:border-orange-400/60"
+              />
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <button
+                onClick={() => setSetFilter('')}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${!setFilter ? 'bg-orange-500 text-black' : 'bg-white/[0.06] text-white/60'}`}
+              >
+                Alle Sets
+              </button>
+              {sets.map((s) => (
+                <button
+                  key={s.set_id}
+                  onClick={() => setSetFilter(s.set_id)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${setFilter === s.set_id ? 'bg-orange-500 text-black' : 'bg-white/[0.06] text-white/60'}`}
+                >
+                  {s.set_id} · {s.count}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between text-[10px] text-white/40">
+              <span>{total} Karten gefunden</span>
+              {catalogLoading && <span>Lade …</span>}
+            </div>
+          </div>
+        )}
+
+        {(tab === 'collection' || tab === 'wishlist') && (
+          <div className="mt-4 space-y-1.5">
+            {list.length === 0 && !authError && (
+              <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-[12px] text-white/45">
+                {tab === 'collection' ? 'Noch keine One-Piece-Karten in der Sammlung. Öffne den Katalog und füge Karten hinzu.' : 'Wunschliste ist leer.'}
+              </div>
+            )}
+            {list.map((e) => (
+              <div key={e.entry_id} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={e.image_url} alt={e.name} className="h-[58px] w-[42px] shrink-0 rounded-md object-cover" loading="lazy" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[12px] font-extrabold">{e.name}</div>
+                  <div className="truncate text-[10px] text-white/45">{e.set_id} · {e.card_set_id} · {e.rarity || '—'} · {e.card_type}</div>
+                  <div className="mt-0.5 text-[11px] font-bold tabular-nums text-amber-300">{fmtOpEur((e.price_eur || 0) * (e.quantity || 1))}</div>
+                </div>
+                {tab === 'wishlist' ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button onClick={() => moveToCollection(e)} className="rounded-lg bg-amber-500/20 px-2 py-1.5 text-[10px] font-bold text-amber-200">
+                      Zur Sammlung
+                    </button>
+                    <button onClick={() => remove(e)} className="rounded-lg bg-white/5 p-1.5 text-white/50" aria-label="Entfernen">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex items-center gap-0.5 rounded-lg bg-white/[0.07] p-0.5">
+                      <button onClick={() => changeQty(e, -1)} className="p-1 text-white/60" aria-label="Weniger"><Minus size={12} /></button>
+                      <span className="min-w-[16px] text-center text-[11px] font-extrabold tabular-nums">{e.quantity || 1}</span>
+                      <button onClick={() => changeQty(e, 1)} className="p-1 text-white/60" aria-label="Mehr"><Plus size={12} /></button>
+                    </div>
+                    <button onClick={() => add(e, true)} className="rounded-lg bg-white/5 p-1.5 text-white/45" aria-label="Wunschliste">
+                      <Heart size={14} />
+                    </button>
+                    <button onClick={() => remove(e)} className="rounded-lg bg-white/5 p-1.5 text-white/45" aria-label="Löschen">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'catalog' && (
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {cards.map((c) => (
+              <button key={c.id} onClick={() => setDetail(c)} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] text-left">
+                <div className="aspect-[5/7] bg-black/30">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.image_url} alt={c.name} className="h-full w-full object-cover" loading="lazy" />
+                </div>
+                <div className="p-2">
+                  <div className="truncate text-[11px] font-extrabold">{c.name}</div>
+                  <div className="truncate text-[9px] text-white/45">{c.set_id} · {c.card_set_id} · {c.rarity}</div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-[11px] font-black tabular-nums text-amber-300">{fmtOpEur(c.price_eur)}</span>
+                    <span className="text-[9px] text-white/35">{c.card_type}</span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {notice && (
+          <div className="fixed bottom-24 left-1/2 z-[90] -translate-x-1/2 rounded-full border border-orange-400/30 bg-[#160c08]/95 px-4 py-2 text-[11px] font-bold text-orange-100 shadow-xl">
+            {notice}
+          </div>
+        )}
+      </div>
+
+      {detail && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setDetail(null)}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-y-contain rounded-3xl border border-orange-400/25 bg-[#140b07] p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-orange-300/80">{detail.set_id} · {detail.card_set_id}</div>
+                <div className="text-lg font-black">{detail.name}</div>
+                <div className="text-[10px] text-white/45">{detail.set_name} · {detail.rarity} · {detail.color}</div>
+              </div>
+              <button onClick={() => setDetail(null)} className="rounded-full bg-white/10 p-2 text-white/70" aria-label="Schließen"><X size={16} /></button>
+            </div>
+            <div className="mt-3 flex gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={detail.image_url} alt={detail.name} className="w-[42%] rounded-xl border border-white/10 object-cover" />
+              <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
+                <div className="text-[22px] font-black text-amber-300">{fmtOpEur(detail.price_eur)}</div>
+                {detail.card_type && <div><span className="text-white/40">Typ:</span> {detail.card_type}</div>}
+                {detail.color && <div><span className="text-white/40">Farbe:</span> {detail.color}</div>}
+                {detail.cost && <div><span className="text-white/40">Kosten:</span> {detail.cost}</div>}
+                {detail.power && <div><span className="text-white/40">Stärke:</span> {detail.power}</div>}
+                {detail.counter && <div><span className="text-white/40">Counter:</span> {detail.counter}</div>}
+                {detail.life && <div><span className="text-white/40">Leben:</span> {detail.life}</div>}
+                {detail.sub_types && <div><span className="text-white/40">Typen:</span> {detail.sub_types}</div>}
+              </div>
+            </div>
+            {detail.card_text && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-white/[0.04] p-2.5 text-[10.5px] leading-relaxed text-white/70">{detail.card_text}</p>}
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={() => { add(detail, false); setDetail(null); }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2.5 text-[12px] font-black text-black"
+              >
+                <Package size={15} /> In Sammlung
+              </button>
+              <button
+                onClick={() => { add(detail, true); setDetail(null); }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-[12px] font-bold text-white"
+              >
+                <Heart size={15} /> Wunschliste
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

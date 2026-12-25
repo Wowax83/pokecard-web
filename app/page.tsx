@@ -40,6 +40,8 @@ import PreGrading from '@/components/PreGrading';
 import TradeBrowser from '@/components/TradeBrowser';
 import PriceHistoryView from '@/components/PriceHistoryView';
 import InventoryReport from '@/components/InventoryReport';
+import TcgSwitcher, { type TcgId } from '@/components/TcgSwitcher';
+import OnePieceApp from '@/components/OnePieceApp';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -64,6 +66,7 @@ export default function Home() {
   const [initialTradeTab, setInitialTradeTab] = useState<'market' | 'mine' | 'chats'>('market');
   const [initialWantedCard, setInitialWantedCard] = useState<{ card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [tcg, setTcg] = useState<TcgId>('pokemon');
   const { t } = useLanguage();
   useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen || reportOpen);
 
@@ -79,7 +82,23 @@ export default function Home() {
   useEffect(() => {
     reload();
     getMe().then(setUser);
+    try {
+      const saved = localStorage.getItem('pokecard_tcg');
+      if (saved === 'one-piece' || saved === 'pokemon') setTcg(saved);
+    } catch {
+      /* ignore */
+    }
   }, [reload]);
+
+  function switchTcg(next: TcgId) {
+    setTcg(next);
+    try {
+      localStorage.setItem('pokecard_tcg', next);
+    } catch {
+      /* ignore */
+    }
+    window.scrollTo({ top: 0 });
+  }
 
   useEffect(() => {
     if (!notice) return;
@@ -387,6 +406,17 @@ export default function Home() {
     }
   }
 
+  if (tcg === 'one-piece') {
+    return (
+      <div className="min-h-screen bg-[#0b0705]">
+        <div className="sticky top-0 z-[75] flex justify-end bg-[#0b0705]/80 px-4 pb-1 pt-3 backdrop-blur-xl">
+          <TcgSwitcher value={tcg} onChange={switchTcg} />
+        </div>
+        <OnePieceApp />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background px-5 pb-10 pt-10 text-foreground">
@@ -412,6 +442,9 @@ export default function Home() {
         aria-hidden
         className="pointer-events-none fixed inset-x-0 bottom-0 h-56 bg-[radial-gradient(70%_100%_at_50%_100%,rgba(52,196,164,0.06),transparent)]"
       />
+      <div className="relative z-[70] flex justify-end px-4 pt-3">
+        <TcgSwitcher value={tcg} onChange={switchTcg} />
+      </div>
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
       {searchOpen && searchTerm && (
         <div className="fixed inset-0 z-[60] touch-pan-y overflow-y-auto overscroll-y-contain bg-background pb-28">

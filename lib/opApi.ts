@@ -1,0 +1,94 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://cards.merdia.de';
+
+function authHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const t = localStorage.getItem('pokecard_token');
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { ...authHeaders(), ...(init?.headers || {}) },
+    cache: 'no-store',
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((data as { error?: string }).error || `Fehler ${r.status}`);
+  return data as T;
+}
+
+export interface OpCard {
+  id: string;
+  card_set_id: string;
+  set_id: string;
+  set_name: string;
+  name: string;
+  card_text: string;
+  color: string;
+  card_type: string;
+  rarity: string;
+  cost: string;
+  power: string;
+  counter: string;
+  life: string;
+  sub_types: string;
+  image_url: string;
+  price_usd: number;
+  price_eur: number;
+}
+
+export interface OpEntry extends OpCard {
+  entry_id: number;
+  quantity: number;
+  condition: string;
+  language: string;
+  wishlist: boolean;
+  purchase_price: number;
+}
+
+export interface OpSet {
+  set_id: string;
+  set_name: string;
+  count: number;
+}
+
+export function listOpCards(params: { q?: string; set?: string; limit?: number; offset?: number }): Promise<{ total: number; cards: OpCard[] }> {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set('q', params.q);
+  if (params.set) sp.set('set', params.set);
+  sp.set('limit', String(params.limit ?? 60));
+  sp.set('offset', String(params.offset ?? 0));
+  return req(`/api/op/cards?${sp.toString()}`);
+}
+
+export function listOpSets(): Promise<OpSet[]> {
+  return req('/api/op/sets');
+}
+
+export function getOpCollection(): Promise<OpEntry[]> {
+  return req('/api/op/collection');
+}
+
+export function addOpEntry(cardId: string, opts?: { quantity?: number; wishlist?: boolean; condition?: string; language?: string; purchase_price?: number }): Promise<{ ok: boolean; id: number }> {
+  return req('/api/op/collection', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ card_id: cardId, ...(opts || {}) }),
+  });
+}
+
+export function updateOpEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number }): Promise<{ ok: boolean }> {
+  return req(`/api/op/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteOpEntry(id: number): Promise<{ ok: boolean }> {
+  return req(`/api/op/collection/${id}`, { method: 'DELETE' });
+}
+
+export function fmtOpEur(v: number): string {
+  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0);
+}
