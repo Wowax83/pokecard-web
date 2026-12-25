@@ -86,7 +86,7 @@ const SETTINGS_I18N: Record<string, Record<SettingsLang, string>> = {
   exportJson: { de: 'Sammlung exportieren (JSON)', en: 'Export collection (JSON)', es: 'Exportar colección (JSON)', fr: 'Exporter la collection (JSON)', it: 'Esporta collezione (JSON)', nl: 'Collectie exporteren (JSON)' },
   exportCsv: { de: 'Sammlung exportieren (CSV)', en: 'Export collection (CSV)', es: 'Exportar colección (CSV)', fr: 'Exporter la collection (CSV)', it: 'Esporta collezione (CSV)', nl: 'Collectie exporteren (CSV)' },
   importCsv: { de: 'Sammlung importieren (CSV)', en: 'Import collection (CSV)', es: 'Importar colección (CSV)', fr: 'Importer la collection (CSV)', it: 'Importa collezione (CSV)', nl: 'Collectie importeren (CSV)' },
-  shareLink: { de: 'Sammlungs-Link teilen', en: 'Share collection link', es: 'Compartir enlace de colección', fr: 'Partager le lien de collection', it: 'Condividi link collezione', nl: 'Collectielink delen' },
+  shareLink: { de: 'Öffentliches Profil / Sammlungs-Link', en: 'Public profile / collection link', es: 'Compartir enlace de colección', fr: 'Partager le lien de collection', it: 'Condividi link collezione', nl: 'Collectielink delen' },
   clearCache: { de: 'Cache leeren', en: 'Clear cache', es: 'Borrar caché', fr: 'Vider le cache', it: 'Svuota cache', nl: 'Cache wissen' },
   serverStatus: { de: 'Server-Status', en: 'Server status', es: 'Estado del servidor', fr: 'État du serveur', it: 'Stato server', nl: 'Serverstatus' },
   active: { de: 'aktiv', en: 'active', es: 'activo', fr: 'actif', it: 'attivo', nl: 'actief' },
