@@ -822,6 +822,391 @@ const UI_PHRASES: Record<string, Record<string,string>> = {
     "fr": "Retirer des envies",
     "it": "Rimuovi dai desideri",
     "nl": "Van verlanglijst verwijderen"
+  },
+  "Tauschen · Chatten": {
+    "en": "Trade · Chat",
+    "es": "Intercambiar · Chatear",
+    "fr": "Échanger · Discuter",
+    "it": "Scambia · Chatta",
+    "nl": "Ruil · Chat"
+  },
+  "Marktplatz": {
+    "en": "Marketplace",
+    "es": "Mercado",
+    "fr": "Marché",
+    "it": "Mercato",
+    "nl": "Marktplaats"
+  },
+  "Meine Angebote": {
+    "en": "My offers",
+    "es": "Mis ofertas",
+    "fr": "Mes offres",
+    "it": "Le mie offerte",
+    "nl": "Mijn aanbiedingen"
+  },
+  "Nachrichten": {
+    "en": "Messages",
+    "es": "Mensajes",
+    "fr": "Messages",
+    "it": "Messaggi",
+    "nl": "Berichten"
+  },
+  "Lade Angebote…": {
+    "en": "Loading offers…",
+    "es": "Cargando ofertas…",
+    "fr": "Chargement des offres…",
+    "it": "Caricamento offerte…",
+    "nl": "Aanbiedingen laden…"
+  },
+  "Noch keine Tauschangebote": {
+    "en": "No trade offers yet",
+    "es": "Aún no hay ofertas de intercambio",
+    "fr": "Aucune offre d’échange pour l’instant",
+    "it": "Ancora nessuna offerta di scambio",
+    "nl": "Nog geen ruilaanbiedingen"
+  },
+  "Stelle eine Karte aus deiner Sammlung ein und andere Trainer können dir eine Nachricht schicken.": {
+    "en": "List a card from your collection and other trainers can message you.",
+    "es": "Publica una carta de tu colección y otros entrenadores podrán escribirte.",
+    "fr": "Mets une carte de ta collection et d’autres dresseurs pourront t’écrire.",
+    "it": "Metti una carta della tua collezione e altri allenatori potranno scriverti.",
+    "nl": "Zet een kaart uit je collectie en andere trainers kunnen je berichten."
+  },
+  "Karte anbieten": {
+    "en": "Offer card",
+    "es": "Ofrecer carta",
+    "fr": "Proposer une carte",
+    "it": "Offri carta",
+    "nl": "Kaart aanbieden"
+  },
+  "Wunschkarte suchen (Gesucht)": {
+    "en": "Search wanted card (Wanted)",
+    "es": "Buscar carta deseada (Buscada)",
+    "fr": "Chercher carte souhaitée (Recherchée)",
+    "it": "Cerca carta desiderata (Cercata)",
+    "nl": "Gezochte kaart zoeken (Gezocht)"
+  },
+  "Gesucht einstellen": {
+    "en": "Post wanted ad",
+    "es": "Publicar búsqueda",
+    "fr": "Publier une recherche",
+    "it": "Pubblica ricerca",
+    "nl": "Gezocht plaatsen"
+  },
+  "Gesucht bearbeiten": {
+    "en": "Edit wanted ad",
+    "es": "Editar búsqueda",
+    "fr": "Modifier la recherche",
+    "it": "Modifica ricerca",
+    "nl": "Gezocht bewerken"
+  },
+  "GESUCHT": {
+    "en": "WANTED",
+    "es": "BUSCADA",
+    "fr": "RECHERCHÉE",
+    "it": "CERCATA",
+    "nl": "GEZOCHT"
+  },
+  "Sucht dafür:": {
+    "en": "Looking for:",
+    "es": "Busca a cambio:",
+    "fr": "Recherche en échange :",
+    "it": "Cerca in cambio:",
+    "nl": "Zoekt ervoor:"
+  },
+  "Bietet dafür:": {
+    "en": "Offers in return:",
+    "es": "Ofrece a cambio:",
+    "fr": "Propose en échange :",
+    "it": "Offre in cambio:",
+    "nl": "Biedt ervoor:"
+  },
+  "Karte anbieten / Chat starten": {
+    "en": "Offer card / start chat",
+    "es": "Ofrecer carta / iniciar chat",
+    "fr": "Proposer une carte / discuter",
+    "it": "Offri carta / avvia chat",
+    "nl": "Kaart aanbieden / chat starten"
+  },
+  "Tauschangebot ansehen": {
+    "en": "View trade offer",
+    "es": "Ver oferta de intercambio",
+    "fr": "Voir l’offre d’échange",
+    "it": "Vedi offerta di scambio",
+    "nl": "Ruilaanbieding bekijken"
+  },
+  "Nachricht schreiben…": {
+    "en": "Write message…",
+    "es": "Escribir mensaje…",
+    "fr": "Écrire un message…",
+    "it": "Scrivi messaggio…",
+    "nl": "Bericht schrijven…"
+  },
+  "Senden": {
+    "en": "Send",
+    "es": "Enviar",
+    "fr": "Envoyer",
+    "it": "Invia",
+    "nl": "Sturen"
+  },
+  "Bewertung senden": {
+    "en": "Submit rating",
+    "es": "Enviar valoración",
+    "fr": "Envoyer la note",
+    "it": "Invia valutazione",
+    "nl": "Beoordeling sturen"
+  },
+  "Kommentar (optional)": {
+    "en": "Comment (optional)",
+    "es": "Comentario (opcional)",
+    "fr": "Commentaire (facultatif)",
+    "it": "Commento (facoltativo)",
+    "nl": "Opmerking (optioneel)"
+  },
+  "Tausch erfolgreich abgeschlossen? Dann markiert ihn hier – danach könnt ihr euch gegenseitig bewerten.": {
+    "en": "Trade completed successfully? Mark it here – then you can rate each other.",
+    "es": "¿Intercambio completado? Márcalo aquí y luego podréis valoraros.",
+    "fr": "Échange terminé ? Marque-le ici, puis vous pourrez vous noter.",
+    "it": "Scambio completato? Segnalo qui e poi potrete valutarvi.",
+    "nl": "Ruil afgerond? Markeer hem hier en beoordeel elkaar daarna."
+  },
+  "✓ Trade abschließen": {
+    "en": "✓ Complete trade",
+    "es": "✓ Finalizar intercambio",
+    "fr": "✓ Terminer l’échange",
+    "it": "✓ Completa scambio",
+    "nl": "✓ Ruil afronden"
+  },
+  "✓ Trade abgeschlossen": {
+    "en": "✓ Trade completed",
+    "es": "✓ Intercambio completado",
+    "fr": "✓ Échange terminé",
+    "it": "✓ Scambio completato",
+    "nl": "✓ Ruil afgerond"
+  },
+  "✓ Abgeschlossen": {
+    "en": "✓ Completed",
+    "es": "✓ Completado",
+    "fr": "✓ Terminé",
+    "it": "✓ Completato",
+    "nl": "✓ Afgerond"
+  },
+  "Lade Sammlung…": {
+    "en": "Loading collection…",
+    "es": "Cargando colección…",
+    "fr": "Chargement de la collection…",
+    "it": "Caricamento collezione…",
+    "nl": "Collectie laden…"
+  },
+  "Keine Karten gefunden.": {
+    "en": "No cards found.",
+    "es": "No se encontraron cartas.",
+    "fr": "Aucune carte trouvée.",
+    "it": "Nessuna carta trovata.",
+    "nl": "Geen kaarten gevonden."
+  },
+  "Aus deiner Sammlung:": {
+    "en": "From your collection:",
+    "es": "De tu colección:",
+    "fr": "De ta collection :",
+    "it": "Dalla tua collezione:",
+    "nl": "Uit je collectie:"
+  },
+  "Aus deiner Wunschliste:": {
+    "en": "From your wishlist:",
+    "es": "De tu lista de deseos:",
+    "fr": "De ta liste de souhaits :",
+    "it": "Dalla tua lista dei desideri:",
+    "nl": "Uit je verlanglijst:"
+  },
+  "Noch keine Nachrichten – starte bei einem Angebot einen Chat.": {
+    "en": "No messages yet – start a chat from an offer.",
+    "es": "Aún no hay mensajes: inicia un chat desde una oferta.",
+    "fr": "Aucun message – démarre un chat depuis une offre.",
+    "it": "Ancora nessun messaggio – avvia una chat da un’offerta.",
+    "nl": "Nog geen berichten – start een chat bij een aanbieding."
+  },
+  "Du hast noch keine Karte zum Tausch angeboten.": {
+    "en": "You have not offered any card for trade yet.",
+    "es": "Aún no has ofrecido ninguna carta para intercambio.",
+    "fr": "Tu n’as encore proposé aucune carte à l’échange.",
+    "it": "Non hai ancora offerto carte per lo scambio.",
+    "nl": "Je hebt nog geen kaart aangeboden voor ruil."
+  },
+  "Entfernen": {
+    "en": "Remove",
+    "es": "Eliminar",
+    "fr": "Supprimer",
+    "it": "Rimuovi",
+    "nl": "Verwijderen"
+  },
+  "Schließen": {
+    "en": "Close",
+    "es": "Cerrar",
+    "fr": "Fermer",
+    "it": "Chiudi",
+    "nl": "Sluiten"
+  },
+  "Zurück": {
+    "en": "Back",
+    "es": "Volver",
+    "fr": "Retour",
+    "it": "Indietro",
+    "nl": "Terug"
+  },
+  "Aktualisieren": {
+    "en": "Refresh",
+    "es": "Actualizar",
+    "fr": "Actualiser",
+    "it": "Aggiorna",
+    "nl": "Vernieuwen"
+  },
+  "Angebot bearbeiten": {
+    "en": "Edit offer",
+    "es": "Editar oferta",
+    "fr": "Modifier l’offre",
+    "it": "Modifica offerta",
+    "nl": "Aanbieding bewerken"
+  },
+  "Angebot löschen": {
+    "en": "Delete offer",
+    "es": "Eliminar oferta",
+    "fr": "Supprimer l’offre",
+    "it": "Elimina offerta",
+    "nl": "Aanbieding verwijderen"
+  },
+  "Notiz (z. B. Zustand, Wunschkarten für den Tausch …)": {
+    "en": "Note (e.g. condition, wanted cards for trade …)",
+    "es": "Nota (p. ej. estado, cartas buscadas para el cambio …)",
+    "fr": "Note (p. ex. état, cartes recherchées pour l’échange …)",
+    "it": "Nota (es. condizione, carte cercate per lo scambio …)",
+    "nl": "Notitie (bijv. staat, gezochte kaarten voor ruil …)"
+  },
+  "Andere Karte suchen (Name)…": {
+    "en": "Search another card (name)…",
+    "es": "Buscar otra carta (nombre)…",
+    "fr": "Chercher une autre carte (nom)…",
+    "it": "Cerca un’altra carta (nome)…",
+    "nl": "Andere kaart zoeken (naam)…"
+  },
+  "ändern": {
+    "en": "change",
+    "es": "cambiar",
+    "fr": "modifier",
+    "it": "cambiare",
+    "nl": "wijzigen"
+  },
+  "Kamera starten": {
+    "en": "Start camera",
+    "es": "Iniciar cámara",
+    "fr": "Démarrer la caméra",
+    "it": "Avvia fotocamera",
+    "nl": "Camera starten"
+  },
+  "Album": {
+    "en": "Album",
+    "es": "Álbum",
+    "fr": "Album",
+    "it": "Album",
+    "nl": "Album"
+  },
+  "Mehrere": {
+    "en": "Multiple",
+    "es": "Varias",
+    "fr": "Plusieurs",
+    "it": "Più carte",
+    "nl": "Meerdere"
+  },
+  "Zuletzt gescannt": {
+    "en": "Recently scanned",
+    "es": "Escaneado recientemente",
+    "fr": "Scanné récemment",
+    "it": "Scansionato di recente",
+    "nl": "Onlangs gescand"
+  },
+  "Noch keine Scans – die zuletzt erkannten Karten erscheinen hier (max. 20, nur auf diesem Gerät).": {
+    "en": "No scans yet – recently detected cards appear here (max. 20, this device only).",
+    "es": "Aún no hay escaneos: las cartas detectadas recientemente aparecen aquí (máx. 20, solo este dispositivo).",
+    "fr": "Aucun scan – les cartes récemment détectées apparaissent ici (max. 20, cet appareil uniquement).",
+    "it": "Ancora nessuna scansione – le carte rilevate di recente compaiono qui (max 20, solo questo dispositivo).",
+    "nl": "Nog geen scans – recent herkende kaarten verschijnen hier (max 20, alleen dit apparaat)."
+  },
+  "Wird analysiert …": {
+    "en": "Analyzing …",
+    "es": "Analizando …",
+    "fr": "Analyse en cours …",
+    "it": "Analisi in corso …",
+    "nl": "Analyseren …"
+  },
+  "Zur Sammlung": {
+    "en": "To collection",
+    "es": "A la colección",
+    "fr": "Vers la collection",
+    "it": "Alla collezione",
+    "nl": "Naar collectie"
+  },
+  "auf deiner Wunschliste": {
+    "en": "on your wishlist",
+    "es": "en tu lista de deseos",
+    "fr": "dans ta liste de souhaits",
+    "it": "nella tua lista dei desideri",
+    "nl": "op je verlanglijst"
+  },
+  "Foto auswählen": {
+    "en": "Choose photo",
+    "es": "Elegir foto",
+    "fr": "Choisir une photo",
+    "it": "Scegli foto",
+    "nl": "Foto kiezen"
+  },
+  "Hilfe": {
+    "en": "Help",
+    "es": "Ayuda",
+    "fr": "Aide",
+    "it": "Aiuto",
+    "nl": "Hulp"
+  },
+  "Karte scannen": {
+    "en": "Scan card",
+    "es": "Escanear carta",
+    "fr": "Scanner une carte",
+    "it": "Scansiona carta",
+    "nl": "Kaart scannen"
+  },
+  "Taschenlampe": {
+    "en": "Flashlight",
+    "es": "Linterna",
+    "fr": "Torche",
+    "it": "Torcia",
+    "nl": "Zaklamp"
+  },
+  "Scan-Verlauf": {
+    "en": "Scan history",
+    "es": "Historial de escaneos",
+    "fr": "Historique des scans",
+    "it": "Storico scansioni",
+    "nl": "Scangeschiedenis"
+  },
+  "Variante": {
+    "en": "Variant",
+    "es": "Variante",
+    "fr": "Variante",
+    "it": "Variante",
+    "nl": "Variant"
+  },
+  "In der Tauschbörse kannst du sie anbieten oder Tauschangebote ansehen.": {
+    "en": "You can offer it in the trade market or view trade offers.",
+    "es": "Puedes ofrecerla en el mercado de intercambio o ver ofertas.",
+    "fr": "Tu peux la proposer sur la bourse d’échange ou voir les offres.",
+    "it": "Puoi offrirla nel mercato scambi o vedere le offerte.",
+    "nl": "Je kunt hem aanbieden op de ruilbeurs of ruilaanbiedingen bekijken."
+  },
+  "Noch in der Originalverpackung (z. B. Promo-Folientüte) – wird als eigene Variante geführt.": {
+    "en": "Still in original packaging (e.g. promo foil bag) – tracked as a separate variant.",
+    "es": "Aún en el embalaje original (p. ej. bolsa promo): se gestiona como variante aparte.",
+    "fr": "Encore dans l’emballage d’origine (p. ex. sachet promo) – géré comme variante séparée.",
+    "it": "Ancora nella confezione originale (es. bustina promo) – gestita come variante separata.",
+    "nl": "Nog in originele verpakking (bijv. promo-zakje) – aparte variant."
   }
 };
 

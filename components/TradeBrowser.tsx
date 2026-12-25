@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Card, SearchResult } from '@/types';
 import PokeLogo from '@/components/PokeLogo';
+import { useLanguage } from '@/lib/i18n';
 import {
   createTradeOffer,
   deleteTradeOffer,
@@ -89,6 +90,7 @@ export default function TradeBrowser({
     language?: string;
   } | null;
 }) {
+  const { tr } = useLanguage();
   const [tab, setTab] = useState<'market' | 'mine' | 'chats'>(initialTab);
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [threads, setThreads] = useState<TradeThread[]>([]);
@@ -455,7 +457,7 @@ export default function TradeBrowser({
                 setThread(null);
                 load();
               }}
-              aria-label="Zurück"
+              aria-label={tr("Zurück")}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-foreground"
             >
               <ArrowLeft size={17} />
@@ -463,7 +465,7 @@ export default function TradeBrowser({
           ) : (
             <button
               onClick={onBack}
-              aria-label="Zurück"
+              aria-label={tr("Zurück")}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-foreground"
             >
               <ArrowLeft size={17} />
@@ -482,7 +484,7 @@ export default function TradeBrowser({
           </div>
           <button
             onClick={load}
-            aria-label="Aktualisieren"
+            aria-label={tr("Aktualisieren")}
             className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-dim"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
@@ -516,7 +518,7 @@ export default function TradeBrowser({
         <div className="mx-4 mt-3 flex items-center gap-2 rounded-2xl border border-primary/25 bg-primary/10 px-3 py-2 text-[11px] font-semibold text-primary">
           <Info size={14} className="shrink-0" />
           <span className="flex-1">{msg}</span>
-          <button onClick={() => setMsg('')} aria-label="Schließen">
+          <button onClick={() => setMsg('')} aria-label={tr("Schließen")}>
             <X size={13} />
           </button>
         </div>
@@ -559,7 +561,7 @@ export default function TradeBrowser({
               </div>
               {thread.thread.wants && thread.thread.wants.length > 0 && (
                 <div className="mt-1 flex flex-wrap items-center gap-1">
-                  <span className="text-[9px] font-bold text-dim">Sucht dafür:</span>
+                  <span className="text-[9px] font-bold text-dim">{tr("Sucht dafür:")}</span>
                   {thread.thread.wants.map((w, i) => (
                     <span
                       key={`${w.card_id || w.name}-${i}`}
@@ -590,7 +592,7 @@ export default function TradeBrowser({
             ) : (
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-extrabold text-emerald-300">✓ Trade abgeschlossen</span>
+                  <span className="text-[12px] font-extrabold text-emerald-300">{tr("✓ Trade abgeschlossen")}</span>
                   {(thread.thread.my_rating || 0) > 0 && (
                     <span className="text-[11px] font-bold text-amber-300">
                       Deine Bewertung: {'★'.repeat(thread.thread.my_rating || 0)}
@@ -620,7 +622,7 @@ export default function TradeBrowser({
                         value={ratingComment}
                         onChange={(e) => setRatingComment(e.target.value)}
                         maxLength={300}
-                        placeholder="Kommentar (optional)"
+                        placeholder={tr("Kommentar (optional)")}
                         className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
                       />
                       <button
@@ -672,14 +674,14 @@ export default function TradeBrowser({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') sendMessage();
               }}
-              placeholder="Nachricht schreiben…"
+              placeholder={tr("Nachricht schreiben…")}
               maxLength={500}
               className="flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-[13px] outline-none placeholder:text-dim focus:border-primary/60"
             />
             <button
               onClick={sendMessage}
               disabled={sending || !chatText.trim()}
-              aria-label="Senden"
+              aria-label={tr("Senden")}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-primary to-emerald-400 text-background shadow-[0_8px_20px_-8px_var(--primary)] disabled:opacity-40"
             >
               <Send size={16} />
@@ -725,11 +727,11 @@ export default function TradeBrowser({
             )}
           </div>
           {loading && offers.length === 0 ? (
-            <div className="py-10 text-center text-sm text-dim">Lade Angebote…</div>
+            <div className="py-10 text-center text-sm text-dim">{tr("Lade Angebote…")}</div>
           ) : marketOffers.length === 0 ? (
             <div className="glass flex flex-col items-center gap-2 p-6 text-center">
               <ArrowLeftRight size={26} className="text-primary" />
-              <div className="text-[13px] font-bold">Noch keine Tauschangebote</div>
+              <div className="text-[13px] font-bold">{tr("Noch keine Tauschangebote")}</div>
               <div className="text-[11px] text-dim">
                 Stelle eine Karte aus deiner Sammlung ein und andere Trainer können dir eine Nachricht schicken.
               </div>
@@ -804,7 +806,7 @@ export default function TradeBrowser({
                     {o.wants && o.wants.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1">
                         <span className="text-[10px] font-bold text-dim">
-                          {o.kind === 'wanted' ? 'Bietet dafür:' : 'Sucht dafür:'}
+                          {o.kind === 'wanted' ? tr("Bietet dafür:") : tr("Sucht dafür:")}
                         </span>
                         {o.wants.map((w, i) => (
                           <span
@@ -827,7 +829,7 @@ export default function TradeBrowser({
                       className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary to-emerald-400 px-3 py-1.5 text-[11px] font-extrabold text-background shadow-[0_6px_16px_-8px_var(--primary)] active:scale-95"
                     >
                       <MessageCircle size={13} />{' '}
-                      {o.kind === 'wanted' ? 'Karte anbieten / Chat starten' : 'Tauschangebot ansehen'}
+                      {o.kind === 'wanted' ? tr("Karte anbieten / Chat starten") : tr("Tauschangebot ansehen")}
                     </button>
                   </div>
                 </div>
@@ -891,7 +893,7 @@ export default function TradeBrowser({
                     )}
                     {o.wants && o.wants.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span className="text-[10px] font-bold text-dim">Sucht dafür:</span>
+                        <span className="text-[10px] font-bold text-dim">{tr("Sucht dafür:")}</span>
                         {o.wants.map((w, i) => (
                           <span
                             key={`${w.card_id || w.name}-${i}`}
@@ -912,7 +914,7 @@ export default function TradeBrowser({
                   <div className="flex shrink-0 flex-col gap-1.5">
                     <button
                       onClick={() => editOffer(o)}
-                      aria-label="Angebot bearbeiten"
+                      aria-label={tr("Angebot bearbeiten")}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-primary"
                     >
                       <Pencil size={13} />
@@ -922,7 +924,7 @@ export default function TradeBrowser({
                         await deleteTradeOffer(o.id);
                         load();
                       }}
-                      aria-label="Angebot löschen"
+                      aria-label={tr("Angebot löschen")}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-loss/15 text-loss"
                     >
                       <Trash2 size={14} />
@@ -992,15 +994,15 @@ export default function TradeBrowser({
               <div className="text-[15px] font-extrabold">
                 {editingOffer
                   ? pickerMode === 'wanted'
-                    ? 'Gesucht bearbeiten'
-                    : 'Angebot bearbeiten'
+                    ? tr("Gesucht bearbeiten")
+                    : tr("Angebot bearbeiten")
                   : pickerMode === 'wanted'
-                    ? 'Wunschkarte suchen (Gesucht)'
-                    : 'Karte anbieten'}
+                    ? tr("Wunschkarte suchen (Gesucht)")
+                    : tr("Karte anbieten")}
               </div>
               <button
                 onClick={() => setPickerOpen(false)}
-                aria-label="Schließen"
+                aria-label={tr("Schließen")}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-dim"
               >
                 <X size={15} />
@@ -1045,7 +1047,7 @@ export default function TradeBrowser({
                           {w.name}
                           <button
                             onClick={() => setWants((prev) => prev.filter((_, idx) => idx !== i))}
-                            aria-label="Entfernen"
+                            aria-label={tr("Entfernen")}
                             className="text-primary/80 hover:text-foreground"
                           >
                             <X size={10} />
@@ -1057,7 +1059,7 @@ export default function TradeBrowser({
                   {pickerMode === 'wanted' ? (
                     ownOfferChoices.length > 0 && (
                       <div className="mt-2">
-                        <div className="text-[10px] text-dim">Aus deiner Sammlung:</div>
+                        <div className="text-[10px] text-dim">{tr("Aus deiner Sammlung:")}</div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {ownOfferChoices
                             .filter(
@@ -1086,7 +1088,7 @@ export default function TradeBrowser({
                   ) : (
                     wishlistWants.length > 0 && (
                       <div className="mt-2">
-                        <div className="text-[10px] text-dim">Aus deiner Wunschliste:</div>
+                        <div className="text-[10px] text-dim">{tr("Aus deiner Wunschliste:")}</div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {wishlistWants
                             .filter((w) => !wants.some((x) => x.card_id === w.card_id && x.name === w.name))
@@ -1108,7 +1110,7 @@ export default function TradeBrowser({
                     <input
                       value={wantQuery}
                       onChange={(e) => setWantQuery(e.target.value)}
-                      placeholder="Andere Karte suchen (Name)…"
+                      placeholder={tr("Andere Karte suchen (Name)…")}
                       className="w-full rounded-full border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
                     />
                   </div>
@@ -1151,7 +1153,7 @@ export default function TradeBrowser({
                   onChange={(e) => setNote(e.target.value)}
                   maxLength={300}
                   rows={3}
-                  placeholder="Notiz (z. B. Zustand, Wunschkarten für den Tausch …)"
+                  placeholder={tr("Notiz (z. B. Zustand, Wunschkarten für den Tausch …)")}
                   className="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-[12px] outline-none placeholder:text-dim focus:border-primary/60"
                 />
                 <button
@@ -1164,7 +1166,7 @@ export default function TradeBrowser({
                     : editingOffer
                       ? 'Änderungen speichern'
                       : pickerMode === 'wanted'
-                        ? 'Gesucht einstellen'
+                        ? tr("Gesucht einstellen")
                         : 'Angebot einstellen'}
                 </button>
               </div>
@@ -1208,7 +1210,7 @@ export default function TradeBrowser({
                         return (
                           <div className="py-6 text-center text-[12px] text-dim">
                             {q.length >= 2
-                              ? 'Keine Karten gefunden.'
+                              ? tr("Keine Karten gefunden.")
                               : 'Keine Wunschkarten in der Sammlung – suche nach einer Karte.'}
                           </div>
                         );
@@ -1243,9 +1245,9 @@ export default function TradeBrowser({
                       );
                     })()
                   ) : !myCards ? (
-                    <div className="py-6 text-center text-[12px] text-dim">Lade Sammlung…</div>
+                    <div className="py-6 text-center text-[12px] text-dim">{tr("Lade Sammlung…")}</div>
                   ) : visibleCards.length === 0 ? (
-                    <div className="py-6 text-center text-[12px] text-dim">Keine Karten gefunden.</div>
+                    <div className="py-6 text-center text-[12px] text-dim">{tr("Keine Karten gefunden.")}</div>
                   ) : (
                     <div className="space-y-1.5">
                       {visibleCards.map((c) => (

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchResult } from '@/types';
 import { scanCard, scanMulti, fmtEur, type MultiScanItem } from '@/lib/api';
 import AddCardSheet from '@/components/AddCardSheet';
+import { useLanguage } from '@/lib/i18n';
 import { ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle, Heart, Plus } from 'lucide-react';
 
 const ZOOM_SCALE: Record<string, number> = {
@@ -24,6 +25,7 @@ export default function CameraScanner({
   ) => Promise<void> | void;
   onClose?: () => void;
 }) {
+  const { tr } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -423,7 +425,7 @@ export default function CameraScanner({
       <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-4">
         <button
           onClick={onClose}
-          aria-label="Schließen"
+          aria-label={tr("Schließen")}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-sm"
         >
           <ChevronLeft size={22} />
@@ -439,7 +441,7 @@ export default function CameraScanner({
         <div className="flex shrink-0 items-center gap-2">
           <button
             onClick={() => setHistoryOpen(true)}
-            aria-label="Scan-Verlauf"
+            aria-label={tr("Scan-Verlauf")}
             className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-sm"
           >
             <History size={20} />
@@ -451,7 +453,7 @@ export default function CameraScanner({
           </button>
           <button
             onClick={() => setShowHelp((v) => !v)}
-            aria-label="Hilfe"
+            aria-label={tr("Hilfe")}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/10 backdrop-blur-sm"
           >
             <HelpCircle size={20} />
@@ -470,7 +472,7 @@ export default function CameraScanner({
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Zuletzt gescannt</h2>
+              <h2 className="text-lg font-bold">{tr("Zuletzt gescannt")}</h2>
               <button
                 onClick={() => setHistoryOpen(false)}
                 className="rounded-full bg-surface-light px-3 py-1.5 text-xs font-bold text-dim"
@@ -724,7 +726,7 @@ export default function CameraScanner({
           />
           <button
             onClick={() => fileRef.current?.click()}
-            aria-label="Foto auswählen"
+            aria-label={tr("Foto auswählen")}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
           >
             <ImageIcon size={20} />
@@ -734,7 +736,7 @@ export default function CameraScanner({
           <button
             onClick={() => (mode === 'multi' ? runMulti(true) : snap())}
             disabled={busy || multiBusy}
-            aria-label="Karte scannen"
+            aria-label={tr("Karte scannen")}
             className={`relative flex h-[70px] w-[70px] items-center justify-center rounded-full border-2 border-white/40 transition-transform active:scale-95 ${
               busy || multiBusy ? 'opacity-60' : ''
             }`}
@@ -748,7 +750,7 @@ export default function CameraScanner({
 
           <button
             onClick={toggleTorch}
-            aria-label="Taschenlampe"
+            aria-label={tr("Taschenlampe")}
             className={`flex h-11 w-11 items-center justify-center rounded-full ${
               torch ? 'bg-[#F5C518] text-black' : 'bg-white/10 text-white'
             }`}
@@ -798,7 +800,7 @@ export default function CameraScanner({
                   {multiSel.owned > 0
                     ? `Im Besitz${multiSel.owned > 1 ? ` (${multiSel.owned}×)` : ''}`
                     : multiSel.wishlisted
-                      ? 'Wunschliste'
+                      ? tr("Wunschliste")
                       : 'Fehlt'}
                 </div>
                 <div className="mt-0.5 truncate text-[18px] font-extrabold">

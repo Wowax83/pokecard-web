@@ -89,7 +89,7 @@ export default function AddCardSheet({
   mode?: 'add' | 'edit';
   initial?: Partial<AddCardOptions>;
 }) {
-  const { t, cardName, cardLang: prefCardLang } = useLanguage();
+  const { t, cardName, cardLang: prefCardLang, tr } = useLanguage();
   const [demand, setDemand] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -239,7 +239,7 @@ export default function AddCardSheet({
               <button
                 type="button"
                 onClick={() => setWishlist((v) => !v)}
-                aria-label={wishlist ? 'Von Wunschliste entfernen' : 'Zur Wunschliste'}
+                aria-label={wishlist ? tr("Von Wunschliste entfernen") : 'Zur Wunschliste'}
                 className={`absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-edge bg-background/95 shadow-md transition active:scale-90 ${
                   wishlist ? 'text-red-500' : 'text-dim'
                 }`}
@@ -270,7 +270,7 @@ export default function AddCardSheet({
           </div>
           <button
             onClick={onClose}
-            aria-label="Schließen"
+            aria-label={tr("Schließen")}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-light text-dim transition-colors hover:text-foreground"
           >
             <X size={17} />
@@ -309,7 +309,7 @@ export default function AddCardSheet({
         {/* STEMPEL (Prerelease / Staff / Promo) */}
         {stampPossible && (
           <div className="mb-4">
-            <Label>Stempel</Label>
+            <Label>{tr("Stempel")}</Label>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -430,7 +430,7 @@ export default function AddCardSheet({
         {/* DRUCK-VARIANTE (nur wenn die Karte mehrere Druckarten hat) */}
         {variantOpts.length > 1 && (
           <div className="mb-4">
-            <Label>Variante</Label>
+            <Label>{tr("Variante")}</Label>
             <div className="flex gap-2">
               {variantOpts.map((v) => (
                 <button
@@ -501,7 +501,7 @@ export default function AddCardSheet({
                 <Package size={15} />
               </span>
               <div className="min-w-0">
-                <div className="text-sm font-semibold">Versiegelt</div>
+                <div className="text-sm font-semibold">{tr("Versiegelt")}</div>
                 <div className="mt-0.5 text-[11px] leading-snug text-dim">
                   Noch in der Originalverpackung (z. B. Promo-Folientüte) – wird als eigene Variante geführt.
                 </div>
@@ -510,7 +510,7 @@ export default function AddCardSheet({
             <button
               role="switch"
               aria-checked={sealed}
-              aria-label="Versiegelt"
+              aria-label={tr("Versiegelt")}
               onClick={() => {
                 if (!sealed) setGraded(false);
                 setSealed((v) => !v);
