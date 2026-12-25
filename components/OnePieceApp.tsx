@@ -10,7 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, type OpDeckSummary, type OpDeckDetail } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -24,7 +24,7 @@ import {
   type OpSet,
 } from '@/lib/opApi';
 
-type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'wishlist';
+type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
 export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -45,6 +45,10 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
   const [decks, setDecks] = useState<OpDeckSummary[]>([]);
   const [deck, setDeck] = useState<OpDeckDetail | null>(null);
   const [newDeckName, setNewDeckName] = useState('');
+  const [offers, setOffers] = useState<OpTradeOffer[]>([]);
+  const [tradeFilter, setTradeFilter] = useState<'all' | 'mine'>('all');
+  const [tradeKind, setTradeKind] = useState<'offer' | 'wanted'>('offer');
+  const [tradeCardId, setTradeCardId] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const timeRange: TimeRange = '1M';
 
@@ -181,6 +185,14 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
     if (tab === 'decks') loadDecks();
   }, [tab, loadDecks]);
 
+  const loadOffers = useCallback(async () => {
+    try { setOffers(await listOpTradeOffers()); } catch { setOffers([]); }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'trade') loadOffers();
+  }, [tab, loadOffers]);
+
   async function add(card: OpCard, wishlist = false) {
     try {
       await addOpEntry(card.id, { wishlist, quantity: 1 });
@@ -261,6 +273,7 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
             ['catalog', 'Katalog'],
             ['sets', 'Sets'],
             ['decks', 'Decks'],
+            ['trade', 'Tausch'],
             ['wishlist', `Wunschliste (${wishlist.length})`],
           ] as [Tab, string][]).map(([id, label]) => (
             <button
@@ -448,6 +461,73 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                 {decks.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Decks angelegt.</div>}
               </>
             )}
+          </div>
+        )}
+
+        {tab === 'trade' && (
+          <div className="mt-4 space-y-3">
+            <div className="rounded-2xl border border-edge bg-surface p-3">
+              <div className="text-[11px] font-extrabold">Angebot / Gesucht erstellen</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button onClick={() => setTradeKind('offer')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeKind === 'offer' ? 'bg-amber-500 text-black' : 'bg-background text-foreground/60'}`}>Bietet an</button>
+                <button onClick={() => setTradeKind('wanted')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeKind === 'wanted' ? 'bg-amber-500 text-black' : 'bg-background text-foreground/60'}`}>Gesucht</button>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <select value={tradeCardId} onChange={(e) => setTradeCardId(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-edge bg-background px-2 py-2 text-[11px] outline-none">
+                  <option value="">Karte wählen …</option>
+                  {owned.map((e) => <option key={e.entry_id} value={e.id}>{e.name} · {e.card_set_id}</option>)}
+                </select>
+                <button
+                  onClick={() => {
+                    if (!tradeCardId) return;
+                    createOpTradeOffer({ card_id: tradeCardId, kind: tradeKind })
+                      .then(() => { setTradeCardId(''); loadOffers(); setNotice('Angebot veröffentlicht'); })
+                      .catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'));
+                  }}
+                  className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
+                >
+                  Posten
+                </button>
+              </div>
+              <div className="mt-1 text-[9px] text-foreground/40">Tipp: Karten zuerst in der Sammlung anlegen oder aus dem Katalog hinzufügen.</div>
+            </div>
+            <div className="flex gap-1.5">
+              <button onClick={() => setTradeFilter('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'all' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Alle ({offers.length})</button>
+              <button onClick={() => setTradeFilter('mine')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'mine' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Meine ({offers.filter((o) => o.is_mine).length})</button>
+              <button onClick={loadOffers} className="ml-auto rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/60">Aktualisieren</button>
+            </div>
+            <div className="space-y-1.5">
+              {offers.filter((o) => tradeFilter === 'all' || o.is_mine).map((o) => (
+                <div key={o.id} className="flex items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={o.image_url} alt={o.name} className="h-[54px] w-[39px] shrink-0 rounded object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-extrabold ${o.kind === 'wanted' ? 'bg-amber-400/20 text-amber-300' : 'bg-primary/15 text-primary'}`}>{o.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</span>
+                      <span className="truncate text-[11px] font-extrabold">{o.name}</span>
+                    </div>
+                    <div className="truncate text-[9px] text-foreground/45">{o.card_set_id} · {o.condition} · {o.quantity}× · von {o.username}</div>
+                    {o.note && <div className="truncate text-[10px] text-foreground/65">{o.note}</div>}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <div className="text-[10px] font-extrabold tabular-nums text-amber-300">{fmtOpEur(o.price_eur)}</div>
+                    {o.is_mine ? (
+                      <button onClick={() => deleteOpTradeOffer(o.id).then(loadOffers)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
+                    ) : (
+                      <button
+                        onClick={() => toggleOpTradeInterest(o.id).then(loadOffers)}
+                        className={`rounded-lg px-2 py-1 text-[9px] font-bold ${o.interested_by_me ? 'bg-emerald-500/20 text-emerald-300' : 'bg-background text-foreground/60'}`}
+                      >
+                        {o.interested_by_me ? 'Interessiert ✓' : 'Interesse'} {o.interest_count > 0 ? `(${o.interest_count})` : ''}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {offers.filter((o) => tradeFilter === 'all' || o.is_mine).length === 0 && (
+                <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Angebote vorhanden.</div>
+              )}
+            </div>
           </div>
         )}
 

@@ -120,6 +120,21 @@ export function deleteOpDeckCard(deckId: number, entryId: number): Promise<{ ok:
   return req(`/api/op/decks/${deckId}/cards/${entryId}`, { method: 'DELETE' });
 }
 
+export interface OpTradeOffer {
+  id: number; user_id: number; username: string; kind: 'offer' | 'wanted'; quantity: number; condition: string;
+  note: string; expires_at: string; created_at: string; card_id: string; name: string; card_set_id: string;
+  set_id: string; set_name: string; image_url: string; price_eur: number; card_type: string; rarity: string;
+  interest_count: number; interested_by_me: boolean; is_mine: boolean;
+}
+export function listOpTradeOffers(): Promise<OpTradeOffer[]> { return req('/api/op/trade/offers'); }
+export function createOpTradeOffer(payload: { card_id: string; kind: 'offer' | 'wanted'; quantity?: number; condition?: string; note?: string; expires_days?: number }): Promise<{ ok: boolean; id: number; error?: string }> {
+  return req('/api/op/trade/offers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+}
+export function deleteOpTradeOffer(id: number): Promise<{ ok: boolean }> { return req(`/api/op/trade/offers/${id}`, { method: 'DELETE' }); }
+export function toggleOpTradeInterest(id: number): Promise<{ ok: boolean; active: boolean }> {
+  return req(`/api/op/trade/offers/${id}/interest`, { method: 'POST' });
+}
+
 export async function scanOpCard(file: Blob): Promise<import('@/types').SearchResult> {
   const fd = new FormData();
   fd.append('file', file, 'scan.jpg');
