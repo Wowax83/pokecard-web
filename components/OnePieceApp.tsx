@@ -258,11 +258,11 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
           <>
             <div className="flex items-center justify-between px-5 pt-6">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-emerald-400 text-background shadow-[0_0_18px_-6px_var(--primary)]">
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/30">
                   <Anchor size={20} />
                 </span>
                 <div>
-                  <div className="bg-gradient-to-r from-primary via-emerald-300 to-sky-400 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                  <div className="bg-gradient-to-r from-amber-300 via-orange-400 to-orange-500 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
                     Sammlung
                   </div>
                   <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Sets &amp; Karten</div>
@@ -369,6 +369,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               initialLangFilter="all"
               showLangFilters={false}
               detailMode="sheet"
+              flatSets
               collectionInfo={collectionInfo}
               wishlistIds={opWishlistIds}
               onAdd={(r, opts) => {

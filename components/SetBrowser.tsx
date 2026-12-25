@@ -39,6 +39,7 @@ export default function SetBrowser({
   initialLangFilter = 'de',
   showLangFilters = true,
   detailMode = 'full',
+  flatSets = false,
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
@@ -51,6 +52,7 @@ export default function SetBrowser({
   initialLangFilter?: string;
   showLangFilters?: boolean;
   detailMode?: 'full' | 'sheet';
+  flatSets?: boolean;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -571,6 +573,47 @@ export default function SetBrowser({
         </div>
       );
     }
+  }
+
+  // Flache Set-Liste (z. B. One Piece): Sets direkt ausgeklappt statt unter einer Epoche
+  if (flatSets) {
+    return (
+      <div className="mt-6">
+        <div className="px-5">
+          <h2 className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-dim">Sets durchsuchen</h2>
+          <div className="relative mt-3">
+            <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Set suchen (Name oder Code)…"
+              className="w-full rounded-full border border-edge bg-surface-light py-3 pl-10 pr-4 text-[15px] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] outline-none transition-all duration-200 placeholder:text-dim focus:border-primary/60 focus:bg-surface-light/90 focus:shadow-[0_0_0_4px_rgba(52,196,164,0.12)]"
+            />
+          </div>
+        </div>
+        <div className="mt-4 px-4 pb-5">
+          {loading ? (
+            <div className="py-8 text-center text-sm text-dim">Lade Sets…</div>
+          ) : filtered.length === 0 ? (
+            <div className="py-8 text-center text-sm text-dim">Keine Sets gefunden.</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {filtered.map((s) => (
+                <SetTile
+                  key={s.set_id}
+                  set={s}
+                  name={cardName(s.name, s.name_en)}
+                  nameEn={s.name_en}
+                  fallbackLogo={s.series_logo}
+                  completion={completion.get(s.set_id)}
+                  onClick={() => openSet(s)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
 
   // Set-Liste
