@@ -898,21 +898,32 @@ export default function HomeDashboard({
               <div className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular-nums">
                 {hideTotal ? '•••••• €' : <CountUp value={total} />}
               </div>
-              {hasDelta && !hideTotal && (
-                <div
-                  className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums ${
-                    delta24 >= 0 ? 'text-gain' : 'text-loss'
-                  }`}
-                >
-                  {delta24 >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                  {delta24 >= 0 ? '+' : '−'}
-                  {Math.abs(deltaPct).toFixed(1).replace('.', ',')} %{' '}
-                  <span className="font-semibold text-dim">({deltaLabel})</span>
-                </div>
-              )}
-              {!hideTotal && histPoints.length >= 2 && (
-                <div className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-bold text-primary/90">
-                  Preisverlauf ansehen <ChevronRight size={11} />
+              {!hideTotal && (hasDelta || histPoints.length >= 2) && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {hasDelta && (
+                    <div
+                      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tabular-nums ${
+                        delta24 >= 0 ? 'text-gain' : 'text-loss'
+                      }`}
+                    >
+                      {delta24 >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                      {delta24 >= 0 ? '+' : '−'}
+                      {Math.abs(deltaPct).toFixed(1).replace('.', ',')} %{' '}
+                      <span className="font-semibold text-dim">({deltaLabel})</span>
+                    </div>
+                  )}
+                  {histPoints.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openChart();
+                      }}
+                      className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[9.5px] font-bold text-primary/90"
+                    >
+                      Preisverlauf ansehen <ChevronRight size={11} />
+                    </button>
+                  )}
                 </div>
               )}
               {!hideTotal && totalCost > 0 && (() => {
