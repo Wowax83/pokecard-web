@@ -30,6 +30,7 @@ import {
   sendTradeMessage,
   markTradeDone,
   rateTrade,
+  updateTradeShipping,
   tradeInterest,
   TradeOffer,
   TradeThread,
@@ -429,6 +430,19 @@ export default function TradeBrowser({
     }
   }
 
+  async function setShipping(status: 'pending' | 'shipped' | 'received' | 'completed') {
+    if (!thread || tradeActionResult) return;
+    setTradeActionResult(true);
+    try {
+      await updateTradeShipping(thread.thread.id, status);
+      setThread(await getTradeThread(thread.thread.id));
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Versandstatus konnte nicht gesetzt werden');
+    } finally {
+      setTradeActionResult(false);
+    }
+  }
+
   async function submitRating() {
     if (!thread || tradeActionResult) return;
     setTradeActionResult(true);
@@ -591,14 +605,38 @@ export default function TradeBrowser({
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-extrabold text-emerald-300">{tr("✓ Trade abgeschlossen")}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12px] font-extrabold text-emerald-300">✓ Trade abgeschlossen</span>
                   {(thread.thread.my_rating || 0) > 0 && (
                     <span className="text-[11px] font-bold text-amber-300">
                       Deine Bewertung: {'★'.repeat(thread.thread.my_rating || 0)}
                       {'☆'.repeat(5 - (thread.thread.my_rating || 0))}
                     </span>
                   )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-edge/70 bg-white/[0.03] p-2">
+                  <span className="text-[10px] font-bold text-dim">Versand:</span>
+                  {(
+                    [
+                      ['pending', 'Offen'],
+                      ['shipped', 'Versendet'],
+                      ['received', 'Empfangen'],
+                      ['completed', 'Abgeschlossen'],
+                    ] as const
+                  ).map(([code, label]) => (
+                    <button
+                      key={code}
+                      onClick={() => setShipping(code)}
+                      disabled={tradeActionResult}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                        (thread.thread.shipping_status || 'pending') === code
+                          ? 'bg-primary text-background'
+                          : 'bg-white/5 text-dim'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
                 {!(thread.thread.my_rating || 0) ? (
                   <>

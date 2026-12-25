@@ -931,6 +931,8 @@ export interface TradeThreadDetail {
     is_owner: boolean;
     done?: boolean;
     done_by_me?: boolean;
+    shipping_status?: string;
+    shipping_note?: string;
     other_rating_avg?: number;
     other_rating_count?: number;
     my_rating?: number;
@@ -1021,6 +1023,18 @@ export async function updatePushPrefs(patch: Partial<PushPrefs>): Promise<PushPr
 
 export async function markTradeDone(id: number): Promise<{ ok: boolean }> {
   return fetchJson(`/api/trade/threads/${id}/done`, { method: 'POST' });
+}
+
+export async function updateTradeShipping(
+  id: number,
+  status: 'pending' | 'shipped' | 'received' | 'completed',
+  note = '',
+): Promise<{ ok: boolean; status?: string; error?: string }> {
+  return fetchJson(`/api/trade/threads/${id}/shipping`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, note }),
+  });
 }
 
 export async function rateTrade(
@@ -1197,3 +1211,17 @@ export async function importMetaDeck(id: string): Promise<{ ok: boolean; id?: nu
   });
 }
 
+export interface SystemStatus {
+  ok: boolean;
+  cards: number;
+  sets: number;
+  missing_prices: number;
+  missing_images: number;
+  price_checked_at: string;
+  price_sources: Record<string, number>;
+  graded_rows: number;
+}
+
+export async function getSystemStatus(): Promise<SystemStatus> {
+  return fetchJson('/api/status');
+}

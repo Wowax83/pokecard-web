@@ -36,6 +36,7 @@ import {
   getSelectedCurrency,
   setSelectedCurrency,
   refreshFxRates,
+  getSystemStatus,
   type CurrencyCode,
 } from '@/lib/api';
 import { enableWebPush, disableWebPush } from '@/lib/push';
@@ -192,6 +193,13 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     trade_wish: 1,
   });
   const [currency, setCurrencyState] = useState<CurrencyCode>('EUR');
+  const [sysStatus, setSysStatus] = useState<{
+    cards: number;
+    sets: number;
+    missing_prices: number;
+    missing_images: number;
+    price_checked_at: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -212,6 +220,18 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       alive = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    let alive = true;
+    getSystemStatus()
+      .then((d) => {
+        if (alive && d && d.ok) setSysStatus(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     setCurrencyState(getSelectedCurrency());
@@ -907,6 +927,28 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
               {online === null ? '…' : online ? s('online') : s('offline')}
             </span>
           </div>
+          {sysStatus && (
+            <>
+              <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
+                <span className="text-sm text-dim">Karten / Sets</span>
+                <span className="text-[12px] font-bold tabular-nums text-foreground">
+                  {sysStatus.cards.toLocaleString('de-DE')} / {sysStatus.sets}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
+                <span className="text-sm text-dim">Ohne Preis / ohne Bild</span>
+                <span className="text-[12px] font-bold tabular-nums text-foreground">
+                  {sysStatus.missing_prices} / {sysStatus.missing_images}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
+                <span className="text-sm text-dim">Preisstand</span>
+                <span className="text-[12px] font-bold text-foreground">
+                  {sysStatus.price_checked_at || '—'}
+                </span>
+              </div>
+            </>
+          )}
           <div className="border-t border-edge px-4 py-3.5 text-xs leading-relaxed text-dim">
             Preise: Cardmarket &amp; TCGplayer (via TCGdex), PokeMarketCap (Graded), eBay.
             Alle Angaben ohne Gewähr – keine Anlageberatung.
