@@ -449,22 +449,91 @@ export default function DeckBuilder({ onBack }: { onBack: () => void }) {
                         )}
                       </div>
                       {open && (
-                        <div className="mt-2 grid grid-cols-1 gap-1 border-t border-edge/70 pt-2 sm:grid-cols-2">
-                          {m.cards.map((c, i) => (
-                            <div key={`${c.name}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="truncate">
-                                <span className="font-bold">{c.count}×</span> {c.name}
-                                {c.set_code ? <span className="text-dim"> ({c.set_code}-{c.number})</span> : null}
-                              </span>
-                              <span
-                                className={`shrink-0 font-bold ${
-                                  c.missing > 0 ? 'text-amber-300' : 'text-emerald-300'
-                                }`}
-                              >
-                                {c.missing > 0 ? `${c.missing} fehlt` : 'vorhanden'}
-                              </span>
-                            </div>
-                          ))}
+                        <div className="mt-3 border-t border-edge/70 pt-3">
+                          <div className="mb-2 flex items-center justify-between gap-2 text-[10px] font-bold text-dim">
+                            <span>{m.total} Karten · {m.cards.length} Einträge</span>
+                            <span>{m.owned_cards}/{m.total} in deiner Sammlung</span>
+                          </div>
+                          <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+                            {(() => {
+                              const groups: Record<string, typeof m.cards> = {};
+                              for (const c of m.cards) {
+                                const raw = (c.category || '').toLowerCase();
+                                const label = raw.includes('energy') || raw.includes('energie') || /energy|energie/i.test(c.name)
+                                  ? 'Energie'
+                                  : raw.includes('trainer')
+                                    ? 'Trainer'
+                                    : raw.includes('pok')
+                                      ? 'Pokémon'
+                                      : 'Sonstige';
+                                (groups[label] ||= []).push(c);
+                              }
+                              return ['Pokémon', 'Trainer', 'Energie', 'Sonstige']
+                                .filter((k) => groups[k]?.length)
+                                .map((label) => (
+                                  <div key={label}>
+                                    <div className="mb-1.5 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-dim">
+                                      <span>{label}</span>
+                                      <span className="rounded-full bg-white/5 px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal">
+                                        {groups[label].reduce((n, c) => n + (c.count || 0), 0)}
+                                      </span>
+                                      <span className="h-px flex-1 bg-edge/60" />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      {groups[label].map((c, i) => (
+                                        <div
+                                          key={`${c.name}-${i}`}
+                                          className="flex items-center gap-2.5 rounded-xl border border-edge/70 bg-background/40 p-2"
+                                        >
+                                          {c.image_url ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img
+                                              src={c.image_url}
+                                              alt={c.name}
+                                              loading="lazy"
+                                              className="h-14 w-10 shrink-0 rounded-md border border-white/10 object-cover"
+                                            />
+                                          ) : (
+                                            <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-white/5 text-[8px] text-dim">
+                                              Karte
+                                            </span>
+                                          )}
+                                          <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5">
+                                              <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-primary">
+                                                {c.count}×
+                                              </span>
+                                              <span className="truncate text-[12px] font-extrabold">{c.name}</span>
+                                            </div>
+                                            <div className="mt-0.5 truncate text-[10px] text-dim">
+                                              {c.set_name || c.set_code}
+                                              {c.number ? ` · ${c.set_code ? `${c.set_code}-` : '#'}${c.number}` : ''}
+                                            </div>
+                                            <div
+                                              className={`mt-0.5 text-[10px] font-bold ${
+                                                c.missing > 0 ? 'text-amber-300' : 'text-emerald-300'
+                                              }`}
+                                            >
+                                              {c.owned > 0 ? `${c.owned} im Besitz` : 'nicht im Besitz'}
+                                              {c.missing > 0 ? ` · ${c.missing} fehlen` : ' · vorhanden'}
+                                            </div>
+                                          </div>
+                                          <span
+                                            className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                                              c.missing > 0
+                                                ? 'bg-amber-400/15 text-amber-300'
+                                                : 'bg-emerald-500/15 text-emerald-300'
+                                            }`}
+                                          >
+                                            {c.missing > 0 ? `${c.missing} fehlt` : '✓'}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ));
+                            })()}
+                          </div>
                         </div>
                       )}
                     </div>
