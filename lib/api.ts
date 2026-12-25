@@ -784,6 +784,7 @@ export interface SharedCollection {
   total: number;
   stats?: { graded: number; sets: number; languages: Record<string, number> };
   reputation?: { rating_avg: number; rating_count: number; trades_done: number };
+  trade_offers?: { id: number; name: string; set_name: string; number: string; image_url: string; language: string; condition: string; quantity: number; note: string; kind: string; wants: { card_id?: string; name: string }[]; expires_at: string }[];
   updated: string;
   cards: {
     name: string;
@@ -1179,6 +1180,27 @@ export interface DeckDetail {
 
 export async function getDecks(): Promise<{ decks: DeckSummary[] }> {
   return fetchJson('/api/decks');
+}
+
+export interface SharedDeck {
+  name: string;
+  username: string;
+  created_at: string;
+  total_cards: number;
+  total_value: number;
+  cards: { name: string; set_name: string; number: string; image_url: string; language: string; condition: string; grade: string; variant: string; quantity: number; price_eur: number; value_eur: number }[];
+}
+
+export async function shareDeck(id: number): Promise<{ ok: boolean; token?: string; error?: string }> {
+  return fetchJson(`/api/decks/${id}/share`, { method: 'POST' });
+}
+
+export async function unshareDeck(id: number): Promise<{ ok: boolean }> {
+  return fetchJson(`/api/decks/${id}/share`, { method: 'DELETE' });
+}
+
+export async function getSharedDeck(token: string): Promise<SharedDeck> {
+  return fetchJson<SharedDeck>(`/api/decks/shared/${encodeURIComponent(token)}`);
 }
 
 export async function importDeck(payload: {

@@ -109,6 +109,42 @@ export default function SharedProfile({ token, slug }: { token?: string; slug?: 
         </div>
       )}
 
+      {data.trade_offers && data.trade_offers.length > 0 && (
+        <div className="mt-5 print:hidden">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-dim">
+            <span>Tauschbörse · offene Angebote</span>
+            <span>{data.trade_offers.length}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {data.trade_offers.map((o) => (
+              <div key={o.id} className="overflow-hidden rounded-2xl border border-edge bg-surface">
+                <div className="relative flex aspect-[3/4] items-center justify-center bg-background p-1.5">
+                  {o.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={o.image_url} alt={o.name} className="h-full w-full rounded-md object-contain" />
+                  ) : (
+                    <span className="text-[10px] text-dim">{o.name}</span>
+                  )}
+                  <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                    o.kind === 'wanted' ? 'bg-amber-400/20 text-amber-300' : 'bg-primary/20 text-primary'
+                  }`}>
+                    {o.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}
+                  </span>
+                </div>
+                <div className="px-2.5 pb-2.5 pt-2">
+                  <div className="truncate text-xs font-bold">{o.name}</div>
+                  <div className="truncate text-[10px] text-dim">
+                    {o.set_name}{o.number ? ` · ${o.number}` : ''}{o.quantity > 1 ? ` · ${o.quantity}×` : ''} · {o.language || '—'} · {o.condition || 'NM'}
+                  </div>
+                  {o.note && <div className="mt-1 line-clamp-2 text-[10px] text-foreground/80">{o.note}</div>}
+                  {o.expires_at && <div className="mt-1 text-[9px] text-dim">gültig bis {o.expires_at}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {data.cards.map((c, i) => (
           <div key={`${c.card_id}-${i}`} className="overflow-hidden rounded-2xl border border-edge bg-surface">

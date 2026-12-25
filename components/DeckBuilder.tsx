@@ -13,6 +13,7 @@ import {
   getMetaDecks,
   importDeck,
   importMetaDeck,
+  shareDeck,
   removeDeckCard,
   renameDeck,
   updateDeckCard,
@@ -149,6 +150,27 @@ export default function DeckBuilder({
       );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'Gesucht konnte nicht eingestellt werden');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyDeckLink() {
+    if (!active || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const r = await shareDeck(active.deck.id);
+      if (!r.ok || !r.token) throw new Error(r.error || 'Teilen fehlgeschlagen');
+      const url = `${window.location.origin}/deck/${r.token}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setNotice('Deck-Link kopiert');
+      } catch {
+        setNotice(`Deck-Link: ${url}`);
+      }
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Teilen fehlgeschlagen');
     } finally {
       setBusy(false);
     }
@@ -709,6 +731,13 @@ export default function DeckBuilder({
             >
               {active.total}/60
             </span>
+            <button
+              onClick={copyDeckLink}
+              disabled={busy}
+              className="rounded-full border border-primary/35 bg-primary/10 px-3 py-1.5 text-[11px] font-extrabold text-primary disabled:opacity-50"
+            >
+              Teilen
+            </button>
             <button
               onClick={exportDeck}
               disabled={busy}
