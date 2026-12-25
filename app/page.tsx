@@ -15,6 +15,7 @@ import {
   updateEdition,
   updateGrade,
   updateTargetPrice,
+  updateAlertPct,
   updateSealed,
   updateVariant,
   refreshCardPrice,
@@ -288,6 +289,15 @@ export default function Home() {
     }
   }
 
+  async function handleAlertPctChange(id: number, pct: number) {
+    try {
+      await updateAlertPct(id, pct);
+      await reload();
+    } catch (e) {
+      console.error('Prozent-Alarm ändern fehlgeschlagen:', e);
+    }
+  }
+
   async function handleVariantChange(id: number, variant: string) {
     try {
       await updateVariant(id, variant);
@@ -521,6 +531,7 @@ export default function Home() {
               onVariantChange={handleVariantChange}
               onReload={reload}
               onTargetPriceChange={handleTargetPriceChange}
+              onAlertPctChange={handleAlertPctChange}
               onSealedChange={handleSealedChange}
               onShowWishlist={() => {
                 setWishlistFilter('wishlist');

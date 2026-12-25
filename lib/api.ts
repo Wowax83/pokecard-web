@@ -733,6 +733,14 @@ export async function updateTargetPrice(id: number, price: number): Promise<void
   });
 }
 
+export async function updateAlertPct(id: number, pct: number): Promise<void> {
+  await fetchJson(`/api/collection/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alert_pct: pct }),
+  });
+}
+
 export async function wishlistMissingForSet(
   setId: string,
 ): Promise<{ ok: boolean; added: number; value: number }> {

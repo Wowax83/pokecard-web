@@ -41,6 +41,7 @@ export interface CardDetailData {
   manual_price?: number;
   quantity?: number;
   target_price?: number;
+  alert_pct?: number;
   sealed?: number;
   sealed_promo?: number;
   for_sale?: number;
@@ -103,6 +104,8 @@ export default function CardDetail<T extends CardDetailData>({
   onSell,
   targetPrice,
   onTargetPriceChange,
+  alertPct,
+  onAlertPctChange,
   onSealedChange,
   onTradeFlagsChange,
   onOpenTrade,
@@ -131,6 +134,8 @@ export default function CardDetail<T extends CardDetailData>({
   onSell?: () => void;
   targetPrice?: number;
   onTargetPriceChange?: (price: number) => void;
+  alertPct?: number;
+  onAlertPctChange?: (pct: number) => void;
   onSealedChange?: (sealed: boolean) => void;
   onTradeFlagsChange?: (patch: { for_sale?: number; for_trade?: number; sale_price?: number }) => void;
   onOpenTrade?: () => void;
@@ -167,6 +172,20 @@ export default function CardDetail<T extends CardDetailData>({
     const v = raw === '' ? 0 : parseFloat(raw);
     const val = Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
     if (val !== (targetPrice ?? card.target_price ?? 0)) onTargetPriceChange?.(val);
+  };
+  const [ap, setAp] = useState<string>(() => {
+    const cur = alertPct ?? card.alert_pct ?? 0;
+    return cur > 0 ? String(cur).replace('.', ',') : '';
+  });
+  useEffect(() => {
+    const cur = alertPct ?? card.alert_pct ?? 0;
+    setAp(cur > 0 ? String(cur).replace('.', ',') : '');
+  }, [alertPct, card.alert_pct]);
+  const commitAp = () => {
+    const raw = ap.trim().replace(',', '.');
+    const v = raw === '' ? 0 : parseFloat(raw);
+    const val = Number.isFinite(v) && v > 0 ? Math.round(Math.min(100, v) * 10) / 10 : 0;
+    if (val !== (alertPct ?? card.alert_pct ?? 0)) onAlertPctChange?.(val);
   };
   const doRefresh = async () => {
     if (!onRefreshPrice) return;
@@ -570,10 +589,10 @@ export default function CardDetail<T extends CardDetailData>({
         </div>
       )}
 
-      {(wishlisted || onTargetPriceChange) && (
+      {(wishlisted || onTargetPriceChange || onAlertPctChange) && (
         <div className="mt-4 panel p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-foreground">{tr("Wunschlisten-Zielpreis (€)")}</span>
+            <span className="text-sm font-semibold text-foreground">Preisalarm – Zielpreis (€)</span>
             {(() => {
               const tpv = targetPrice ?? card.target_price ?? 0;
               return tpv > 0 && price > 0 && price <= tpv ? (
@@ -611,6 +630,30 @@ export default function CardDetail<T extends CardDetailData>({
               </div>
             ) : null;
           })()}
+          {onAlertPctChange && (
+            <div className="mt-3 border-t border-edge/70 pt-3">
+              <div className="text-[12px] font-semibold text-foreground">Nur bei prozentualer Änderung</div>
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  value={ap}
+                  onChange={(e) => setAp(e.target.value)}
+                  onBlur={commitAp}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      commitAp();
+                      (e.target as HTMLInputElement).blur();
+                    }
+                  }}
+                  inputMode="decimal"
+                  placeholder="z. B. 15"
+                  className="w-24 rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
+                />
+                <span className="text-[11px] text-dim">
+                  % in 24 h – meldet diese Karte nur bei so starker Bewegung (0 = aus)
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

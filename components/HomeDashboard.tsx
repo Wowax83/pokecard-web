@@ -94,6 +94,7 @@ export default function HomeDashboard({
   onShowWishlist,
   onReload,
   onTargetPriceChange,
+  onAlertPctChange,
   onSealedChange,
   onDelete,
   searchQuery,
@@ -120,6 +121,7 @@ export default function HomeDashboard({
   onShowWishlist?: () => void;
   onReload?: () => void | Promise<void>;
   onTargetPriceChange?: (id: number, price: number) => void;
+  onAlertPctChange?: (id: number, pct: number) => void;
   onSealedChange?: (id: number, sealed: boolean) => void;
   onDelete: (id: number) => void;
   searchQuery: string;
@@ -619,6 +621,15 @@ export default function HomeDashboard({
             ? (v) => {
                 onTargetPriceChange(selectedCard.id, v);
                 setSelectedCard({ ...selectedCard, target_price: v });
+              }
+            : undefined
+        }
+        alertPct={selectedCard.alert_pct}
+        onAlertPctChange={
+          onAlertPctChange
+            ? (v) => {
+                onAlertPctChange(selectedCard.id, v);
+                setSelectedCard({ ...selectedCard, alert_pct: v });
               }
             : undefined
         }
