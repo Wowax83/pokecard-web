@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SearchResult } from '@/types';
 import { scanCard, scanMulti, fmtEur, type MultiScanItem } from '@/lib/api';
+import { enqueueScan, flushScanQueue, getQueuedScanCount } from '@/lib/scanQueue';
 import AddCardSheet from '@/components/AddCardSheet';
 import { useLanguage } from '@/lib/i18n';
 import { ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle, Heart, Plus } from 'lucide-react';
@@ -64,6 +65,7 @@ export default function CameraScanner({
   const multiPausedRef = useRef(false);
   const multiLastRef = useRef(0);
   const [multiInfo, setMultiInfo] = useState('');
+  const [offlineCount, setOfflineCount] = useState(0);
 
   useEffect(() => {
     multiPausedRef.current = !!multiSel || !!pendingCard || !!shotUrl;
@@ -76,6 +78,39 @@ export default function CameraScanner({
     } catch {
       /* ignore */
     }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const refreshCount = async () => {
+      const n = await getQueuedScanCount();
+      if (alive) setOfflineCount(n);
+    };
+    const flush = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const r = await flushScanQueue();
+      if (!alive) return;
+      setOfflineCount(r.remaining);
+      if (r.single.length > 0) {
+        const last = r.single[r.single.length - 1];
+        setPendingCard(last);
+        setStatus(`Offline-Scan nachgeholt: ${last.name} · ${last.set_name}`);
+      }
+      if (r.multi.length > 0) {
+        const merged = r.multi.flat();
+        if (merged.length > 0) {
+          setMultiItems((prev) => [...merged, ...prev.filter((x) => !merged.some((m) => m.card.id === x.card.id))]);
+          setMultiInfo(`${merged.length} ${merged.length === 1 ? 'Karte' : 'Karten'} aus Offline-Warteschlange erkannt`);
+        }
+      }
+    };
+    refreshCount();
+    flush();
+    window.addEventListener('online', flush);
+    return () => {
+      alive = false;
+      window.removeEventListener('online', flush);
+    };
   }, []);
 
   const pushHistory = (card: SearchResult, opts?: ScanEntry['opts']) => {
@@ -149,8 +184,9 @@ export default function CameraScanner({
     multiRef.current = true;
     multiLastRef.current = Date.now();
     if (manual) setMultiBusy(true);
+    let blob: Blob | null = null;
     try {
-      const blob = manual ? await grabBlob(2200, 0.92, false) : await grabBlob(1800, 0.9, false);
+      blob = manual ? await grabBlob(2200, 0.92, false) : await grabBlob(1800, 0.9, false);
       if (!blob) return;
       const res = await scanMulti(blob);
       let items = res.cards || [];
@@ -167,7 +203,19 @@ export default function CameraScanner({
           : 'Keine Karten erkannt – Binder näher/ruhiger halten',
       );
     } catch (e) {
-      if (manual) setMultiInfo(e instanceof Error ? e.message : 'Scan fehlgeschlagen');
+      const msg = e instanceof Error ? e.message : String(e);
+      const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|offline|timeout/i.test(msg);
+      if (manual && offline && blob) {
+        try {
+          await enqueueScan('multi', blob);
+          setOfflineCount(await getQueuedScanCount());
+          setMultiInfo('Offline – Binder-Scan gespeichert, wird automatisch nachgeholt');
+          return;
+        } catch {
+          /* Queue nicht verfügbar → normaler Fehler */
+        }
+      }
+      if (manual) setMultiInfo(msg || 'Scan fehlgeschlagen');
     } finally {
       multiRef.current = false;
       if (manual) setMultiBusy(false);
@@ -317,6 +365,17 @@ export default function CameraScanner({
       setPendingCard(result);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|offline|timeout/i.test(msg);
+      if (offline) {
+        try {
+          await enqueueScan('single', blob);
+          setOfflineCount(await getQueuedScanCount());
+          setStatus('Offline – Scan gespeichert, wird automatisch nachgeholt');
+          return;
+        } catch {
+          /* Queue nicht verfügbar → normaler Fehler */
+        }
+      }
       setStatus(`Fehler: ${msg}`);
     } finally {
       setBusy(false);
@@ -437,6 +496,11 @@ export default function CameraScanner({
             }`}
           />
           <span className="truncate">{status}</span>
+          {offlineCount > 0 && (
+            <span className="ml-auto shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-extrabold text-amber-300">
+              Offline: {offlineCount}
+            </span>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button
