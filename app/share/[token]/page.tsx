@@ -42,6 +42,18 @@ export default function SharedCollectionPage() {
             <div className="mt-0.5 text-xs text-dim">
               {data.count} Karten ({data.units} Stück) · Stand {data.updated}
             </div>
+            {data.bio && <div className="mt-2 max-w-xl whitespace-pre-wrap text-xs text-foreground/85">{data.bio}</div>}
+            {data.stats && (
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                <span className="rounded-full bg-white/5 px-2 py-0.5 text-dim">Sets {data.stats.sets}</span>
+                <span className="rounded-full bg-white/5 px-2 py-0.5 text-dim">Gegradet {data.stats.graded}</span>
+                {Object.entries(data.stats.languages || {}).map(([lg, n]) => (
+                  <span key={lg} className="rounded-full bg-white/5 px-2 py-0.5 text-dim">
+                    {lg} {n}
+                  </span>
+                ))}
+              </div>
+            )}
             </div>
           </div>
           <button
@@ -51,10 +63,14 @@ export default function SharedCollectionPage() {
             <Printer size={14} /> Drucken / PDF
           </button>
         </div>
-        <div className="mt-4 text-[34px] font-extrabold leading-none tracking-tight tabular-nums">
-          {fmtEur(data.total)}
-        </div>
-        <div className="mt-1 text-[11px] text-dim">Gesamtwert der Sammlung</div>
+        {(data.show_value !== false) && (
+          <>
+            <div className="mt-4 text-[34px] font-extrabold leading-none tracking-tight tabular-nums">
+              {fmtEur(data.total)}
+            </div>
+            <div className="mt-1 text-[11px] text-dim">Gesamtwert der Sammlung</div>
+          </>
+        )}
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">

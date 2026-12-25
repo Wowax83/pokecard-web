@@ -771,9 +771,12 @@ export async function createShareLink(): Promise<{ ok: boolean; token: string }>
 
 export interface SharedCollection {
   username: string;
+  bio?: string;
+  show_value?: boolean;
   count: number;
   units: number;
   total: number;
+  stats?: { graded: number; sets: number; languages: Record<string, number> };
   updated: string;
   cards: {
     name: string;
@@ -792,6 +795,21 @@ export interface SharedCollection {
 
 export async function getSharedCollection(token: string): Promise<SharedCollection> {
   return fetchJson<SharedCollection>(`/api/shared/${encodeURIComponent(token)}`);
+}
+
+export async function getShareProfile(): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean }> {
+  return fetchJson('/api/share/profile');
+}
+
+export async function updateShareProfile(payload: {
+  bio?: string;
+  show_value?: boolean;
+}): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean }> {
+  return fetchJson('/api/share/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function bulkCollection(

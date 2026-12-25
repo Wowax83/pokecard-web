@@ -37,6 +37,8 @@ import {
   setSelectedCurrency,
   refreshFxRates,
   getSystemStatus,
+  getShareProfile,
+  updateShareProfile,
   type CurrencyCode,
 } from '@/lib/api';
 import { enableWebPush, disableWebPush } from '@/lib/push';
@@ -184,6 +186,8 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
   const [notice, setNotice] = useState('');
   const [online, setOnline] = useState<boolean | null>(null);
   const [sharedUrl, setSharedUrl] = useState('');
+  const [shareBio, setShareBio] = useState('');
+  const [shareShowValue, setShareShowValue] = useState(true);
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
@@ -226,6 +230,15 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
     getSystemStatus()
       .then((d) => {
         if (alive && d && d.ok) setSysStatus(d);
+      })
+      .catch(() => {});
+    getShareProfile()
+      .then((d) => {
+        if (alive && d && d.ok) {
+          setShareBio(d.bio || '');
+          setShareShowValue(d.show_value !== false);
+          if (d.token) setSharedUrl(`${window.location.origin}/share/${d.token}`);
+        }
       })
       .catch(() => {});
     return () => {
@@ -422,6 +435,18 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
       setNotice(err instanceof Error ? err.message : 'CSV-Import fehlgeschlagen');
     } finally {
       setImportBusy(false);
+    }
+  }
+
+  async function saveShareProfile() {
+    try {
+      const r = await updateShareProfile({ bio: shareBio, show_value: shareShowValue });
+      setShareBio(r.bio || '');
+      setShareShowValue(r.show_value !== false);
+      if (r.token) setSharedUrl(`${window.location.origin}/share/${r.token}`);
+      setNotice('Profil gespeichert');
+    } catch {
+      setNotice('Profil konnte nicht gespeichert werden');
     }
   }
 
@@ -878,6 +903,30 @@ export default function Settings({ user, onLogin, onLogout }: Props) {
                 >
                   Öffnen
                 </a>
+              </div>
+              <div className="mt-3 space-y-2">
+                <input
+                  value={shareBio}
+                  onChange={(e) => setShareBio(e.target.value)}
+                  maxLength={240}
+                  placeholder="Kurzbeschreibung für dein öffentliches Profil"
+                  className="w-full rounded-lg border border-edge bg-background px-2.5 py-2 text-[11px] outline-none focus:border-primary"
+                />
+                <label className="flex items-center justify-between text-[11px] text-dim">
+                  <span>Gesamtwert öffentlich anzeigen</span>
+                  <input
+                    type="checkbox"
+                    checked={shareShowValue}
+                    onChange={(e) => setShareShowValue(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--primary)]"
+                  />
+                </label>
+                <button
+                  onClick={saveShareProfile}
+                  className="w-full rounded-lg bg-primary/15 py-2 text-xs font-bold text-primary"
+                >
+                  Profil speichern
+                </button>
               </div>
             </div>
           )}
