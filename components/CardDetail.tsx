@@ -714,7 +714,7 @@ export default function CardDetail<T extends CardDetailData>({
         <div className="mt-4 panel p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-foreground">
-              {card.wishlist ? tr("Gesuch aufgeben") : tr("Verkauf & Tausch")}
+              {card.wishlist ? tr("Gesucht aufgeben") : tr("Verkauf & Tausch")}
             </span>
             {!!(card.for_sale || card.for_trade) && (
               <button
@@ -728,7 +728,7 @@ export default function CardDetail<T extends CardDetailData>({
           {card.wishlist ? (
             <div className="mt-2">
               <div className="text-[11px] leading-snug text-dim">
-                Du suchst diese Karte – stelle sie als Gesuch in die Tauschbörse, damit andere Trainer sie dir anbieten können.
+                Du suchst diese Karte – stelle sie als Gesucht in die Tauschbörse, damit andere Trainer sie dir anbieten können.
               </div>
               <button
                 onClick={() =>
@@ -743,7 +743,7 @@ export default function CardDetail<T extends CardDetailData>({
                 }
                 className="mt-2.5 w-full rounded-full border border-sky-400/40 bg-sky-400/10 py-2 text-[12px] font-bold text-sky-300 active:scale-[0.98]"
               >
-                🔍 Als Gesuch in die Tauschbörse
+                🔍 Als Gesucht in die Tauschbörse
               </button>
             </div>
           ) : (

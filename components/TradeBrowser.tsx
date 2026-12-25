@@ -136,7 +136,7 @@ export default function TradeBrowser({
     load();
   }, [load]);
 
-  // Aus der Wunschliste geöffnet: Gesuch für diese Karte vorbereiten
+  // Aus der Wunschliste geöffnet: Gesucht für diese Karte vorbereiten
   useEffect(() => {
     if (!initialWantedCard) return;
     const c = initialWantedCard;
@@ -693,7 +693,7 @@ export default function TradeBrowser({
               [
                 ['all', 'Alle'],
                 ['offer', 'Angebote'],
-                ['wanted', 'Gesuche'],
+                ['wanted', 'Gesucht'],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -713,7 +713,7 @@ export default function TradeBrowser({
                 onClick={() => openPicker('wanted')}
                 className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-[11px] font-extrabold text-sky-300 active:scale-95"
               >
-                <Search size={13} /> Gesuch einstellen
+                <Search size={13} /> Gesucht einstellen
               </button>
             ) : (
               <button
@@ -848,7 +848,7 @@ export default function TradeBrowser({
               onClick={() => openPicker('wanted')}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-400/30 bg-sky-400/10 py-2.5 text-[12px] font-extrabold text-sky-300 active:scale-[0.99]"
             >
-              <Search size={14} /> Wunschkarte suchen (Gesuch)
+              <Search size={14} /> Wunschkarte suchen (Gesucht)
             </button>
           </div>
           {myOffers.length === 0 ? (
@@ -992,10 +992,10 @@ export default function TradeBrowser({
               <div className="text-[15px] font-extrabold">
                 {editingOffer
                   ? pickerMode === 'wanted'
-                    ? 'Gesuch bearbeiten'
+                    ? 'Gesucht bearbeiten'
                     : 'Angebot bearbeiten'
                   : pickerMode === 'wanted'
-                    ? 'Wunschkarte suchen (Gesuch)'
+                    ? 'Wunschkarte suchen (Gesucht)'
                     : 'Karte anbieten'}
               </div>
               <button
@@ -1164,7 +1164,7 @@ export default function TradeBrowser({
                     : editingOffer
                       ? 'Änderungen speichern'
                       : pickerMode === 'wanted'
-                        ? 'Gesuch einstellen'
+                        ? 'Gesucht einstellen'
                         : 'Angebot einstellen'}
                 </button>
               </div>

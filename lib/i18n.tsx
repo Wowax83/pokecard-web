@@ -788,7 +788,7 @@ const UI_PHRASES: Record<string, Record<string,string>> = {
     "it": "Obiettivo raggiunto ✓",
     "nl": "Doel bereikt ✓"
   },
-  "Gesuch aufgeben": {
+  "Gesucht aufgeben": {
     "en": "Post a wanted ad",
     "es": "Publicar una búsqueda",
     "fr": "Publier une recherche",
