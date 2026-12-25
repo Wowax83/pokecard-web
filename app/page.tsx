@@ -42,7 +42,7 @@ import PriceHistoryView from '@/components/PriceHistoryView';
 import InventoryReport from '@/components/InventoryReport';
 import TcgSwitcher, { type TcgId } from '@/components/TcgSwitcher';
 import OnePieceApp from '@/components/OnePieceApp';
-import { scanOpCard, addOpEntry } from '@/lib/opApi';
+import { scanOpCard, scanOpMulti, addOpEntry } from '@/lib/opApi';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -434,6 +434,7 @@ export default function Home() {
         ) : tab === 'scan' ? (
           <CameraScanner
             scanOverride={scanOpCard}
+            scanMultiOverride={scanOpMulti}
             onClose={() => setTab('home')}
             onResult={async (r, opts) => {
               try {

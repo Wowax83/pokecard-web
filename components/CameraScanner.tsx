@@ -20,6 +20,7 @@ export default function CameraScanner({
   onAddMany,
   onClose,
   scanOverride,
+  scanMultiOverride,
 }: {
   onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean }) => void;
   onAddMany?: (
@@ -27,6 +28,7 @@ export default function CameraScanner({
   ) => Promise<void> | void;
   onClose?: () => void;
   scanOverride?: (blob: Blob) => Promise<SearchResult>;
+  scanMultiOverride?: (blob: Blob) => Promise<{ cards: MultiScanItem[]; detected: number }>;
 }) {
   const { tr } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -190,7 +192,7 @@ export default function CameraScanner({
     try {
       blob = manual ? await grabBlob(2200, 0.92, false) : await grabBlob(1800, 0.9, false);
       if (!blob) return;
-      const res = await scanMulti(blob);
+      const res = await (scanMultiOverride ? scanMultiOverride(blob) : scanMulti(blob));
       let items = res.cards || [];
       if (!manual && items.length === 1) {
         // Im Auto-Modus einzelne Treffer (oft falsche Rechtecke im Hintergrund) nur bei sehr

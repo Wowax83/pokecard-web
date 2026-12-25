@@ -102,6 +102,15 @@ export async function scanOpCard(file: Blob): Promise<import('@/types').SearchRe
   return data as import('@/types').SearchResult;
 }
 
+export async function scanOpMulti(file: Blob): Promise<{ cards: { box: [number, number, number, number]; confidence: number; owned: number; wishlisted: boolean; card: import('@/types').SearchResult }[]; detected: number }> {
+  const fd = new FormData();
+  fd.append('file', file, 'multi.jpg');
+  const r = await fetch(`${API_URL}/api/op/scan-multi`, { method: 'POST', body: fd, headers: authHeaders() });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((data as { error?: string }).error || 'Scan fehlgeschlagen');
+  return data;
+}
+
 export function fmtOpEur(v: number): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0);
 }
