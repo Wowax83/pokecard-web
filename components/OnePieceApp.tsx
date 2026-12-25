@@ -251,7 +251,29 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   return (
     <div className="relative min-h-screen bg-background pb-28 text-foreground">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(249,115,22,0.10),transparent)]" />
-      <div className="relative mx-auto max-w-3xl px-4 pb-28 pt-4">
+      <div className={tab === 'sets' ? 'relative pb-28' : 'relative mx-auto max-w-3xl px-4 pb-28 pt-4'}>
+        {tab === 'sets' ? (
+          <>
+            <div className="flex items-center justify-between px-5 pt-6">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/30">
+                  <Anchor size={20} />
+                </span>
+                <div>
+                  <div className="bg-gradient-to-r from-amber-300 via-orange-400 to-orange-500 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                    Sammlung
+                  </div>
+                  <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Sets &amp; Karten</div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[9px] font-bold uppercase tracking-wider text-foreground/40">Gesamtwert</div>
+                <div className="text-[16px] font-black tabular-nums text-amber-300">{fmtOpEur(totalValue)}</div>
+              </div>
+            </div>
+            <p className="mt-2 px-5 text-[11px] text-dim">One Piece Karten nach Sets durchsuchen und direkt zur Sammlung hinzufügen.</p>
+          </>
+        ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/40">
@@ -260,7 +282,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
             <div>
               <div className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-orange-300/80">One Piece Card Game</div>
               <h1 className="text-[21px] font-black leading-none tracking-tight">
-                {tab === 'dashboard' ? 'Übersicht' : tab === 'catalog' ? 'Katalog' : tab === 'sets' ? 'Sammlung' : tab === 'decks' ? 'Decks' : tab === 'trade' ? 'Tauschbörse' : tab === 'wishlist' ? 'Wunschliste' : 'Meine Sammlung'}
+                {tab === 'dashboard' ? 'Übersicht' : tab === 'catalog' ? 'Katalog' : tab === 'decks' ? 'Decks' : tab === 'trade' ? 'Tauschbörse' : tab === 'wishlist' ? 'Wunschliste' : 'Meine Sammlung'}
               </h1>
             </div>
           </div>
@@ -273,6 +295,8 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
             </button>
           </div>
         </div>
+
+        )}
 
         {authError && (
           <div className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-200">
