@@ -8,6 +8,9 @@ import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
 import SearchBar from '@/components/SearchBar';
 import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
+import PortfolioChart from '@/components/PortfolioChart';
+import ValueDistributionView from '@/components/ValueDistributionView';
+import { getOpPortfolioHistory } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -21,7 +24,7 @@ import {
   type OpSet,
 } from '@/lib/opApi';
 
-type Tab = 'collection' | 'catalog' | 'sets' | 'wishlist';
+type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'wishlist';
 
 export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -37,6 +40,8 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [distOpen, setDistOpen] = useState(false);
+  const [hist, setHist] = useState<{ dates: string[]; points: number[] }>({ dates: [], points: [] });
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const timeRange: TimeRange = '1M';
 
@@ -128,6 +133,10 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
     reloadCollection();
     listOpSets().then(setSets).catch(() => {});
   }, [reloadCollection]);
+
+  useEffect(() => {
+    getOpPortfolioHistory(30).then(setHist).catch(() => setHist({ dates: [], points: [] }));
+  }, [collection.length, totalValue]);
 
   useEffect(() => {
     let cancelled = false;
@@ -232,6 +241,7 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
 
         <div className="mt-4 flex gap-1.5 rounded-2xl border border-edge bg-surface p-1">
           {([
+            ['dashboard', 'Übersicht'],
             ['collection', `Sammlung (${owned.length})`],
             ['catalog', 'Katalog'],
             ['sets', 'Sets'],
@@ -307,6 +317,53 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
               }}
               onReload={reloadCollection}
             />
+          </div>
+        )}
+
+        {tab === 'dashboard' && (
+          <div className="mt-4 space-y-3">
+            <div className="rounded-2xl border border-edge bg-surface p-4">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-foreground/45">Sammlungswert</div>
+              <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-amber-300">{fmtOpEur(totalValue)}</div>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold text-foreground/60">
+                <span className="rounded-full bg-background px-2 py-1">{units} Karten</span>
+                <span className="rounded-full bg-background px-2 py-1">{owned.length} Einträge</span>
+                <span className="rounded-full bg-background px-2 py-1">{setCount} Sets</span>
+                <span className="rounded-full bg-background px-2 py-1">{wishlist.length} auf Wunschliste</span>
+              </div>
+              <button onClick={() => setDistOpen(true)} className="mt-3 inline-flex items-center gap-1 rounded-full border border-edge px-3 py-1.5 text-[10px] font-bold text-foreground/70">
+                Wertverteilung ansehen
+              </button>
+            </div>
+            <div className="rounded-2xl border border-edge bg-surface p-4">
+              <div className="text-[11px] font-extrabold">Wertverlauf</div>
+              {hist.points.length >= 2 ? (
+                <div className="mt-2">
+                  <PortfolioChart points={hist.points} dates={hist.dates} hidden={false} />
+                </div>
+              ) : (
+                <div className="mt-2 text-[11px] text-foreground/45">
+                  Der Wertverlauf startet mit der täglichen One-Piece-Preissicherung. Sobald mindestens zwei Tage erfasst sind, erscheint hier das Diagramm.
+                </div>
+              )}
+            </div>
+            <div className="rounded-2xl border border-edge bg-surface p-4">
+              <div className="text-[11px] font-extrabold">Top-Karten</div>
+              <div className="mt-2 space-y-1.5">
+                {[...owned].sort((a, b) => (b.price_eur || 0) * (b.quantity || 1) - (a.price_eur || 0) * (a.quantity || 1)).slice(0, 5).map((e) => (
+                  <div key={e.entry_id} className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={e.image_url} alt={e.name} className="h-10 w-7 rounded object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[11px] font-bold">{e.name}</div>
+                      <div className="truncate text-[9px] text-foreground/45">{e.set_id} · {e.card_set_id}</div>
+                    </div>
+                    <div className="shrink-0 text-[11px] font-extrabold tabular-nums text-amber-300">{fmtOpEur((e.price_eur || 0) * (e.quantity || 1))}</div>
+                  </div>
+                ))}
+                {owned.length === 0 && <div className="text-[11px] text-foreground/45">Noch keine Karten in der Sammlung.</div>}
+              </div>
+            </div>
           </div>
         )}
 
@@ -469,6 +526,25 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
         </div>
       )}
       {reportOpen && <InventoryReport cards={allCards} onBack={() => setReportOpen(false)} />}
+      {distOpen && (() => {
+        const langMap = new Map<string, number>();
+        const setMap = new Map<string, number>();
+        for (const e of owned) {
+          const v = (e.price_eur || 0) * (e.quantity || 1);
+          langMap.set(e.language || 'EN', (langMap.get(e.language || 'EN') || 0) + v);
+          setMap.set(e.set_name || e.set_id, (setMap.get(e.set_name || e.set_id) || 0) + v);
+        }
+        return (
+          <ValueDistributionView
+            lang={Array.from(langMap.entries())}
+            sets={Array.from(setMap.entries())}
+            graded={0}
+            raw={totalValue}
+            totalV={totalValue}
+            onBack={() => setDistOpen(false)}
+          />
+        );
+      })()}
     </div>
   );
 }

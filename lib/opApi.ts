@@ -89,6 +89,10 @@ export function deleteOpEntry(id: number): Promise<{ ok: boolean }> {
   return req(`/api/op/collection/${id}`, { method: 'DELETE' });
 }
 
+export function getOpPortfolioHistory(days = 30): Promise<{ dates: string[]; points: number[] }> {
+  return req(`/api/op/portfolio/history?days=${days}`);
+}
+
 export async function scanOpCard(file: Blob): Promise<import('@/types').SearchResult> {
   const fd = new FormData();
   fd.append('file', file, 'scan.jpg');
