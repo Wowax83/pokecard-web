@@ -40,6 +40,8 @@ import {
   getSystemStatus,
   getShareProfile,
   updateShareProfile,
+  uploadShareAvatar,
+  deleteShareAvatar,
   type CurrencyCode,
 } from '@/lib/api';
 import { enableWebPush, disableWebPush } from '@/lib/push';
@@ -190,6 +192,8 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
   const [sharedUrl, setSharedUrl] = useState('');
   const [shareBio, setShareBio] = useState('');
   const [shareShowValue, setShareShowValue] = useState(true);
+  const [shareAvatar, setShareAvatar] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
@@ -243,6 +247,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
         if (alive && d && d.ok) {
           setShareBio(d.bio || '');
           setShareShowValue(d.show_value !== false);
+          setShareAvatar(d.avatar_url || '');
           if (d.token) setSharedUrl(`${window.location.origin}/share/${d.token}`);
         }
       })
@@ -441,6 +446,36 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
       setNotice(err instanceof Error ? err.message : 'CSV-Import fehlgeschlagen');
     } finally {
       setImportBusy(false);
+    }
+  }
+
+  async function uploadAvatarFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAvatarBusy(true);
+    try {
+      const r = await uploadShareAvatar(file);
+      if (r.avatar_url) setShareAvatar(r.avatar_url);
+      if (r.token) setSharedUrl(`${window.location.origin}/share/${r.token}`);
+      setNotice('Profilbild gespeichert');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Profilbild fehlgeschlagen');
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function removeAvatar() {
+    setAvatarBusy(true);
+    try {
+      await deleteShareAvatar();
+      setShareAvatar('');
+      setNotice('Profilbild entfernt');
+    } catch {
+      setNotice('Profilbild konnte nicht entfernt werden');
+    } finally {
+      setAvatarBusy(false);
     }
   }
 
@@ -927,6 +962,33 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                 </a>
               </div>
               <div className="mt-3 space-y-2">
+                <div className="flex items-center gap-3 rounded-xl border border-edge/70 bg-background/50 p-2.5">
+                  {shareAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={shareAvatar} alt="Profilbild" className="h-12 w-12 rounded-full border border-edge object-cover" />
+                  ) : (
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-[10px] text-dim">Bild</span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-bold text-foreground">Profilbild</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <label className="cursor-pointer rounded-lg bg-primary/15 px-2.5 py-1 text-[10px] font-bold text-primary">
+                        {avatarBusy ? '…' : shareAvatar ? 'Ändern' : 'Hochladen'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={uploadAvatarFile} disabled={avatarBusy} />
+                      </label>
+                      {shareAvatar && (
+                        <button
+                          onClick={removeAvatar}
+                          disabled={avatarBusy}
+                          className="rounded-lg bg-loss/15 px-2.5 py-1 text-[10px] font-bold text-loss disabled:opacity-50"
+                        >
+                          Entfernen
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[9px] text-dim">JPG/PNG/WEBP · max. 2 MB</div>
+                  </div>
+                </div>
                 <input
                   value={shareBio}
                   onChange={(e) => setShareBio(e.target.value)}

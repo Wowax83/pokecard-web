@@ -35,7 +35,16 @@ export default function SharedCollectionPage() {
       <div className="rounded-3xl border border-edge bg-surface p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <PokeLogo size={42} />
+            {data.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={data.avatar_url}
+                alt={data.username || 'Profilbild'}
+                className="h-11 w-11 shrink-0 rounded-full border border-edge object-cover"
+              />
+            ) : (
+              <PokeLogo size={42} />
+            )}
             <div>
             <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-dim">PokéScan-Sammlung</div>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">{data.username || 'Sammlung'}</h1>

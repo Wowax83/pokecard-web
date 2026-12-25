@@ -774,6 +774,7 @@ export async function createShareLink(): Promise<{ ok: boolean; token: string }>
 export interface SharedCollection {
   username: string;
   bio?: string;
+  avatar_url?: string;
   show_value?: boolean;
   count: number;
   units: number;
@@ -800,14 +801,30 @@ export async function getSharedCollection(token: string): Promise<SharedCollecti
   return fetchJson<SharedCollection>(`/api/shared/${encodeURIComponent(token)}`);
 }
 
-export async function getShareProfile(): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean }> {
+export async function getShareProfile(): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean; avatar_url?: string }> {
   return fetchJson('/api/share/profile');
+}
+
+export async function uploadShareAvatar(file: File): Promise<{ ok: boolean; token?: string; avatar_url?: string; error?: string }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const headers: Record<string, string> = {};
+  const token = typeof window !== 'undefined' ? localStorage.getItem('pokecard_token') : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const r = await fetch(`${API_URL}/api/share/avatar`, { method: 'POST', body: fd, headers });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Profilbild konnte nicht hochgeladen werden');
+  return data;
+}
+
+export async function deleteShareAvatar(): Promise<{ ok: boolean }> {
+  return fetchJson('/api/share/avatar', { method: 'DELETE' });
 }
 
 export async function updateShareProfile(payload: {
   bio?: string;
   show_value?: boolean;
-}): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean }> {
+}): Promise<{ ok: boolean; token: string; bio: string; show_value: boolean; avatar_url?: string }> {
   return fetchJson('/api/share/profile', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
