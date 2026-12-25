@@ -1,6 +1,6 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v5';
-const NET_TIMEOUT_MS = 12000;
+const CACHE = 'pokecard-v6';
+const NET_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(req) {
   const ctrl = new AbortController();
