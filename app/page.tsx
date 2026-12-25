@@ -412,7 +412,7 @@ export default function Home() {
       />
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
       {searchOpen && searchTerm && (
-        <div className="fixed inset-0 z-40 touch-pan-y overflow-y-auto overscroll-contain bg-background pb-10">
+        <div className="fixed inset-0 z-[60] touch-pan-y overflow-y-auto overscroll-contain bg-background pb-28">
           <div className="app-shell">
           <SearchResults
             query={searchTerm}
