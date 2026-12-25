@@ -101,7 +101,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
       const ss = await listOpSets();
       return ss.map((x) => ({
         name: x.set_name, name_en: x.set_name, abbreviation: x.set_id, set_code: x.set_id,
-        set_id: x.set_id, card_count: x.count, language: 'en', serie_name: 'One Piece',
+        set_id: x.set_id, card_count: x.count, language: 'en', lang: 'en', serie_name: 'One Piece',
       }));
     },
     getSetCards: async (setId: string): Promise<SearchResult[]> => {
@@ -265,10 +265,6 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                   </div>
                   <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Sets &amp; Karten</div>
                 </div>
-              </div>
-              <div className="text-right">
-                <div className="text-[9px] font-bold uppercase tracking-wider text-foreground/40">Gesamtwert</div>
-                <div className="text-[16px] font-black tabular-nums text-amber-300">{fmtOpEur(totalValue)}</div>
               </div>
             </div>
             <p className="mt-2 px-5 text-[11px] text-dim">One Piece Karten nach Sets durchsuchen und direkt zur Sammlung hinzufügen.</p>
