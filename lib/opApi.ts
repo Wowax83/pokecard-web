@@ -99,6 +99,25 @@ export function getOpPortfolioHistory(days = 30): Promise<{ dates: string[]; poi
   return req(`/api/op/portfolio/history?days=${days}`);
 }
 
+export interface OpDeckSummary { id: number; name: string; total_cards: number; created_at?: string }
+export interface OpDeckDetail { id: number; name: string; total_cards: number; total_value: number; leaders: number; cards: (OpCard & { entry_id: number; quantity: number })[] }
+
+export function listOpDecks(): Promise<OpDeckSummary[]> { return req('/api/op/decks'); }
+export function createOpDeck(name: string): Promise<{ ok: boolean; id: number; name: string }> {
+  return req('/api/op/decks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+}
+export function deleteOpDeck(id: number): Promise<{ ok: boolean }> { return req(`/api/op/decks/${id}`, { method: 'DELETE' }); }
+export function getOpDeck(id: number): Promise<OpDeckDetail> { return req(`/api/op/decks/${id}`); }
+export function addOpDeckCard(deckId: number, cardId: string, quantity = 1): Promise<{ ok: boolean }> {
+  return req(`/api/op/decks/${deckId}/cards`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ card_id: cardId, quantity }) });
+}
+export function updateOpDeckCard(deckId: number, entryId: number, quantity: number): Promise<{ ok: boolean }> {
+  return req(`/api/op/decks/${deckId}/cards/${entryId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity }) });
+}
+export function deleteOpDeckCard(deckId: number, entryId: number): Promise<{ ok: boolean }> {
+  return req(`/api/op/decks/${deckId}/cards/${entryId}`, { method: 'DELETE' });
+}
+
 export async function scanOpCard(file: Blob): Promise<import('@/types').SearchResult> {
   const fd = new FormData();
   fd.append('file', file, 'scan.jpg');

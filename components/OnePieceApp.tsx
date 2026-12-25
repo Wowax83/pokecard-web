@@ -10,7 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, type OpDeckSummary, type OpDeckDetail } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -24,7 +24,7 @@ import {
   type OpSet,
 } from '@/lib/opApi';
 
-type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'wishlist';
+type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'wishlist';
 
 export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -42,6 +42,9 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
   const [reportOpen, setReportOpen] = useState(false);
   const [distOpen, setDistOpen] = useState(false);
   const [hist, setHist] = useState<{ dates: string[]; points: number[] }>({ dates: [], points: [] });
+  const [decks, setDecks] = useState<OpDeckSummary[]>([]);
+  const [deck, setDeck] = useState<OpDeckDetail | null>(null);
+  const [newDeckName, setNewDeckName] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const timeRange: TimeRange = '1M';
 
@@ -166,6 +169,18 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
     return () => clearTimeout(t);
   }, [notice]);
 
+  const loadDecks = useCallback(async () => {
+    try { setDecks(await listOpDecks()); } catch { setDecks([]); }
+  }, []);
+
+  const loadDeck = useCallback(async (id: number) => {
+    try { setDeck(await getOpDeck(id)); } catch { setDeck(null); }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'decks') loadDecks();
+  }, [tab, loadDecks]);
+
   async function add(card: OpCard, wishlist = false) {
     try {
       await addOpEntry(card.id, { wishlist, quantity: 1 });
@@ -245,6 +260,7 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
             ['collection', `Sammlung (${owned.length})`],
             ['catalog', 'Katalog'],
             ['sets', 'Sets'],
+            ['decks', 'Decks'],
             ['wishlist', `Wunschliste (${wishlist.length})`],
           ] as [Tab, string][]).map(([id, label]) => (
             <button
@@ -364,6 +380,74 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                 {owned.length === 0 && <div className="text-[11px] text-foreground/45">Noch keine Karten in der Sammlung.</div>}
               </div>
             </div>
+          </div>
+        )}
+
+        {tab === 'decks' && (
+          <div className="mt-4 space-y-3">
+            {deck ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
+                  <div className="text-right">
+                    <div className="text-[14px] font-extrabold">{deck.name}</div>
+                    <div className="text-[10px] text-foreground/50">{deck.total_cards} Karten · {fmtOpEur(deck.total_value)}</div>
+                  </div>
+                </div>
+                {deck.leaders === 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Kein Leader im Deck – One-Piece-Decks brauchen 1 Leader + 50 Karten.</div>}
+                {deck.leaders > 1 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Mehr als 1 Leader im Deck.</div>}
+                {deck.total_cards !== 51 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 1 Leader + 50 Karten (aktuell {deck.total_cards}).</div>}
+                <SearchBar
+                  value={query}
+                  onChange={setQuery}
+                  searchOverride={searchOp}
+                  onAdd={(r) => {
+                    addOpDeckCard(deck.id, r.id, 1).then(() => loadDeck(deck.id)).then(() => setNotice('Karte ins Deck gelegt')).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'));
+                  }}
+                />
+                <div className="space-y-1.5">
+                  {deck.cards.map((c) => (
+                    <div key={c.entry_id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.image_url} alt={c.name} className="h-12 w-8 rounded object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[11px] font-bold">{c.name}</div>
+                        <div className="truncate text-[9px] text-foreground/45">{c.card_type} · {c.card_set_id} · {fmtOpEur(c.price_eur)}</div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-background p-0.5">
+                        <button onClick={() => updateOpDeckCard(deck.id, c.entry_id, Math.max(1, c.quantity - 1)).then(() => loadDeck(deck.id))} className="p-1 text-foreground/60"><Minus size={11} /></button>
+                        <span className="min-w-[14px] text-center text-[10px] font-extrabold">{c.quantity}</span>
+                        <button onClick={() => updateOpDeckCard(deck.id, c.entry_id, Math.min(4, c.quantity + 1)).then(() => loadDeck(deck.id))} className="p-1 text-foreground/60"><Plus size={11} /></button>
+                      </div>
+                      <button onClick={() => deleteOpDeckCard(deck.id, c.entry_id).then(() => loadDeck(deck.id))} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
+                    </div>
+                  ))}
+                  {deck.cards.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Karten – oben suchen und hinzufügen.</div>}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <input value={newDeckName} onChange={(e) => setNewDeckName(e.target.value)} placeholder="Neues Deck (z. B. Luffy Aggro)" className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none" />
+                  <button
+                    onClick={() => createOpDeck(newDeckName || 'Neues Deck').then((r) => { setNewDeckName(''); loadDecks(); loadDeck(r.id); }).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'))}
+                    className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
+                  >
+                    Erstellen
+                  </button>
+                </div>
+                {decks.map((d) => (
+                  <div key={d.id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-2.5">
+                    <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">
+                      <div className="truncate text-[12px] font-extrabold">{d.name}</div>
+                      <div className="text-[10px] text-foreground/45">{d.total_cards} Karten</div>
+                    </button>
+                    <button onClick={() => deleteOpDeck(d.id).then(loadDecks)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={13} /></button>
+                  </div>
+                ))}
+                {decks.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Decks angelegt.</div>}
+              </>
+            )}
           </div>
         )}
 
