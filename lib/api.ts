@@ -619,6 +619,10 @@ export interface HistoryPoint {
   price_eur: number;
   price_de: number;
   price_en: number;
+  price_nm?: number;
+  price_lp?: number;
+  price_pl?: number;
+  price_po?: number;
 }
 
 export interface PortfolioHistoryPoint {

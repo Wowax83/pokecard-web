@@ -19,22 +19,34 @@ function axisFmt(v: number) {
   return `${Math.round(v)} €`;
 }
 
+const COND_FACTORS: Record<string, number> = { M: 1, NM: 1, EX: 0.85, GD: 0.7, LP: 0.5, PL: 0.3, PO: 0.15 };
+const COND_LABELS: [string, string][] = [
+  ['NM', 'NM'], ['EX', 'EX'], ['GD', 'GD'], ['LP', 'LP'], ['PL', 'PL'], ['PO', 'PO'],
+];
+
 export default function PriceChart({
   cardId,
   language,
   value,
   grade,
+  condition,
 }: {
   cardId: string;
   language?: string;
   value?: number;
   grade?: string;
+  condition?: string;
 }) {
+  const [condView, setCondView] = useState<string>((condition || 'NM').toUpperCase());
   const [range, setRange] = useState<RangeId>('1M');
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const { t } = useLanguage();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [active, setActive] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (condition && !grade) setCondView((condition || 'NM').toUpperCase());
+  }, [condition, grade]);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,9 +63,19 @@ export default function PriceChart({
 
   const rawVals = history
     .map((h) => {
-      if (language === 'EN' && h.price_en > 0) return h.price_en;
-      if (language === 'DE' && h.price_de > 0) return h.price_de;
-      return h.price_eur;
+      const base =
+        language === 'EN' && h.price_en > 0
+          ? h.price_en
+          : language === 'DE' && h.price_de > 0
+            ? h.price_de
+            : h.price_eur;
+      if (grade) return base;
+      const cv = condView.toUpperCase();
+      if (cv === 'LP' && (h.price_lp || 0) > 0) return h.price_lp || 0;
+      if (cv === 'PL' && (h.price_pl || 0) > 0) return h.price_pl || 0;
+      if (cv === 'PO' && (h.price_po || 0) > 0) return h.price_po || 0;
+      if (cv === 'NM' && (h.price_nm || 0) > 0) return h.price_nm || 0;
+      return base * (COND_FACTORS[cv] ?? 1);
     })
     .filter((v) => v > 0);
 
@@ -266,6 +288,22 @@ export default function PriceChart({
           </button>
         ))}
       </div>
+      {!grade && (
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <span className="mr-1 text-[10px] font-bold uppercase tracking-wide text-dim">Zustand</span>
+          {COND_LABELS.map(([code, label]) => (
+            <button
+              key={code}
+              onClick={() => setCondView(code)}
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                condView === code ? 'bg-primary text-background' : 'bg-white/5 text-dim'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

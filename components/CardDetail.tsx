@@ -658,7 +658,7 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       {card.card_id && (
-        <PriceChart cardId={card.card_id} language={language} value={card.price_eur} grade={card.grade} />
+        <PriceChart cardId={card.card_id} language={language} value={card.price_eur} grade={card.grade} condition={condition} />
       )}
 
       {card.card_id && (
