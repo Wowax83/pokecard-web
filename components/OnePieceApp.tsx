@@ -10,7 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -559,6 +559,10 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                     <div className="truncate text-[11px] font-extrabold">{t.name}</div>
                     <div className="truncate text-[9px] text-foreground/45">{t.is_owner ? `mit ${t.interest_user || 'Trainer'}` : `Angebot von ${t.offer_user || 'Trainer'}`} · {t.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</div>
                     <div className="truncate text-[10px] text-foreground/65">{t.last_message || 'Noch keine Nachricht'}</div>
+                    <div className="mt-0.5 flex gap-1 text-[8px]">
+                      {t.shipping_status === 'shipped' && <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 text-sky-300">Versandt</span>}
+                      {t.done ? <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">Abgeschlossen</span> : null}
+                    </div>
                   </div>
                   <span className="shrink-0 text-[9px] text-foreground/40">{(t.last_at || '').slice(5, 16).replace('T', ' ')}</span>
                 </button>
@@ -722,6 +726,39 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
               </div>
               <button onClick={() => setChat(null)} className="rounded-full bg-surface p-2 text-foreground/70"><X size={15} /></button>
             </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={() => updateOpTradeThread(chat.id, { shipping_status: chat.shipping_status === 'shipped' ? '' : 'shipped' }).then(loadOffers).then(() => setChat((c) => c ? { ...c, shipping_status: c.shipping_status === 'shipped' ? '' : 'shipped' } : c)).catch(() => {})}
+                className={`rounded-full px-2 py-1 text-[9px] font-bold ${chat.shipping_status === 'shipped' ? 'bg-sky-500/20 text-sky-300' : 'bg-surface text-foreground/60'}`}
+              >
+                {chat.shipping_status === 'shipped' ? 'Versandt ✓' : 'Als versandt markieren'}
+              </button>
+              <button
+                onClick={() => updateOpTradeThread(chat.id, { done: !chat.done }).then(loadOffers).then(() => setChat((c) => c ? { ...c, done: c.done ? 0 : 1 } : c)).catch(() => {})}
+                className={`rounded-full px-2 py-1 text-[9px] font-bold ${chat.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-surface text-foreground/60'}`}
+              >
+                {chat.done ? 'Abgeschlossen ✓' : 'Als abgeschlossen markieren'}
+              </button>
+            </div>
+            {chat.done ? (
+              <div className="mt-2 rounded-xl border border-edge bg-surface p-2">
+                <div className="text-[10px] font-bold">Trade bewerten</div>
+                <div className="mt-1 flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => rateOpTradeThread(chat.id, n).then(loadOffers).then(() => setChat((c) => c ? { ...c, my_rating: n } : c)).catch(() => {})}
+                      className={`text-[16px] leading-none ${(chat.my_rating || 0) >= n ? 'text-amber-400' : 'text-foreground/25'}`}
+                      aria-label={`${n} Sterne`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                  {chat.my_rating ? <span className="ml-1 text-[9px] text-foreground/45">deine Bewertung gespeichert</span> : null}
+                </div>
+                {chat.their_rating ? <div className="mt-1 text-[9px] text-foreground/45">Gegenüber hat {chat.their_rating}★ gegeben.</div> : null}
+              </div>
+            ) : null}
             <div className="mt-3 min-h-[160px] flex-1 space-y-1.5 overflow-y-auto overscroll-y-contain">
               {chatMsgs.length === 0 && <div className="py-8 text-center text-[11px] text-foreground/45">Noch keine Nachrichten – schreib zuerst.</div>}
               {chatMsgs.map((m) => (
