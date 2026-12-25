@@ -132,7 +132,7 @@ export default function HomeDashboard({
   onSeekTrade?: (card: { card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string }) => void;
   resetKey?: number;
 }) {
-  const { cardName } = useLanguage();
+  const { cardName, tr } = useLanguage();
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [trade, setTrade] = useState<TradeSummary | null>(null);
   const chartRef = useRef<HTMLDivElement | null>(null);
@@ -801,7 +801,7 @@ export default function HomeDashboard({
               setHintsOpen(true);
               if (unreadHints.length > 0) markHintsSeen(hints);
             }}
-            aria-label="Hinweise"
+            aria-label={tr("Hinweise")}
             className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-dim transition hover:text-foreground"
           >
           <Bell size={17} />
@@ -946,7 +946,7 @@ export default function HomeDashboard({
       {/* Vorschau (umrandete Kategorie) */}
       <section className="mt-7 glass p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
+        <h2 className="text-[15px] font-bold tracking-tight">{tr("Vorschau meiner Karten")}</h2>
         <button
           onClick={onShowAll}
           className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:bg-primary/15"
@@ -1008,10 +1008,10 @@ export default function HomeDashboard({
       {top.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">
           {quick === 'all'
-            ? 'Noch keine Karten in der Sammlung.'
+            ? tr("Noch keine Karten in der Sammlung.")
             : quick === 'graded'
-              ? 'Keine gegradeten Karten in der Sammlung.'
-              : 'Keine Dubletten vorhanden.'}
+              ? tr("Keine gegradeten Karten in der Sammlung.")
+              : tr("Keine Dubletten vorhanden.")}
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
@@ -1060,7 +1060,7 @@ export default function HomeDashboard({
       {/* Statistiken: Sammlungsfortschritt + Wertentwicklung */}
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="glass flex flex-col items-center p-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Sammlungsfortschritt</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">{tr("Sammlungsfortschritt")}</div>
           <div className="relative mt-2 flex h-[92px] w-[92px] items-center justify-center">
             <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
               <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
@@ -1087,16 +1087,16 @@ export default function HomeDashboard({
           <div className="mt-2 text-[11px] font-bold tabular-nums text-foreground">
             {completion ? `${completion.owned} / ${completion.total} Karten` : `${owned.reduce((s, x) => s + (x.quantity || 1), 0)} Karten`}
           </div>
-          <div className="text-[10px] text-dim">in deinen Sets</div>
+          <div className="text-[10px] text-dim">{tr("in deinen Sets")}</div>
         </div>
 
         <div className="glass flex flex-col p-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Wertentwicklung</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">{tr("Wertentwicklung")}</div>
           <div className={`num mt-2 text-[22px] font-extrabold leading-none ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
             {hasDelta ? `${delta24 >= 0 ? '+' : '−'}${Math.abs(deltaPct).toFixed(1).replace('.', ',')} %` : '—'}
           </div>
           <div className="text-[10px] font-semibold text-dim">
-            {hasDelta ? `(${deltaLabel})` : 'keine Historie'}
+            {hasDelta ? `(${deltaLabel})` : tr("keine Historie")}
           </div>
           <div className="mt-auto flex justify-end pt-2">
             <div className="w-full">
@@ -1364,7 +1364,7 @@ export default function HomeDashboard({
       {recent.length > 0 && (
         <section className="mt-7 glass p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-bold tracking-tight">Zuletzt hinzugefügt</h2>
+            <h2 className="text-[13px] font-bold tracking-tight">{tr("Zuletzt hinzugefügt")}</h2>
             <button
               onClick={onShowAll}
               className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim transition hover:text-foreground"
@@ -1427,7 +1427,7 @@ export default function HomeDashboard({
             className="flex w-full items-center justify-between gap-3 p-4 text-left transition active:scale-[0.99]"
           >
             <div className="min-w-0">
-              <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
+              <h2 className="text-[15px] font-bold tracking-tight">{tr("Wertverteilung")}</h2>
               <p className="mt-0.5 truncate text-[11px] text-dim">
                 Nach Sprache, Graded/Roh &amp; Top-Sets · {fmtEur(dist.totalV)}
               </p>
@@ -1525,7 +1525,7 @@ export default function HomeDashboard({
             <Layers size={21} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-extrabold">Deckbau</span>
+            <span className="block text-[15px] font-extrabold">{tr("Deckbau")}</span>
             <span className="mt-0.5 block text-[11px] leading-snug text-dim">
               Decks aus deiner Sammlung bauen · 60-Karten-Check, Kopienlimit &amp; fehlende Kopien
             </span>
@@ -1539,10 +1539,10 @@ export default function HomeDashboard({
       {/* Wunschliste – eigene Kategorie unten */}
       <section className="mt-7 glass p-4">
         <div className="relative flex items-center justify-between gap-2">
-          <h2 className="text-[15px] font-bold tracking-tight">Wunschliste</h2>
+          <h2 className="text-[15px] font-bold tracking-tight">{tr("Wunschliste")}</h2>
           {onShowWishlist && (
             <button onClick={onShowWishlist} className="text-[11px] font-bold text-primary">
-              {wishes.length > 0 ? `${wishes.length} ${wishes.length === 1 ? 'Karte' : 'Karten'} fehlen ›` : 'Alle anzeigen ›'}
+              {wishes.length > 0 ? `${wishes.length} ${wishes.length === 1 ? 'Karte' : 'Karten'} fehlen ›` : tr("Alle anzeigen ›")}
             </button>
           )}
         </div>
@@ -1604,7 +1604,7 @@ export default function HomeDashboard({
                     </span>
                     <span
                       role="button"
-                      aria-label="Von Wunschliste entfernen"
+                      aria-label={tr("Von Wunschliste entfernen")}
                       onClick={(ev) => {
                         ev.stopPropagation();
                         onToggleWishlist?.(c);
@@ -1631,7 +1631,7 @@ export default function HomeDashboard({
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-light" />
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Hinweise</h2>
+              <h2 className="text-lg font-bold">{tr("Hinweise")}</h2>
               <button
                 onClick={() => setHintsOpen(false)}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-light text-dim"

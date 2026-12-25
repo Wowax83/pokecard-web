@@ -134,7 +134,7 @@ export default function CollectionList({
     }
   };
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
-  const { cardName, t } = useLanguage();
+  const { cardName, t, tr } = useLanguage();
 
   if (selectedCard) {
     // Live-Daten aus der neu geladenen Liste (z. B. Graded-Preis nach Grade-Wechsel),
@@ -401,7 +401,7 @@ export default function CollectionList({
     )
       .concat(c.edition === '1st' ? ['1. Edition'] : [])
       .concat(c.variant ? [variantName(c.variant)] : [])
-      .concat(c.sealed ? ['Versiegelt'] : [])
+      .concat(c.sealed ? [tr("Versiegelt")] : [])
       .filter(Boolean)
       .join(' · ');
     const details = variant ? (c.set_name ? `${variant} · ${c.set_name}` : variant) : c.set_name || '';
@@ -484,7 +484,7 @@ export default function CollectionList({
               selectMode ? 'bg-primary text-background' : 'border border-edge bg-surface text-dim'
             }`}
           >
-            {selectMode ? 'Fertig' : 'Auswählen'}
+            {selectMode ? 'Fertig' : tr("Auswählen")}
           </button>
         </div>
       )}
@@ -492,7 +492,7 @@ export default function CollectionList({
         <div className="mx-4 mb-2 mt-2 rounded-2xl border border-primary/30 bg-surface p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold">{selectedIds.size} ausgewählt</span>
-            <span className="text-[10px] text-dim">Tippen zum Aus-/Abwählen</span>
+            <span className="text-[10px] text-dim">{tr("Tippen zum Aus-/Abwählen")}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button
@@ -761,7 +761,7 @@ export default function CollectionList({
                         }}
                         aria-label={
                           !!main.card_id && !!wishlistIds?.has(main.card_id)
-                            ? 'Von Wunschliste entfernen'
+                            ? tr("Von Wunschliste entfernen")
                             : 'Zur Wunschliste'
                         }
                         className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-light"

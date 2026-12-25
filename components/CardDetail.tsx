@@ -144,7 +144,7 @@ export default function CardDetail<T extends CardDetailData>({
   }) => void;
 }) {
   const swipe = useSwipeBack(onBack);
-  const { cardName, t } = useLanguage();
+  const { cardName, t, tr } = useLanguage();
   const [pp, setPp] = useState<string>(() => {
     const cur = purchasePrice ?? card.purchase_price ?? 0;
     return cur > 0 ? String(cur).replace('.', ',') : '';
@@ -225,7 +225,7 @@ export default function CardDetail<T extends CardDetailData>({
           {onToggleWishlist && (
             <button
               onClick={onToggleWishlist}
-              aria-label={wishlisted ? 'Von Wunschliste entfernen' : 'Als Favorit merken'}
+              aria-label={wishlisted ? tr("Von Wunschliste entfernen") : tr("Als Favorit merken")}
               className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 shadow-lg backdrop-blur-sm transition active:scale-90 ${
                 wishlisted ? 'text-red-500' : 'text-white'
               }`}
@@ -278,7 +278,7 @@ export default function CardDetail<T extends CardDetailData>({
               : card.stamp === 'promo'
                 ? 'Promo-Stempel'
                 : '',
-          card.sealed ? 'Versiegelt' : '',
+          card.sealed ? tr("Versiegelt") : '',
           card.grade,
         ].filter(Boolean) as string[];
         if (bits.length === 0) return null;
@@ -360,7 +360,7 @@ export default function CardDetail<T extends CardDetailData>({
                 <span className="font-semibold text-foreground">
                   {(v.quantity || 1) > 1 ? `${v.quantity}× ` : ''}
                 </span>
-                {v.language === 'EN' ? 'Englisch' : v.language === 'DE' ? 'Deutsch' : v.language || '—'} ·{' '}
+                {v.language === 'EN' ? tr("Englisch") : v.language === 'DE' ? tr("Deutsch") : v.language || '—'} ·{' '}
                 {v.grade || 'ungraded'}
                 {v.edition === '1st' ? ` · ${t('detail.firstEdition')}` : ''}
                 {v.variant === 'normal' ? ' · Normal' : v.variant === 'holo' ? ' · Holo' : v.variant === 'reverse' ? ' · Reverse Holo' : ''}
@@ -372,7 +372,7 @@ export default function CardDetail<T extends CardDetailData>({
       )}
 
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm font-semibold text-dim">Preise</span>
+        <span className="text-sm font-semibold text-dim">{tr("Preise")}</span>
         <span className="rounded bg-loss/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-loss">
           Live
         </span>
@@ -402,7 +402,7 @@ export default function CardDetail<T extends CardDetailData>({
             {down ? '↓' : '↑'} {down ? '-' : '+'}
             {fmtEur(Math.abs(absChange))} ({change.toFixed(0)}%)
           </span>
-          <span className="text-xs text-dim">letzte 30 Tage</span>
+          <span className="text-xs text-dim">{tr("letzte 30 Tage")}</span>
         </div>
       </div>
 
@@ -464,7 +464,7 @@ export default function CardDetail<T extends CardDetailData>({
               const hasEn = (card.price_en || 0) > 0;
               if (pe > 0) {
                 if (!hasDe && !hasEn) {
-                  out.push(['Marktpreis (allgemein)', pe, true]);
+                  out.push([tr("Marktpreis (allgemein)"), pe, true]);
                 } else {
                   if (!hasDe) out.push(['🇩🇪 Deutsch ≈', pe, true]);
                   if (!hasEn) out.push(['🇬🇧 Englisch ≈', pe, true]);
@@ -573,7 +573,7 @@ export default function CardDetail<T extends CardDetailData>({
       {(wishlisted || onTargetPriceChange) && (
         <div className="mt-4 panel p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-foreground">Wunschlisten-Zielpreis (€)</span>
+            <span className="text-sm font-semibold text-foreground">{tr("Wunschlisten-Zielpreis (€)")}</span>
             {(() => {
               const tpv = targetPrice ?? card.target_price ?? 0;
               return tpv > 0 && price > 0 && price <= tpv ? (
@@ -686,13 +686,13 @@ export default function CardDetail<T extends CardDetailData>({
       {onGradeChange ? (
         <div className="mt-4 panel px-4 py-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-dim">Grading</span>
+            <span className="text-sm font-semibold text-dim">{tr("Grading")}</span>
             {card.grade ? (
               <span className="scale-110">
                 <GradeBadge grade={card.grade} />
               </span>
             ) : (
-              <span className="text-[11px] font-semibold text-dim">Ungraded</span>
+              <span className="text-[11px] font-semibold text-dim">{tr("Ungraded")}</span>
             )}
           </div>
           <div className="mt-3">
@@ -714,7 +714,7 @@ export default function CardDetail<T extends CardDetailData>({
         <div className="mt-4 panel p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-foreground">
-              {card.wishlist ? 'Gesuch aufgeben' : 'Verkauf & Tausch'}
+              {card.wishlist ? tr("Gesuch aufgeben") : tr("Verkauf & Tausch")}
             </span>
             {!!(card.for_sale || card.for_trade) && (
               <button
@@ -786,7 +786,7 @@ export default function CardDetail<T extends CardDetailData>({
           )}
           {!!card.for_sale && (
             <div className="mt-2.5 flex items-center gap-2">
-              <span className="text-[11px] text-dim">Verkaufspreis (€)</span>
+              <span className="text-[11px] text-dim">{tr("Verkaufspreis (€)")}</span>
               <input
                 key={`sp-${card.card_id}-${card.sale_price || 0}`}
                 type="number"
@@ -819,7 +819,7 @@ export default function CardDetail<T extends CardDetailData>({
               <Package size={15} />
             </span>
             <div className="min-w-0">
-              <div className="text-sm font-semibold">Versiegelt</div>
+              <div className="text-sm font-semibold">{tr("Versiegelt")}</div>
               <div className="text-[11px] text-dim">Originalverpackung (z. B. Promo-Folientüte)</div>
             </div>
           </div>
@@ -827,7 +827,7 @@ export default function CardDetail<T extends CardDetailData>({
             <button
               role="switch"
               aria-checked={!!card.sealed}
-              aria-label="Versiegelt"
+              aria-label={tr("Versiegelt")}
               onClick={() => onSealedChange(!card.sealed)}
               className={`relative h-7 w-12 shrink-0 rounded-full ring-1 ring-inset transition-colors ${
                 card.sealed ? 'bg-primary/90 ring-primary/40' : 'bg-surface-light ring-edge'
@@ -858,7 +858,7 @@ export default function CardDetail<T extends CardDetailData>({
           v === 'normal' ? 'Normal' : v === 'holo' ? 'Holo' : v === 'reverse' ? 'Reverse Holo' : v;
         return (
           <div className="mt-4 panel px-4 py-3">
-            <div className="text-sm font-semibold text-dim">Druckvariante</div>
+            <div className="text-sm font-semibold text-dim">{tr("Druckvariante")}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {list.map((v) => (
                 <button

@@ -443,6 +443,388 @@ const NL: Record<string, string> = {
   "settings.en": "Engels",
 };
 
+
+const UI_PHRASES: Record<string, Record<string,string>> = {
+  "Gesamtwert deiner Sammlung": {
+    "en": "Total value of your collection",
+    "es": "Valor total de tu colección",
+    "fr": "Valeur totale de votre collection",
+    "it": "Valore totale della tua collezione",
+    "nl": "Totale waarde van je collectie"
+  },
+  "Vorschau meiner Karten": {
+    "en": "Preview of my cards",
+    "es": "Vista previa de mis cartas",
+    "fr": "Aperçu de mes cartes",
+    "it": "Anteprima delle mie carte",
+    "nl": "Voorbeeld van mijn kaarten"
+  },
+  "Wertentwicklung": {
+    "en": "Value development",
+    "es": "Evolución del valor",
+    "fr": "Évolution de la valeur",
+    "it": "Andamento del valore",
+    "nl": "Waardeontwikkeling"
+  },
+  "Preisverlauf": {
+    "en": "Price history",
+    "es": "Historial de precios",
+    "fr": "Historique des prix",
+    "it": "Storico prezzi",
+    "nl": "Prijsgeschiedenis"
+  },
+  "Preisverlauf ansehen": {
+    "en": "View price history",
+    "es": "Ver historial de precios",
+    "fr": "Voir l’historique des prix",
+    "it": "Vedi storico prezzi",
+    "nl": "Prijsgeschiedenis bekijken"
+  },
+  "Zuletzt hinzugefügt": {
+    "en": "Recently added",
+    "es": "Añadido recientemente",
+    "fr": "Ajouté récemment",
+    "it": "Aggiunto di recente",
+    "nl": "Onlangs toegevoegd"
+  },
+  "Wunschliste": {
+    "en": "Wishlist",
+    "es": "Lista de deseos",
+    "fr": "Liste de souhaits",
+    "it": "Lista dei desideri",
+    "nl": "Verlanglijst"
+  },
+  "Alle anzeigen": {
+    "en": "Show all",
+    "es": "Ver todas",
+    "fr": "Tout afficher",
+    "it": "Mostra tutte",
+    "nl": "Alles tonen"
+  },
+  "Alle anzeigen ›": {
+    "en": "Show all ›",
+    "es": "Ver todas ›",
+    "fr": "Tout afficher ›",
+    "it": "Mostra tutte ›",
+    "nl": "Alles tonen ›"
+  },
+  "Wertverteilung": {
+    "en": "Value distribution",
+    "es": "Distribución de valor",
+    "fr": "Répartition de la valeur",
+    "it": "Distribuzione del valore",
+    "nl": "Waardeverdeling"
+  },
+  "Tauschbörse": {
+    "en": "Trade market",
+    "es": "Mercado de intercambio",
+    "fr": "Bourse d’échange",
+    "it": "Mercato scambi",
+    "nl": "Ruilbeurs"
+  },
+  "Deckbau": {
+    "en": "Deck builder",
+    "es": "Constructor de mazos",
+    "fr": "Constructeur de decks",
+    "it": "Costruttore mazzi",
+    "nl": "Deckbouwer"
+  },
+  "Pre-Grading": {
+    "en": "Pre-grading",
+    "es": "Pre-graduación",
+    "fr": "Pré-gradation",
+    "it": "Pre-gradazione",
+    "nl": "Pre-grading"
+  },
+  "Hinweise": {
+    "en": "Tips",
+    "es": "Consejos",
+    "fr": "Conseils",
+    "it": "Suggerimenti",
+    "nl": "Tips"
+  },
+  "Kollektionsfortschritt": {
+    "en": "Collection progress",
+    "es": "Progreso de colección",
+    "fr": "Progression de la collection",
+    "it": "Progressi collezione",
+    "nl": "Collectievoortgang"
+  },
+  "Sammlungsfortschritt": {
+    "en": "Collection progress",
+    "es": "Progreso de colección",
+    "fr": "Progression de la collection",
+    "it": "Progressi collezione",
+    "nl": "Collectievoortgang"
+  },
+  "in deinen Sets": {
+    "en": "in your sets",
+    "es": "en tus sets",
+    "fr": "dans tes séries",
+    "it": "nei tuoi set",
+    "nl": "in je sets"
+  },
+  "Leer – tippe auf das": {
+    "en": "Empty – tap the",
+    "es": "Vacío – toca",
+    "fr": "Vide – touche",
+    "it": "Vuoto – tocca",
+    "nl": "Leeg – tik op"
+  },
+  "bei einer Karte, um sie hinzuzufügen.": {
+    "en": "on a card to add it.",
+    "es": "una carta para añadirla.",
+    "fr": "une carte pour l’ajouter.",
+    "it": "una carta per aggiungerla.",
+    "nl": "een kaart om toe te voegen."
+  },
+  "Keine neuen Hinweise – Zielpreise bei Wunschkarten setzen oder Preisbewegungen abwarten.": {
+    "en": "No new tips – set target prices on wishlist cards or wait for price movements.",
+    "es": "Sin consejos nuevos: fija precios objetivo en deseos o espera movimientos de precio.",
+    "fr": "Aucun nouveau conseil – définis des prix cibles sur tes envies ou attends des mouvements.",
+    "it": "Nessun nuovo suggerimento – imposta prezzi obiettivo o attendi movimenti.",
+    "nl": "Geen nieuwe tips – stel doelprijzen in of wacht op prijsbewegingen."
+  },
+  "Noch keine Karten in der Sammlung.": {
+    "en": "No cards in the collection yet.",
+    "es": "Aún no hay cartas en la colección.",
+    "fr": "Aucune carte dans la collection pour l’instant.",
+    "it": "Ancora nessuna carta nella collezione.",
+    "nl": "Nog geen kaarten in de collectie."
+  },
+  "Keine gegradeten Karten in der Sammlung.": {
+    "en": "No graded cards in the collection.",
+    "es": "No hay cartas graduadas en la colección.",
+    "fr": "Aucune carte gradée dans la collection.",
+    "it": "Nessuna carta gradata nella collezione.",
+    "nl": "Geen graded kaarten in de collectie."
+  },
+  "Keine Dubletten vorhanden.": {
+    "en": "No duplicates found.",
+    "es": "No hay duplicados.",
+    "fr": "Aucun doublon.",
+    "it": "Nessun doppione.",
+    "nl": "Geen duplicaten."
+  },
+  "keine Historie": {
+    "en": "no history",
+    "es": "sin historial",
+    "fr": "aucun historique",
+    "it": "nessuno storico",
+    "nl": "geen historie"
+  },
+  "Noch keine Karten.": {
+    "en": "No cards yet.",
+    "es": "Aún no hay cartas.",
+    "fr": "Aucune carte pour l’instant.",
+    "it": "Ancora nessuna carta.",
+    "nl": "Nog geen kaarten."
+  },
+  "Auswählen": {
+    "en": "Select",
+    "es": "Seleccionar",
+    "fr": "Sélectionner",
+    "it": "Seleziona",
+    "nl": "Selecteren"
+  },
+  "Tippen zum Aus-/Abwählen": {
+    "en": "Tap to select/deselect",
+    "es": "Toca para seleccionar/deseleccionar",
+    "fr": "Touche pour sélectionner/désélectionner",
+    "it": "Tocca per selezionare/deselezionare",
+    "nl": "Tik om te selecteren/deselecteren"
+  },
+  "Verlauf vergleichen (2–3)": {
+    "en": "Compare history (2–3)",
+    "es": "Comparar historial (2–3)",
+    "fr": "Comparer l’historique (2–3)",
+    "it": "Confronta storico (2–3)",
+    "nl": "Geschiedenis vergelijken (2–3)"
+  },
+  "Löschen": {
+    "en": "Delete",
+    "es": "Eliminar",
+    "fr": "Supprimer",
+    "it": "Elimina",
+    "nl": "Verwijderen"
+  },
+  "Nein": {
+    "en": "No",
+    "es": "No",
+    "fr": "Non",
+    "it": "No",
+    "nl": "Nee"
+  },
+  "mit Kaufpreis": {
+    "en": "with purchase price",
+    "es": "con precio de compra",
+    "fr": "avec prix d’achat",
+    "it": "con prezzo d’acquisto",
+    "nl": "met aankoopprijs"
+  },
+  "Stempel": {
+    "en": "Stamp",
+    "es": "Sello",
+    "fr": "Tampon",
+    "it": "Timbro",
+    "nl": "Stempel"
+  },
+  "Grading entfernen": {
+    "en": "Remove grading",
+    "es": "Quitar graduación",
+    "fr": "Retirer la gradation",
+    "it": "Rimuovi gradazione",
+    "nl": "Grading verwijderen"
+  },
+  "Preise": {
+    "en": "Prices",
+    "es": "Precios",
+    "fr": "Prix",
+    "it": "Prezzi",
+    "nl": "Prijzen"
+  },
+  "Preisquelle & Belastbarkeit": {
+    "en": "Price source & reliability",
+    "es": "Fuente y fiabilidad del precio",
+    "fr": "Source et fiabilité du prix",
+    "it": "Fonte e affidabilità del prezzo",
+    "nl": "Prijsbron & betrouwbaarheid"
+  },
+  "Preise nach Variante & Sprache": {
+    "en": "Prices by variant & language",
+    "es": "Precios por variante e idioma",
+    "fr": "Prix par variante et langue",
+    "it": "Prezzi per variante e lingua",
+    "nl": "Prijzen per variant & taal"
+  },
+  "Marktpreis (allgemein)": {
+    "en": "Market price (general)",
+    "es": "Precio de mercado (general)",
+    "fr": "Prix du marché (général)",
+    "it": "Prezzo di mercato (generale)",
+    "nl": "Marktprijs (algemeen)"
+  },
+  "Deutsch": {
+    "en": "German",
+    "es": "Alemán",
+    "fr": "Allemand",
+    "it": "Tedesco",
+    "nl": "Duits"
+  },
+  "Englisch": {
+    "en": "English",
+    "es": "Inglés",
+    "fr": "Anglais",
+    "it": "Inglese",
+    "nl": "Engels"
+  },
+  "eBay-Verkäufe ansehen": {
+    "en": "View eBay sales",
+    "es": "Ver ventas en eBay",
+    "fr": "Voir les ventes eBay",
+    "it": "Vedi vendite eBay",
+    "nl": "eBay-verkopen bekijken"
+  },
+  "Cardmarket öffnen": {
+    "en": "Open Cardmarket",
+    "es": "Abrir Cardmarket",
+    "fr": "Ouvrir Cardmarket",
+    "it": "Apri Cardmarket",
+    "nl": "Cardmarket openen"
+  },
+  "Druckvariante": {
+    "en": "Print variant",
+    "es": "Variante de impresión",
+    "fr": "Variante d’impression",
+    "it": "Variante di stampa",
+    "nl": "Drukvariant"
+  },
+  "Grading": {
+    "en": "Grading",
+    "es": "Graduación",
+    "fr": "Gradation",
+    "it": "Gradazione",
+    "nl": "Grading"
+  },
+  "Ungraded": {
+    "en": "Ungraded",
+    "es": "Sin graduar",
+    "fr": "Non gradée",
+    "it": "Non gradata",
+    "nl": "Ongraded"
+  },
+  "Versiegelt": {
+    "en": "Sealed",
+    "es": "Sellada",
+    "fr": "Scellée",
+    "it": "Sigillata",
+    "nl": "Verzegeld"
+  },
+  "Verkauf erfassen": {
+    "en": "Record sale",
+    "es": "Registrar venta",
+    "fr": "Enregistrer une vente",
+    "it": "Registra vendita",
+    "nl": "Verkoop vastleggen"
+  },
+  "Verkaufspreis (€)": {
+    "en": "Sale price (€)",
+    "es": "Precio de venta (€)",
+    "fr": "Prix de vente (€)",
+    "it": "Prezzo di vendita (€)",
+    "nl": "Verkoopprijs (€)"
+  },
+  "Wunschlisten-Zielpreis (€)": {
+    "en": "Wishlist target price (€)",
+    "es": "Precio objetivo (€)",
+    "fr": "Prix cible souhaité (€)",
+    "it": "Prezzo obiettivo (€)",
+    "nl": "Doelprijs verlanglijst (€)"
+  },
+  "Ziel erreicht ✓": {
+    "en": "Target reached ✓",
+    "es": "Objetivo alcanzado ✓",
+    "fr": "Objectif atteint ✓",
+    "it": "Obiettivo raggiunto ✓",
+    "nl": "Doel bereikt ✓"
+  },
+  "Gesuch aufgeben": {
+    "en": "Post a wanted ad",
+    "es": "Publicar una búsqueda",
+    "fr": "Publier une recherche",
+    "it": "Pubblica una ricerca",
+    "nl": "Gezocht plaatsen"
+  },
+  "Verkauf & Tausch": {
+    "en": "Sale & trade",
+    "es": "Venta e intercambio",
+    "fr": "Vente et échange",
+    "it": "Vendita e scambio",
+    "nl": "Verkoop & ruil"
+  },
+  "letzte 30 Tage": {
+    "en": "last 30 days",
+    "es": "últimos 30 días",
+    "fr": "30 derniers jours",
+    "it": "ultimi 30 giorni",
+    "nl": "laatste 30 dagen"
+  },
+  "Als Favorit merken": {
+    "en": "Add to wishlist",
+    "es": "Añadir a deseos",
+    "fr": "Ajouter aux envies",
+    "it": "Aggiungi ai desideri",
+    "nl": "Aan verlanglijst toevoegen"
+  },
+  "Von Wunschliste entfernen": {
+    "en": "Remove from wishlist",
+    "es": "Quitar de deseos",
+    "fr": "Retirer des envies",
+    "it": "Rimuovi dai desideri",
+    "nl": "Van verlanglijst verwijderen"
+  }
+};
+
 const DICTS: Record<Lang, Record<string, string>> = { de: DE, en: EN, es: ES, fr: FR, it: IT, nl: NL };
 
 function readLang(key: string, def: Lang): Lang {
@@ -473,6 +855,7 @@ interface LangContextValue {
   setAppLang: (l: Lang) => void;
   setCardLang: (l: CardLang) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
+  tr: (deText: string) => string;
   cardName: (name: string, nameEn?: string) => string;
 }
 
@@ -514,12 +897,19 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return s;
   };
 
+  const tr = (deText: string): string => {
+    if (appLang === 'de') return deText;
+    const row = UI_PHRASES[deText];
+    if (!row) return deText;
+    return (row as Record<string, string>)[appLang] || deText;
+  };
+
   const cardName = (name: string, nameEn?: string) =>
     cardLang === 'en' ? nameEn || name : name;
 
   return (
     <LangContext.Provider
-      value={{ appLang, cardLang, setAppLang, setCardLang, t, cardName }}
+      value={{ appLang, cardLang, setAppLang, setCardLang, t, tr, cardName }}
     >
       {children}
     </LangContext.Provider>
