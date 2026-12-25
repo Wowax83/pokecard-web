@@ -135,6 +135,13 @@ export function toggleOpTradeInterest(id: number): Promise<{ ok: boolean; active
   return req(`/api/op/trade/offers/${id}/interest`, { method: 'POST' });
 }
 
+export interface OpTradeThread { id: number; offer_id: number; offer_user_id: number; interest_user_id: number; kind: string; offer_status: string; name: string; card_set_id: string; image_url: string; price_eur: number; offer_user: string; interest_user: string; last_message: string | null; last_at: string | null; is_owner: boolean }
+export interface OpTradeMessage { id: number; sender_id: number; body: string; created_at: string; username?: string; mine: boolean }
+export function startOpTradeThread(offerId: number): Promise<{ ok: boolean; thread_id: number; error?: string }> { return req(`/api/op/trade/offers/${offerId}/thread`, { method: 'POST' }); }
+export function listOpTradeThreads(): Promise<OpTradeThread[]> { return req('/api/op/trade/threads'); }
+export function getOpTradeMessages(threadId: number): Promise<OpTradeMessage[]> { return req(`/api/op/trade/threads/${threadId}/messages`); }
+export function sendOpTradeMessage(threadId: number, body: string): Promise<{ ok: boolean }> { return req(`/api/op/trade/threads/${threadId}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body }) }); }
+
 export async function scanOpCard(file: Blob): Promise<import('@/types').SearchResult> {
   const fd = new FormData();
   fd.append('file', file, 'scan.jpg');

@@ -10,7 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -46,7 +46,11 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
   const [deck, setDeck] = useState<OpDeckDetail | null>(null);
   const [newDeckName, setNewDeckName] = useState('');
   const [offers, setOffers] = useState<OpTradeOffer[]>([]);
-  const [tradeFilter, setTradeFilter] = useState<'all' | 'mine'>('all');
+  const [tradeFilter, setTradeFilter] = useState<'all' | 'mine' | 'chats'>('all');
+  const [threads, setThreads] = useState<OpTradeThread[]>([]);
+  const [chat, setChat] = useState<OpTradeThread | null>(null);
+  const [chatMsgs, setChatMsgs] = useState<OpTradeMessage[]>([]);
+  const [chatText, setChatText] = useState('');
   const [tradeKind, setTradeKind] = useState<'offer' | 'wanted'>('offer');
   const [tradeCardId, setTradeCardId] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('value');
@@ -187,6 +191,12 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
 
   const loadOffers = useCallback(async () => {
     try { setOffers(await listOpTradeOffers()); } catch { setOffers([]); }
+    try { setThreads(await listOpTradeThreads()); } catch { setThreads([]); }
+  }, []);
+
+  const openChat = useCallback(async (t: OpTradeThread) => {
+    setChat(t); setChatMsgs([]);
+    try { setChatMsgs(await getOpTradeMessages(t.id)); } catch { setChatMsgs([]); }
   }, []);
 
   useEffect(() => {
@@ -494,10 +504,11 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
             <div className="flex gap-1.5">
               <button onClick={() => setTradeFilter('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'all' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Alle ({offers.length})</button>
               <button onClick={() => setTradeFilter('mine')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'mine' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Meine ({offers.filter((o) => o.is_mine).length})</button>
+              <button onClick={() => setTradeFilter('chats')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'chats' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Chats ({threads.length})</button>
               <button onClick={loadOffers} className="ml-auto rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/60">Aktualisieren</button>
             </div>
             <div className="space-y-1.5">
-              {offers.filter((o) => tradeFilter === 'all' || o.is_mine).map((o) => (
+              {tradeFilter !== 'chats' && offers.filter((o) => tradeFilter === 'all' || o.is_mine).map((o) => (
                 <div key={o.id} className="flex items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={o.image_url} alt={o.name} className="h-[54px] w-[39px] shrink-0 rounded object-cover" />
@@ -514,18 +525,46 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
                     {o.is_mine ? (
                       <button onClick={() => deleteOpTradeOffer(o.id).then(loadOffers)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
                     ) : (
-                      <button
-                        onClick={() => toggleOpTradeInterest(o.id).then(loadOffers)}
-                        className={`rounded-lg px-2 py-1 text-[9px] font-bold ${o.interested_by_me ? 'bg-emerald-500/20 text-emerald-300' : 'bg-background text-foreground/60'}`}
-                      >
-                        {o.interested_by_me ? 'Interessiert ✓' : 'Interesse'} {o.interest_count > 0 ? `(${o.interest_count})` : ''}
-                      </button>
+                      <>
+                        <button
+                          onClick={() => toggleOpTradeInterest(o.id).then(loadOffers)}
+                          className={`rounded-lg px-2 py-1 text-[9px] font-bold ${o.interested_by_me ? 'bg-emerald-500/20 text-emerald-300' : 'bg-background text-foreground/60'}`}
+                        >
+                          {o.interested_by_me ? 'Interessiert ✓' : 'Interesse'} {o.interest_count > 0 ? `(${o.interest_count})` : ''}
+                        </button>
+                        <button
+                          onClick={() => startOpTradeThread(o.id).then(async (r) => {
+                            if (!r.ok) throw new Error(r.error || 'Chat fehlgeschlagen');
+                            const ts = await listOpTradeThreads(); setThreads(ts);
+                            const t = ts.find((x) => x.id === r.thread_id);
+                            if (t) openChat(t);
+                          }).catch((e) => setNotice(e instanceof Error ? e.message : 'Chat fehlgeschlagen'))}
+                          className="rounded-lg bg-background px-2 py-1 text-[9px] font-bold text-primary"
+                        >
+                          Chat
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
               ))}
-              {offers.filter((o) => tradeFilter === 'all' || o.is_mine).length === 0 && (
+              {tradeFilter !== 'chats' && offers.filter((o) => tradeFilter === 'all' || o.is_mine).length === 0 && (
                 <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Angebote vorhanden.</div>
+              )}
+              {tradeFilter === 'chats' && threads.map((t) => (
+                <button key={t.id} onClick={() => openChat(t)} className="flex w-full items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2 text-left">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={t.image_url} alt={t.name} className="h-[48px] w-[34px] shrink-0 rounded object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-extrabold">{t.name}</div>
+                    <div className="truncate text-[9px] text-foreground/45">{t.is_owner ? `mit ${t.interest_user || 'Trainer'}` : `Angebot von ${t.offer_user || 'Trainer'}`} · {t.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</div>
+                    <div className="truncate text-[10px] text-foreground/65">{t.last_message || 'Noch keine Nachricht'}</div>
+                  </div>
+                  <span className="shrink-0 text-[9px] text-foreground/40">{(t.last_at || '').slice(5, 16).replace('T', ' ')}</span>
+                </button>
+              ))}
+              {tradeFilter === 'chats' && threads.length === 0 && (
+                <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Chats.</div>
               )}
             </div>
           </div>
@@ -672,6 +711,51 @@ export default function OnePieceApp({ initialTab = 'collection' }: { initialTab?
           </div>
         )}
       </div>
+
+      {chat && (
+        <div className="fixed inset-0 z-[85] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setChat(null)}>
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl border border-edge bg-background p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="truncate text-[12px] font-extrabold">{chat.name}</div>
+                <div className="text-[9px] text-foreground/45">{chat.kind === 'wanted' ? 'Gesucht' : 'Bietet an'} · {chat.is_owner ? `mit ${chat.interest_user || 'Trainer'}` : `von ${chat.offer_user || 'Trainer'}`}</div>
+              </div>
+              <button onClick={() => setChat(null)} className="rounded-full bg-surface p-2 text-foreground/70"><X size={15} /></button>
+            </div>
+            <div className="mt-3 min-h-[160px] flex-1 space-y-1.5 overflow-y-auto overscroll-y-contain">
+              {chatMsgs.length === 0 && <div className="py-8 text-center text-[11px] text-foreground/45">Noch keine Nachrichten – schreib zuerst.</div>}
+              {chatMsgs.map((m) => (
+                <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-[11px] ${m.mine ? 'ml-auto bg-primary/20 text-foreground' : 'bg-surface text-foreground/85'}`}>
+                  <div className="whitespace-pre-wrap">{m.body}</div>
+                  <div className="mt-0.5 text-[8px] text-foreground/40">{m.username || ''} · {(m.created_at || '').slice(11, 16)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 flex gap-1.5">
+              <input
+                value={chatText}
+                onChange={(e) => setChatText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && chatText.trim()) {
+                    sendOpTradeMessage(chat.id, chatText.trim()).then(async () => { setChatText(''); setChatMsgs(await getOpTradeMessages(chat.id)); loadOffers(); }).catch(() => {});
+                  }
+                }}
+                placeholder="Nachricht schreiben …"
+                className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none"
+              />
+              <button
+                onClick={() => {
+                  if (!chatText.trim()) return;
+                  sendOpTradeMessage(chat.id, chatText.trim()).then(async () => { setChatText(''); setChatMsgs(await getOpTradeMessages(chat.id)); loadOffers(); }).catch(() => {});
+                }}
+                className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
+              >
+                Senden
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {detail && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setDetail(null)}>
