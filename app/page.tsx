@@ -42,6 +42,7 @@ import PriceHistoryView from '@/components/PriceHistoryView';
 import InventoryReport from '@/components/InventoryReport';
 import TcgSwitcher, { type TcgId } from '@/components/TcgSwitcher';
 import OnePieceApp from '@/components/OnePieceApp';
+import { scanOpCard, addOpEntry } from '@/lib/opApi';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -430,8 +431,22 @@ export default function Home() {
             }}
             onOpenInventoryReport={() => setReportOpen(true)}
           />
+        ) : tab === 'scan' ? (
+          <CameraScanner
+            scanOverride={scanOpCard}
+            onClose={() => setTab('home')}
+            onResult={async (r, opts) => {
+              try {
+                await addOpEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist });
+                setNotice('One-Piece-Karte hinzugefügt');
+                setTab('home');
+              } catch (e) {
+                setNotice(e instanceof Error ? e.message : 'Hinzufügen fehlgeschlagen');
+              }
+            }}
+          />
         ) : (
-          <OnePieceApp initialTab={tab === 'pokedex' || tab === 'scan' ? 'catalog' : 'collection'} />
+          <OnePieceApp initialTab={tab === 'pokedex' ? 'catalog' : 'collection'} />
         )}
         <BottomNav active={tab} onChange={(next) => setTab(next)} />
       </div>

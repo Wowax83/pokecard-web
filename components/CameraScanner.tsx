@@ -19,12 +19,14 @@ export default function CameraScanner({
   onResult,
   onAddMany,
   onClose,
+  scanOverride,
 }: {
   onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean }) => void;
   onAddMany?: (
     items: { card: SearchResult; opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean } }[],
   ) => Promise<void> | void;
   onClose?: () => void;
+  scanOverride?: (blob: Blob) => Promise<SearchResult>;
 }) {
   const { tr } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -150,7 +152,7 @@ export default function CameraScanner({
       try {
         const blob = await grabBlob(1000, 0.82, true);
         if (!blob) return;
-        const result = await scanCard(blob);
+        const result = await (scanOverride ? scanOverride(blob) : scanCard(blob));
         const now = Date.now();
         const conf = result.confidence ?? 0;
         const prev = lastAutoMatchRef.current;
@@ -359,7 +361,7 @@ export default function CameraScanner({
     setStatus(tr(tr("Erkenne Karte …")));
     setBusy(true);
     try {
-      const result = await scanCard(blob);
+      const result = await (scanOverride ? scanOverride(blob) : scanCard(blob));
       setStatus(`${tr("Erkannt:")} ${result.name} · ${result.set_name}`);
       setCount((c) => c + 1);
       setPendingCard(result);

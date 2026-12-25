@@ -89,6 +89,19 @@ export function deleteOpEntry(id: number): Promise<{ ok: boolean }> {
   return req(`/api/op/collection/${id}`, { method: 'DELETE' });
 }
 
+export async function scanOpCard(file: Blob): Promise<import('@/types').SearchResult> {
+  const fd = new FormData();
+  fd.append('file', file, 'scan.jpg');
+  const r = await fetch(`${API_URL}/api/op/scan`, {
+    method: 'POST',
+    body: fd,
+    headers: authHeaders(),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((data as { error?: string }).error || 'Karte nicht erkannt');
+  return data as import('@/types').SearchResult;
+}
+
 export function fmtOpEur(v: number): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0);
 }
