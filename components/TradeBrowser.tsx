@@ -95,6 +95,17 @@ export default function TradeBrowser({
   } | null;
 }) {
   const { tr } = useLanguage();
+  // Hintergrund-Seite sperren: nur die Tauschbörse selbst scrollt
+  useEffect(() => {
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+    };
+  }, []);
   const [tab, setTab] = useState<'market' | 'mine' | 'chats'>(initialTab);
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [threads, setThreads] = useState<TradeThread[]>([]);
@@ -497,7 +508,7 @@ export default function TradeBrowser({
 
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050a14]/97 pb-10 backdrop-blur-xl">
+    <div className="fixed inset-0 z-50 touch-pan-y overflow-y-auto overscroll-contain bg-[#050a14]/97 pb-10 backdrop-blur-xl">
       {/* Kopf */}
       <div className="sticky top-0 z-10 border-b border-white/5 bg-[#050a14]/80 px-4 pb-2 pt-3 backdrop-blur-xl">
         <div className="flex items-center gap-3">
