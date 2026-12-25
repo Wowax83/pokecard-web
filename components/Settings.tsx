@@ -208,6 +208,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     backups?: { name: string; size_mb: number; mtime: string }[];
     restore_test?: { ok?: boolean; time?: string; backup?: string; integrity?: string; cards?: number; sets?: number; error?: string };
     meta_updated?: string;
+    cron_status?: { updated_at?: string; jobs?: { id?: string; name?: string; schedule?: string; enabled?: boolean; state?: string; last_run_at?: string | null; last_status?: string | null; last_error?: string; next_run_at?: string | null }[] };
   } | null>(null);
 
   useEffect(() => {
@@ -1023,6 +1024,29 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                   {sysStatus.meta_updated || '—'}
                 </span>
               </div>
+              {sysStatus.cron_status?.jobs && sysStatus.cron_status.jobs.length > 0 && (
+                <div className="border-t border-edge/70 px-4 py-3">
+                  <div className="mb-1.5 text-sm text-dim">
+                    Cron-Jobs <span className="text-[10px] text-dim/70">({sysStatus.cron_status.updated_at?.slice(0, 16).replace('T', ' ')})</span>
+                  </div>
+                  <div className="space-y-1">
+                    {sysStatus.cron_status.jobs.map((j) => (
+                      <div key={j.id || j.name} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            j.last_status === 'ok' ? 'bg-gain' : j.last_status ? 'bg-rose-400' : 'bg-zinc-500'
+                          }`} />
+                          <span className="truncate text-dim">{j.name}</span>
+                        </span>
+                        <span className="shrink-0 font-bold text-foreground/80">
+                          {j.last_status || 'noch nicht gelaufen'}
+                          {j.last_run_at ? ` · ${j.last_run_at.slice(5, 16).replace('T', ' ')}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex items-center justify-between border-t border-edge/70 px-4 py-3">
                 <span className="text-sm text-dim">Backup / Restore-Test</span>
                 <span className={`text-[11px] font-bold ${sysStatus.restore_test?.ok ? 'text-gain' : 'text-amber-300'}`}>
