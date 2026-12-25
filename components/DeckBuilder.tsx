@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, FolderPlus, Minus, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, FolderPlus, Heart, Minus, Plus, Search, Trash2 } from 'lucide-react';
 import {
   addDeckCard,
   createDeck,
@@ -58,6 +58,7 @@ export default function DeckBuilder({
   const [metaError, setMetaError] = useState('');
   const [openMeta, setOpenMeta] = useState<string | null>(null);
   const [previewMetaCard, setPreviewMetaCard] = useState<MetaDeck['cards'][number] | null>(null);
+  const [wishAdded, setWishAdded] = useState<Record<string, boolean>>({});
 
   async function loadDecks() {
     setLoading(true);
@@ -314,6 +315,27 @@ export default function DeckBuilder({
       .slice(0, 60);
   }, [owned, query]);
 
+  function metaToSearch(c: MetaDeck['cards'][number]): SearchResult {
+    return {
+      id: c.card_id || c.name,
+      name: c.name,
+      set_name: c.set_name || '',
+      number: c.number || '',
+      price_eur: c.price_eur || 0,
+      price_usd: c.price_usd || 0,
+      avg7: c.avg7 || 0,
+      avg30: c.avg30 || 0,
+      image_url: c.image_url || '',
+      price_de: c.price_de,
+      price_en: c.price_en,
+      price_normal: c.price_normal,
+      price_holo: c.price_holo,
+      price_reverse: c.price_reverse,
+      rarity: c.rarity,
+      lang: (c.language || 'EN').toLowerCase(),
+    };
+  }
+
   return (
     <div className="px-4 pb-28 pt-4">
       <div className="mb-3 flex items-center gap-3">
@@ -504,9 +526,10 @@ export default function DeckBuilder({
                                     </div>
                                     <div className="space-y-1.5">
                                       {groups[label].map((c, i) => (
-                                        <button
+                                        <div
                                           key={`${c.name}-${i}`}
-                                          type="button"
+                                          role="button"
+                                          tabIndex={0}
                                           onClick={() => {
                                             if (c.collection_id && c.owned > 0 && onOpenCard) {
                                               onOpenCard(c.collection_id);
@@ -514,9 +537,13 @@ export default function DeckBuilder({
                                               setPreviewMetaCard(c);
                                             }
                                           }}
-                                          disabled={
-                                            !(c.collection_id && c.owned > 0 && onOpenCard) && !onAdd
-                                          }
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                              e.preventDefault();
+                                              if (c.collection_id && c.owned > 0 && onOpenCard) onOpenCard(c.collection_id);
+                                              else if (onAdd) setPreviewMetaCard(c);
+                                            }
+                                          }}
                                           title={
                                             c.collection_id && c.owned > 0 && onOpenCard
                                               ? 'In deiner Sammlung öffnen'
@@ -572,10 +599,42 @@ export default function DeckBuilder({
                                           >
                                             {c.missing > 0 ? `${c.missing} fehlt` : '✓'}
                                           </span>
+                                          {c.missing > 0 && onAdd && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                const key = `${m.id}-${c.name}-${i}`;
+                                                onAdd(metaToSearch(c), {
+                                                  wishlist: true,
+                                                  quantity: Math.max(1, c.missing || c.count || 1),
+                                                  language: (c.language || 'EN').toUpperCase(),
+                                                });
+                                                setWishAdded((prev) => ({ ...prev, [key]: true }));
+                                                setNotice(
+                                                  `${c.name}: ${Math.max(1, c.missing || c.count || 1)}× auf die Wunschliste gesetzt`,
+                                                );
+                                              }}
+                                              aria-label="Auf die Wunschliste"
+                                              title="Fehlende Kopien auf die Wunschliste"
+                                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-edge/70 transition active:scale-90 ${
+                                                wishAdded[`${m.id}-${c.name}-${i}`]
+                                                  ? 'bg-red-500/15 text-red-500'
+                                                  : 'bg-white/5 text-dim hover:text-red-400'
+                                              }`}
+                                            >
+                                              <Heart
+                                                size={13}
+                                                className={
+                                                  wishAdded[`${m.id}-${c.name}-${i}`] ? 'fill-red-500 text-red-500' : ''
+                                                }
+                                              />
+                                            </button>
+                                          )}
                                           {((c.collection_id && c.owned > 0 && onOpenCard) || onAdd) && (
                                             <span className="shrink-0 text-[12px] font-bold text-primary">›</span>
                                           )}
-                                        </button>
+                                        </div>
                                       ))}
                                     </div>
                                   </div>
