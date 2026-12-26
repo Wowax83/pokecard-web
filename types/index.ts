@@ -99,7 +99,7 @@ export type SortMode = 'value' | 'gain' | 'name' | 'new' | 'roi';
 
 export type TimeRange = '7D' | '1M' | '3M' | '6M' | 'All';
 
-export type Tab = 'home' | 'scan' | 'collection' | 'pokedex' | 'settings';
+export type Tab = 'home' | 'scan' | 'collection' | 'pokedex' | 'trade' | 'settings';
 
 export interface CardSet {
   name: string;

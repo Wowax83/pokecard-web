@@ -445,7 +445,7 @@ export default function Home() {
             }}
           />
         ) : (
-          <MagicApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : 'collection'} />
+          <MagicApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} />
         )}
         <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex hideScan={tab === 'scan'} green />
       </div>
@@ -488,7 +488,7 @@ export default function Home() {
             }}
           />
         ) : (
-          <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : 'collection'} />
+          <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} />
         )}
         <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex hideScan={tab === 'scan'} orange />
       </div>

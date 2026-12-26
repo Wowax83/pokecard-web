@@ -27,11 +27,11 @@ import {
 
 type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
-export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' }) {
+export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' | 'trade' }) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
+  const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : mode === 'trade' ? 'trade' : 'sets');
   useEffect(() => {
-    setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
+    setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : mode === 'trade' ? 'trade' : 'sets');
   }, [mode]);
   const [collection, setCollection] = useState<OpEntry[]>([]);
   const [cards, setCards] = useState<OpCard[]>([]);
@@ -313,7 +313,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
           </div>
         )}
 
-        {(['collection', 'decks', 'trade', 'wishlist'] as Tab[]).includes(tab) && (
+        {mode !== 'trade' && (['collection', 'decks', 'trade', 'wishlist'] as Tab[]).includes(tab) && (
           <div className="mt-4 flex items-center gap-2">
             <button onClick={() => setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets')} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">
               ← Zurück

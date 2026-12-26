@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Home, Library, Settings, ScanLine, BookOpen } from 'lucide-react';
+import { Home, Library, Settings, ScanLine, BookOpen, ArrowLeftRight } from 'lucide-react';
 import { Tab } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 
@@ -15,6 +15,11 @@ const LEFT: NavItem[] = [
 
 const RIGHT: NavItem[] = [
   { id: 'pokedex', labelKey: 'nav.pokedex', Icon: BookOpen },
+  { id: 'settings', labelKey: 'nav.settings', Icon: Settings },
+];
+
+const RIGHT_WITH_TRADE: NavItem[] = [
+  { id: 'trade', labelKey: 'nav.trade', Icon: ArrowLeftRight },
   { id: 'settings', labelKey: 'nav.settings', Icon: Settings },
 ];
 
@@ -41,11 +46,12 @@ export default function BottomNav({
 
   const tabBtn = ({ id, labelKey, Icon }: NavItem) => {
     const act = active === id;
+    const displayLabel = id === 'trade' ? 'Trade' : t(labelKey);
     return (
       <button
         key={id}
         onClick={() => onChange(id)}
-        aria-label={t(labelKey)}
+        aria-label={displayLabel}
         className={`relative flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[9px] font-semibold transition-all duration-200 ${
           act
             ? 'text-primary drop-shadow-[0_0_10px_rgba(46,230,214,0.75)]'
@@ -53,7 +59,7 @@ export default function BottomNav({
         }`}
       >
         <Icon size={20} strokeWidth={act ? 2.4 : 2} />
-        <span className="max-w-full truncate leading-none">{t(labelKey)}</span>
+        <span className="max-w-full truncate leading-none">{displayLabel}</span>
         {act && (
           <span className="absolute bottom-0 h-[2.5px] w-6 rounded-full bg-primary shadow-[0_0_12px_2px_rgba(46,230,214,0.7)]" />
         )}
@@ -70,7 +76,7 @@ export default function BottomNav({
         transform: 'translateX(-50%)',
         WebkitTransform: 'translateX(-50%)',
       }}
-      className={`bottom-nav fixed left-1/2 z-[45] grid w-[calc(100%-1.5rem)] max-w-md ${hidePokedex ? 'grid-cols-4' : 'grid-cols-5'} items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl ${orange ? 'op-nav' : ''} ${green ? 'mg-nav' : ''}`}
+      className={`bottom-nav fixed left-1/2 z-[45] grid w-[calc(100%-1.5rem)] max-w-md grid-cols-5 items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl ${orange ? 'op-nav' : ''} ${green ? 'mg-nav' : ''}`}
     >
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
@@ -87,7 +93,7 @@ export default function BottomNav({
           <ScanLine size={27} strokeWidth={2.3} />
         </button>
       )}
-      {RIGHT.filter((it) => !(hidePokedex && it.id === 'pokedex')).map(tabBtn)}
+      {(hidePokedex ? RIGHT_WITH_TRADE : RIGHT).map(tabBtn)}
     </nav>
   );
 
