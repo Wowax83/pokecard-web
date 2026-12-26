@@ -485,7 +485,7 @@ export default function CameraScanner({
       />
 
       {/* Topbar: Zurück · Hinweis · Hilfe */}
-      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-4">
+      <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 pt-4">
         <button
           onClick={onClose}
           aria-label={tr("Schließen")}
@@ -493,7 +493,7 @@ export default function CameraScanner({
         >
           <ChevronLeft size={22} />
         </button>
-        <div className="flex min-w-0 items-center gap-2 rounded-full bg-black/45 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/10 backdrop-blur-sm">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full bg-black/45 px-3 py-2 text-[12px] font-medium text-white ring-1 ring-white/10 backdrop-blur-sm">
           <span
             className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
               ready ? 'bg-primary' : 'bg-white'
