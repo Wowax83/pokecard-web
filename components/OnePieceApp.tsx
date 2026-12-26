@@ -578,6 +578,174 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
           </>
         )}
 
+        {tab === 'decks' && (
+          <div className="mt-4 space-y-3">
+            {deck ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
+                  <div className="text-right">
+                    <div className="text-[14px] font-extrabold">{deck.name}</div>
+                    <div className="text-[10px] text-foreground/50">{deck.total_cards} Karten · {fmtOpEur(deck.total_value)}</div>
+                  </div>
+                </div>
+                {deck.leaders === 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Kein Leader im Deck – One-Piece-Decks brauchen 1 Leader + 50 Karten.</div>}
+                {deck.leaders > 1 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Mehr als 1 Leader im Deck.</div>}
+                {deck.total_cards !== 51 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 1 Leader + 50 Karten (aktuell {deck.total_cards}).</div>}
+                <SearchBar
+                  value={query}
+                  onChange={setQuery}
+                  searchOverride={searchOp}
+                  onAdd={(r) => {
+                    addOpDeckCard(deck.id, r.id, 1).then(() => loadDeck(deck.id)).then(() => setNotice('Karte ins Deck gelegt')).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'));
+                  }}
+                />
+                <div className="space-y-1.5">
+                  {deck.cards.map((c) => (
+                    <div key={c.entry_id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.image_url} alt={c.name} className="h-12 w-8 rounded object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[11px] font-bold">{c.name}</div>
+                        <div className="truncate text-[9px] text-foreground/45">{c.card_type} · {c.card_set_id} · {fmtOpEur(c.price_eur)}</div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-background p-0.5">
+                        <button onClick={() => updateOpDeckCard(deck.id, c.entry_id, Math.max(1, c.quantity - 1)).then(() => loadDeck(deck.id))} className="p-1 text-foreground/60"><Minus size={11} /></button>
+                        <span className="min-w-[14px] text-center text-[10px] font-extrabold">{c.quantity}</span>
+                        <button onClick={() => updateOpDeckCard(deck.id, c.entry_id, Math.min(4, c.quantity + 1)).then(() => loadDeck(deck.id))} className="p-1 text-foreground/60"><Plus size={11} /></button>
+                      </div>
+                      <button onClick={() => deleteOpDeckCard(deck.id, c.entry_id).then(() => loadDeck(deck.id))} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
+                    </div>
+                  ))}
+                  {deck.cards.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Karten – oben suchen und hinzufügen.</div>}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <input value={newDeckName} onChange={(e) => setNewDeckName(e.target.value)} placeholder="Neues Deck (z. B. Luffy Aggro)" className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none" />
+                  <button
+                    onClick={() => createOpDeck(newDeckName || 'Neues Deck').then((r) => { setNewDeckName(''); loadDecks(); loadDeck(r.id); }).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'))}
+                    className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
+                  >
+                    Erstellen
+                  </button>
+                </div>
+                {decks.map((d) => (
+                  <div key={d.id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-2.5">
+                    <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">
+                      <div className="truncate text-[12px] font-extrabold">{d.name}</div>
+                      <div className="text-[10px] text-foreground/45">{d.total_cards} Karten</div>
+                    </button>
+                    <button onClick={() => deleteOpDeck(d.id).then(loadDecks)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={13} /></button>
+                  </div>
+                ))}
+                {decks.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Decks angelegt.</div>}
+              </>
+            )}
+          </div>
+        )}
+
+        {tab === 'trade' && (
+          <div className="mt-4 space-y-3">
+            <div className="rounded-2xl border border-edge bg-surface p-3">
+              <div className="text-[11px] font-extrabold">Angebot / Gesucht erstellen</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button onClick={() => setTradeKind('offer')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeKind === 'offer' ? 'bg-amber-500 text-black' : 'bg-background text-foreground/60'}`}>Bietet an</button>
+                <button onClick={() => setTradeKind('wanted')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeKind === 'wanted' ? 'bg-amber-500 text-black' : 'bg-background text-foreground/60'}`}>Gesucht</button>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <select value={tradeCardId} onChange={(e) => setTradeCardId(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-edge bg-background px-2 py-2 text-[11px] outline-none">
+                  <option value="">Karte wählen …</option>
+                  {owned.map((e) => <option key={e.entry_id} value={e.id}>{e.name} · {e.card_set_id}</option>)}
+                </select>
+                <button
+                  onClick={() => {
+                    if (!tradeCardId) return;
+                    createOpTradeOffer({ card_id: tradeCardId, kind: tradeKind })
+                      .then(() => { setTradeCardId(''); loadOffers(); setNotice('Angebot veröffentlicht'); })
+                      .catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'));
+                  }}
+                  className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
+                >
+                  Posten
+                </button>
+              </div>
+              <div className="mt-1 text-[9px] text-foreground/40">Tipp: Karten zuerst in der Sammlung anlegen oder aus dem Katalog hinzufügen.</div>
+            </div>
+            <div className="flex gap-1.5">
+              <button onClick={() => setTradeFilter('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'all' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Alle ({offers.length})</button>
+              <button onClick={() => setTradeFilter('mine')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'mine' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Meine ({offers.filter((o) => o.is_mine).length})</button>
+              <button onClick={() => setTradeFilter('chats')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'chats' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Chats ({threads.length})</button>
+              <button onClick={loadOffers} className="ml-auto rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/60">Aktualisieren</button>
+            </div>
+            <div className="space-y-1.5">
+              {tradeFilter !== 'chats' && offers.filter((o) => tradeFilter === 'all' || o.is_mine).map((o) => (
+                <div key={o.id} className="flex items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={o.image_url} alt={o.name} className="h-[54px] w-[39px] shrink-0 rounded object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-extrabold ${o.kind === 'wanted' ? 'bg-amber-400/20 text-amber-300' : 'bg-primary/15 text-primary'}`}>{o.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</span>
+                      <span className="truncate text-[11px] font-extrabold">{o.name}</span>
+                    </div>
+                    <div className="truncate text-[9px] text-foreground/45">{o.card_set_id} · {o.condition} · {o.quantity}× · von {o.username}</div>
+                    {o.note && <div className="truncate text-[10px] text-foreground/65">{o.note}</div>}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <div className="text-[10px] font-extrabold tabular-nums text-amber-300">{fmtOpEur(o.price_eur)}</div>
+                    {o.is_mine ? (
+                      <button onClick={() => deleteOpTradeOffer(o.id).then(loadOffers)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => toggleOpTradeInterest(o.id).then(loadOffers)}
+                          className={`rounded-lg px-2 py-1 text-[9px] font-bold ${o.interested_by_me ? 'bg-emerald-500/20 text-emerald-300' : 'bg-background text-foreground/60'}`}
+                        >
+                          {o.interested_by_me ? 'Interessiert ✓' : 'Interesse'} {o.interest_count > 0 ? `(${o.interest_count})` : ''}
+                        </button>
+                        <button
+                          onClick={() => startOpTradeThread(o.id).then(async (r) => {
+                            if (!r.ok) throw new Error(r.error || 'Chat fehlgeschlagen');
+                            const ts = await listOpTradeThreads(); setThreads(ts);
+                            const t = ts.find((x) => x.id === r.thread_id);
+                            if (t) openChat(t);
+                          }).catch((e) => setNotice(e instanceof Error ? e.message : 'Chat fehlgeschlagen'))}
+                          className="rounded-lg bg-background px-2 py-1 text-[9px] font-bold text-primary"
+                        >
+                          Chat
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {tradeFilter !== 'chats' && offers.filter((o) => tradeFilter === 'all' || o.is_mine).length === 0 && (
+                <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Angebote vorhanden.</div>
+              )}
+              {tradeFilter === 'chats' && threads.map((t) => (
+                <button key={t.id} onClick={() => openChat(t)} className="flex w-full items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2 text-left">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={t.image_url} alt={t.name} className="h-[48px] w-[34px] shrink-0 rounded object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-extrabold">{t.name}</div>
+                    <div className="truncate text-[9px] text-foreground/45">{t.is_owner ? `mit ${t.interest_user || 'Trainer'}` : `Angebot von ${t.offer_user || 'Trainer'}`} · {t.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</div>
+                    <div className="truncate text-[10px] text-foreground/65">{t.last_message || 'Noch keine Nachricht'}</div>
+                    <div className="mt-0.5 flex gap-1 text-[8px]">
+                      {t.shipping_status === 'shipped' && <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 text-sky-300">Versandt</span>}
+                      {t.done ? <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">Abgeschlossen</span> : null}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[9px] text-foreground/40">{(t.last_at || '').slice(5, 16).replace('T', ' ')}</span>
+                </button>
+              ))}
+              {tradeFilter === 'chats' && threads.length === 0 && (
+                <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Chats.</div>
+              )}
+            </div>
+          </div>
+        )}
+
         {tab === 'collection' && (
           <div className="mt-4">
             <CollectionList
