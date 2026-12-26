@@ -46,6 +46,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [reportOpen, setReportOpen] = useState(false);
   const [distOpen, setDistOpen] = useState(false);
   const [hideTotal, setHideTotal] = useState(false);
+  const [homeQuick, setHomeQuick] = useState<'all' | 'dupes'>('all');
   const [hist, setHist] = useState<{ dates: string[]; points: number[] }>({ dates: [], points: [] });
   const [decks, setDecks] = useState<OpDeckSummary[]>([]);
   const [deck, setDeck] = useState<OpDeckDetail | null>(null);
@@ -149,6 +150,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const completionPct = catalogTotal > 0 ? Math.min(100, (ownedUnique / catalogTotal) * 100) : 0;
   const topOwned = useMemo(() => [...owned].sort((a, b) => (b.price_eur || 0) * (b.quantity || 1) - (a.price_eur || 0) * (a.quantity || 1)), [owned]);
   const topFan = topOwned.slice(0, 3);
+  const previewCards = homeQuick === 'dupes' ? topOwned.filter((e) => (e.quantity || 1) > 1) : topOwned;
   const hasHist = hist.points.length >= 2;
   const delta24 = hasHist ? hist.points[hist.points.length - 1] - hist.points[Math.max(0, hist.points.length - 2)] : 0;
   const deltaPct = hasHist && hist.points[hist.points.length - 2] > 0 ? (delta24 / hist.points[hist.points.length - 2]) * 100 : 0;
@@ -262,7 +264,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   return (
     <div className="relative min-h-screen bg-background pb-28 text-foreground">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(249,115,22,0.10),transparent)]" />
-      <div className={tab === 'sets' ? 'relative pb-28' : 'relative mx-auto max-w-3xl px-4 pb-28 pt-4'}>
+      <div className={tab === 'sets' || tab === 'dashboard' ? 'relative pb-28' : 'relative mx-auto max-w-3xl px-4 pb-28 pt-4'}>
         {tab === 'sets' ? (
           <>
             <div className="flex items-center justify-between px-5 pt-6">
@@ -280,7 +282,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
             </div>
             <p className="mt-2 px-5 text-[11px] text-dim">{t('home.subtitle')}</p>
           </>
-        ) : (
+        ) : tab === 'dashboard' ? null : (
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/40">
@@ -289,7 +291,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
             <div>
               <div className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-orange-300/80">One Piece Card Game</div>
               <h1 className="text-[21px] font-black leading-none tracking-tight">
-                {tab === 'dashboard' ? 'Übersicht' : tab === 'catalog' ? 'Katalog' : tab === 'decks' ? 'Decks' : tab === 'trade' ? 'Tauschbörse' : tab === 'wishlist' ? 'Wunschliste' : 'Meine Sammlung'}
+                {tab === 'catalog' ? 'Katalog' : tab === 'decks' ? 'Decks' : tab === 'trade' ? 'Tauschbörse' : tab === 'wishlist' ? 'Wunschliste' : 'Meine Sammlung'}
               </h1>
             </div>
           </div>
@@ -397,7 +399,33 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         )}
 
         {tab === 'dashboard' && (
-          <div className="mt-1 space-y-3">
+          <>
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              searchOverride={searchOp}
+              onAdd={(r, opts) => {
+                addOpEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+            />
+            <div className="mt-1 flex items-center justify-between gap-3 px-5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-black shadow-lg shadow-orange-900/30">
+                  <Anchor size={20} />
+                </span>
+                <div>
+                  <div className="bg-gradient-to-r from-amber-300 via-orange-400 to-orange-500 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                    One Piece
+                  </div>
+                  <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Collector</div>
+                </div>
+              </div>
+              <span className="text-[10px] text-dim">Stand: {new Date().toLocaleDateString('de-DE')}</span>
+            </div>
+          <div className="mt-1 space-y-3 px-4">
             {/* Gesamtwert-Karte wie Pokémon */}
             <div className="neon-frame relative mt-4">
               <div className="neon-inner relative overflow-hidden p-4">
@@ -464,11 +492,15 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                   Alle anzeigen
                 </button>
               </div>
-              {topOwned.length === 0 ? (
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <button onClick={() => setHomeQuick('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${homeQuick === 'all' ? 'bg-primary text-background' : 'bg-surface-light text-foreground/80'}`}>Alle</button>
+                <button onClick={() => setHomeQuick('dupes')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${homeQuick === 'dupes' ? 'bg-primary text-background' : 'bg-surface-light text-foreground/80'}`}>Dubletten · {topOwned.filter((e) => (e.quantity || 1) > 1).length}</button>
+              </div>
+              {previewCards.length === 0 ? (
                 <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">Noch keine Karten in der Sammlung.</div>
               ) : (
                 <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
-                  {topOwned.slice(0, 9).map((c) => (
+                  {previewCards.slice(0, 9).map((c) => (
                     <button key={c.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-edge bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.image_url} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
@@ -543,6 +575,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               )}
             </div>
           </div>
+          </>
         )}
 
         {tab === 'collection' && (
