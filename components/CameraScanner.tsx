@@ -470,7 +470,7 @@ export default function CameraScanner({
   const cornerReady = ready ? 'border-primary' : '';
 
   return (
-    <div ref={rootRef} className="relative h-screen w-full overflow-hidden bg-black">
+    <div ref={rootRef} className="fixed inset-0 z-40 h-[100dvh] w-full touch-none select-none overflow-hidden overscroll-none bg-black">
       {/* Kamera */}
       <video
         ref={videoRef}
@@ -748,7 +748,7 @@ export default function CameraScanner({
       )}
 
       {/* Unterer Bereich: Zähler · Karte/Album · Steuerkapsel */}
-      <div className="absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-3">
+      <div className="absolute inset-x-0 bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] z-20 flex flex-col items-center gap-3">
         {count > 0 && (
           <span className="rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             {count} gescannt

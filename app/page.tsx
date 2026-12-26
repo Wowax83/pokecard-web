@@ -71,7 +71,7 @@ export default function Home() {
   const [searchTerm, setSearchTerm] = useState('');
   const [tcg, setTcg] = useState<TcgId>('pokemon');
   const { t } = useLanguage();
-  useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen || reportOpen);
+  useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen || reportOpen || tab === 'scan');
 
   const reload = useCallback(async () => {
     try {
@@ -412,9 +412,9 @@ export default function Home() {
   if (tcg === 'magic') {
     return (
       <div className="app-shell mg-theme relative min-h-screen pb-28 text-foreground">
-        <div className="relative z-[70] flex justify-start px-4 pt-3">
+        {tab !== 'scan' && (<div className="relative z-[70] flex justify-start px-4 pt-3">
           <TcgSwitcher value={tcg} onChange={switchTcg} />
-        </div>
+        </div>)}
         {tab === 'settings' ? (
           <Settings
             user={user}
@@ -447,7 +447,7 @@ export default function Home() {
         ) : (
           <MagicApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} />
         )}
-        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex hideScan={tab === 'scan'} green />
+        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex green />
       </div>
     );
   }
@@ -455,9 +455,9 @@ export default function Home() {
   if (tcg === 'one-piece') {
     return (
       <div className="app-shell op-theme relative min-h-screen pb-28 text-foreground">
-        <div className="relative z-[70] flex justify-start px-4 pt-3">
+        {tab !== 'scan' && (<div className="relative z-[70] flex justify-start px-4 pt-3">
           <TcgSwitcher value={tcg} onChange={switchTcg} />
-        </div>
+        </div>)}
         {tab === 'settings' ? (
           <Settings
             user={user}
@@ -490,7 +490,7 @@ export default function Home() {
         ) : (
           <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} />
         )}
-        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex hideScan={tab === 'scan'} orange />
+        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex orange />
       </div>
     );
   }
@@ -758,7 +758,6 @@ export default function Home() {
 
       <BottomNav
         active={tab}
-        hideScan={tab === 'scan'}
         onChange={(next) => {
           if (next === 'home') {
             // auch wenn Home schon aktiv ist: zurück zum Startbildschirm (Dashboard) + nach oben scrollen
