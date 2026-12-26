@@ -22,11 +22,13 @@ export default function BottomNav({
   active,
   onChange,
   hidePokedex = false,
+  hideScan = false,
   orange = false,
 }: {
   active: Tab;
   onChange: (tab: Tab) => void;
   hidePokedex?: boolean;
+  hideScan?: boolean;
   orange?: boolean;
 }) {
   const { t } = useLanguage();
@@ -70,15 +72,19 @@ export default function BottomNav({
     >
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}
-      <button
-        onClick={() => onChange('scan')}
-        aria-label={t('nav.scan')}
-        className={`relative -top-1.5 mx-auto flex h-[56px] w-[56px] items-center justify-center rounded-full border-4 border-background bg-gradient-to-b from-primary to-primary/85 text-background shadow-[0_12px_28px_-6px_var(--primary)] transition hover:brightness-110 active:scale-95 ${
-          active === 'scan' ? 'ring-2 ring-primary/60' : ''
-        }`}
-      >
-        <ScanLine size={27} strokeWidth={2.3} />
-      </button>
+      {hideScan ? (
+        <span className="block h-[56px] w-[56px]" aria-hidden />
+      ) : (
+        <button
+          onClick={() => onChange('scan')}
+          aria-label={t('nav.scan')}
+          className={`relative -top-1.5 mx-auto flex h-[56px] w-[56px] items-center justify-center rounded-full border-4 border-background bg-gradient-to-b from-primary to-primary/85 text-background shadow-[0_12px_28px_-6px_var(--primary)] transition hover:brightness-110 active:scale-95 ${
+            active === 'scan' ? 'ring-2 ring-primary/60' : ''
+          }`}
+        >
+          <ScanLine size={27} strokeWidth={2.3} />
+        </button>
+      )}
       {RIGHT.filter((it) => !(hidePokedex && it.id === 'pokedex')).map(tabBtn)}
     </nav>
   );

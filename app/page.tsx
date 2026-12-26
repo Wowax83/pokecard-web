@@ -445,7 +445,7 @@ export default function Home() {
         ) : (
           <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : 'collection'} />
         )}
-        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex orange />
+        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex hideScan={tab === 'scan'} orange />
       </div>
     );
   }
@@ -713,6 +713,7 @@ export default function Home() {
 
       <BottomNav
         active={tab}
+        hideScan={tab === 'scan'}
         onChange={(next) => {
           if (next === 'home') {
             // auch wenn Home schon aktiv ist: zurück zum Startbildschirm (Dashboard) + nach oben scrollen
