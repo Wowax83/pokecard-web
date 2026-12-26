@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Heart, Plus, Trash2, X, Minus, Package, FileText } from 'lucide-react';
+import { Anchor, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
 import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
 import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
@@ -45,6 +45,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [authError, setAuthError] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [distOpen, setDistOpen] = useState(false);
+  const [hideTotal, setHideTotal] = useState(false);
   const [hist, setHist] = useState<{ dates: string[]; points: number[] }>({ dates: [], points: [] });
   const [decks, setDecks] = useState<OpDeckSummary[]>([]);
   const [deck, setDeck] = useState<OpDeckDetail | null>(null);
@@ -143,6 +144,14 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
 
   const totalValue = useMemo(() => owned.reduce((s, e) => s + (e.price_eur || 0) * (e.quantity || 1), 0), [owned]);
   const units = useMemo(() => owned.reduce((s, e) => s + (e.quantity || 1), 0), [owned]);
+  const catalogTotal = useMemo(() => sets.reduce((n, x) => n + (x.count || 0), 0), [sets]);
+  const ownedUnique = useMemo(() => new Set(owned.map((e) => e.id)).size, [owned]);
+  const completionPct = catalogTotal > 0 ? Math.min(100, (ownedUnique / catalogTotal) * 100) : 0;
+  const topOwned = useMemo(() => [...owned].sort((a, b) => (b.price_eur || 0) * (b.quantity || 1) - (a.price_eur || 0) * (a.quantity || 1)), [owned]);
+  const topFan = topOwned.slice(0, 3);
+  const hasHist = hist.points.length >= 2;
+  const delta24 = hasHist ? hist.points[hist.points.length - 1] - hist.points[Math.max(0, hist.points.length - 2)] : 0;
+  const deltaPct = hasHist && hist.points[hist.points.length - 2] > 0 ? (delta24 / hist.points[hist.points.length - 2]) * 100 : 0;
 
   useEffect(() => {
     reloadCollection();
@@ -388,49 +397,121 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         )}
 
         {tab === 'dashboard' && (
-          <div className="mt-4 space-y-3">
-            <div className="rounded-2xl border border-edge bg-surface p-4">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-foreground/45">Sammlungswert</div>
-              <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-amber-300">{fmtOpEur(totalValue)}</div>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold text-foreground/60">
-                <span className="rounded-full bg-background px-2 py-1">{units} Karten</span>
-                <span className="rounded-full bg-background px-2 py-1">{owned.length} Einträge</span>
-                <span className="rounded-full bg-background px-2 py-1">{setCount} Sets</span>
-                <span className="rounded-full bg-background px-2 py-1">{wishlist.length} auf Wunschliste</span>
-              </div>
-              <button onClick={() => setDistOpen(true)} className="mt-3 inline-flex items-center gap-1 rounded-full border border-edge px-3 py-1.5 text-[10px] font-bold text-foreground/70">
-                Wertverteilung ansehen
-              </button>
-            </div>
-            <div className="rounded-2xl border border-edge bg-surface p-4">
-              <div className="text-[11px] font-extrabold">Wertverlauf</div>
-              {hist.points.length >= 2 ? (
-                <div className="mt-2">
-                  <PortfolioChart points={hist.points} dates={hist.dates} hidden={false} />
+          <div className="mt-1 space-y-3">
+            {/* Gesamtwert-Karte wie Pokémon */}
+            <div className="neon-frame relative mt-4">
+              <div className="neon-inner relative overflow-hidden p-4">
+                <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-primary/25 blur-3xl" />
+                <div aria-hidden className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-orange-500/15 blur-3xl" />
+                <div className="relative flex items-center gap-3">
+                  <div className="relative h-[84px] w-[64px] shrink-0">
+                    {topFan.map((c, i) => (
+                      <div key={c.entry_id} className={`absolute inset-0 overflow-hidden rounded-lg border border-white/25 bg-surface shadow-[0_10px_20px_-10px_rgba(0,0,0,0.95)] ${i === 0 ? '-rotate-[12deg] -translate-x-1.5 translate-y-1' : i === 1 ? 'rotate-[10deg] translate-x-1.5' : 'z-10'}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={c.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-[9.5px] font-bold uppercase leading-tight tracking-[0.1em] text-dim">Gesamtwert deiner Sammlung</span>
+                      <button
+                        onClick={() => setHideTotal((v) => !v)}
+                        aria-label={hideTotal ? 'Gesamtwert einblenden' : 'Gesamtwert ausblenden'}
+                        className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-dim transition-colors hover:text-foreground"
+                      >
+                        {hideTotal ? <EyeOff size={13} /> : <Eye size={13} />}
+                      </button>
+                    </div>
+                    <div className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular-nums">
+                      {hideTotal ? '•••••• €' : fmtOpEur(totalValue)}
+                    </div>
+                    {hasHist && !hideTotal && (
+                      <div className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
+                        {delta24 >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                        {delta24 >= 0 ? '+' : '−'}{Math.abs(deltaPct).toFixed(1).replace('.', ',')} %
+                        <span className="font-semibold text-dim">(24 Std.)</span>
+                      </div>
+                    )}
+                  </div>
+                  {/* Fortschritts-Ring */}
+                  <div className="relative flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center">
+                    <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
+                      <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                      <circle cx="40" cy="40" r="34" fill="none" stroke="url(#opRingGrad)" strokeWidth="7" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(2, completionPct)} ${100 - Math.max(2, completionPct)}`} />
+                      <defs>
+                        <linearGradient id="opRingGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#fb923c" />
+                          <stop offset="100%" stopColor="#f97316" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <span className="relative mb-0.5 flex h-[15px] w-[15px] items-center justify-center rounded-full border-[1.5px] border-white/75">
+                      <span className="absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2 bg-white/75" />
+                      <span className="relative h-[5px] w-[5px] rounded-full border border-white/75 bg-background" />
+                    </span>
+                    <span className="num relative text-[12px] font-extrabold leading-none">{catalogTotal > 0 ? `${completionPct < 1 ? '<1' : Math.round(completionPct)} %` : '—'}</span>
+                  </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Vorschau meiner Karten wie Pokémon */}
+            <section className="glass p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
+                <button onClick={() => setTab('collection')} className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:bg-primary/15">
+                  Alle anzeigen
+                </button>
+              </div>
+              {topOwned.length === 0 ? (
+                <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">Noch keine Karten in der Sammlung.</div>
               ) : (
-                <div className="mt-2 text-[11px] text-foreground/45">
-                  Der Wertverlauf startet mit der täglichen One-Piece-Preissicherung. Sobald mindestens zwei Tage erfasst sind, erscheint hier das Diagramm.
+                <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
+                  {topOwned.slice(0, 9).map((c) => (
+                    <button key={c.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-edge bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.image_url} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                      {c.quantity > 1 && <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">{c.quantity}×</span>}
+                      <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
+                        <span className="truncate text-[11px] font-extrabold leading-none text-white">{fmtOpEur((c.price_eur || 0) * (c.quantity || 1))}</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
-            </div>
-            <div className="rounded-2xl border border-edge bg-surface p-4">
-              <div className="text-[11px] font-extrabold">Top-Karten</div>
-              <div className="mt-2 space-y-1.5">
-                {[...owned].sort((a, b) => (b.price_eur || 0) * (b.quantity || 1) - (a.price_eur || 0) * (a.quantity || 1)).slice(0, 5).map((e) => (
-                  <div key={e.entry_id} className="flex items-center gap-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={e.image_url} alt={e.name} className="h-10 w-7 rounded object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[11px] font-bold">{e.name}</div>
-                      <div className="truncate text-[9px] text-foreground/45">{e.set_id} · {e.card_set_id}</div>
-                    </div>
-                    <div className="shrink-0 text-[11px] font-extrabold tabular-nums text-amber-300">{fmtOpEur((e.price_eur || 0) * (e.quantity || 1))}</div>
-                  </div>
-                ))}
-                {owned.length === 0 && <div className="text-[11px] text-foreground/45">Noch keine Karten in der Sammlung.</div>}
+            </section>
+
+            {/* Statistiken wie Pokémon */}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="glass flex flex-col items-center p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Sammlungsfortschritt</div>
+                <div className="relative mt-2 flex h-[92px] w-[92px] items-center justify-center">
+                  <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="url(#opRingGrad2)" strokeWidth="7" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(2, completionPct)} ${100 - Math.max(2, completionPct)}`} />
+                    <defs>
+                      <linearGradient id="opRingGrad2" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#fb923c" />
+                        <stop offset="100%" stopColor="#f97316" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <span className="num text-[19px] font-extrabold leading-none">{catalogTotal > 0 ? `${completionPct < 1 ? '<1' : Math.round(completionPct)} %` : '—'}</span>
+                </div>
+                <div className="mt-2 text-[11px] font-bold tabular-nums text-foreground">{ownedUnique} / {catalogTotal} Karten</div>
+                <div className="text-[10px] text-dim">in deinen Sets</div>
+              </div>
+              <div className="glass flex flex-col p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Wertentwicklung</div>
+                <div className={`num mt-2 text-[22px] font-extrabold leading-none ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
+                  {hasHist ? `${delta24 >= 0 ? '+' : '−'}${Math.abs(deltaPct).toFixed(1).replace('.', ',')} %` : '—'}
+                </div>
+                <div className="text-[10px] font-semibold text-dim">{hasHist ? '(24 Std.)' : 'keine Historie'}</div>
+                <div className="mt-auto pt-2 text-[10px] text-dim">{units} Karten · {owned.length} Einträge · {setCount} Sets</div>
               </div>
             </div>
+
             <div className="grid grid-cols-5 gap-1.5">
               {([
                 ['catalog', 'Katalog', total],
@@ -439,177 +520,26 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 ['trade', 'Tausch', offers.length],
                 ['wishlist', 'Wunsch', wishlist.length],
               ] as [Tab, string, number][]).map(([id, label, n]) => (
-                <button key={id} onClick={() => setTab(id)} className="rounded-xl border border-edge bg-surface px-2 py-2 text-[10px] font-bold text-foreground/75">
+                <button key={id} onClick={() => setTab(id)} className="rounded-xl border border-edge bg-surface px-1 py-2 text-[10px] font-bold text-foreground/75">
                   {label} <span className="text-foreground/40">{n}</span>
                 </button>
               ))}
             </div>
-          </div>
-        )}
 
-        {tab === 'decks' && (
-          <div className="mt-4 space-y-3">
-            {deck ? (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
-                  <div className="text-right">
-                    <div className="text-[14px] font-extrabold">{deck.name}</div>
-                    <div className="text-[10px] text-foreground/50">{deck.total_cards} Karten · {fmtOpEur(deck.total_value)}</div>
-                  </div>
-                </div>
-                {deck.leaders === 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Kein Leader im Deck – One-Piece-Decks brauchen 1 Leader + 50 Karten.</div>}
-                {deck.leaders > 1 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Mehr als 1 Leader im Deck.</div>}
-                {deck.total_cards !== 51 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 1 Leader + 50 Karten (aktuell {deck.total_cards}).</div>}
-                <SearchBar
-                  value={query}
-                  onChange={setQuery}
-                  searchOverride={searchOp}
-                  onAdd={(r) => {
-                    addOpDeckCard(deck.id, r.id, 1).then(() => loadDeck(deck.id)).then(() => setNotice('Karte ins Deck gelegt')).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'));
-                  }}
-                />
-                <div className="space-y-1.5">
-                  {deck.cards.map((c) => (
-                    <div key={c.entry_id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-1.5">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={c.image_url} alt={c.name} className="h-12 w-8 rounded object-cover" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[11px] font-bold">{c.name}</div>
-                        <div className="truncate text-[9px] text-foreground/45">{c.card_type} · {c.card_set_id} · {fmtOpEur(c.price_eur)}</div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-background p-0.5">
-                        <button onClick={() => updateOpDeckCard(deck.id, c.entry_id, Math.max(1, c.quantity - 1)).then(() => loadDeck(deck.id))} className="p-1 text-foreground/60"><Minus size={11} /></button>
-                        <span className="min-w-[14px] text-center text-[10px] font-extrabold">{c.quantity}</span>
-                        <button onClick={() => updateOpDeckCard(deck.id, c.entry_id, Math.min(4, c.quantity + 1)).then(() => loadDeck(deck.id))} className="p-1 text-foreground/60"><Plus size={11} /></button>
-                      </div>
-                      <button onClick={() => deleteOpDeckCard(deck.id, c.entry_id).then(() => loadDeck(deck.id))} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
-                    </div>
-                  ))}
-                  {deck.cards.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Karten – oben suchen und hinzufügen.</div>}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex gap-2">
-                  <input value={newDeckName} onChange={(e) => setNewDeckName(e.target.value)} placeholder="Neues Deck (z. B. Luffy Aggro)" className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none" />
-                  <button
-                    onClick={() => createOpDeck(newDeckName || 'Neues Deck').then((r) => { setNewDeckName(''); loadDecks(); loadDeck(r.id); }).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'))}
-                    className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
-                  >
-                    Erstellen
-                  </button>
-                </div>
-                {decks.map((d) => (
-                  <div key={d.id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-2.5">
-                    <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">
-                      <div className="truncate text-[12px] font-extrabold">{d.name}</div>
-                      <div className="text-[10px] text-foreground/45">{d.total_cards} Karten</div>
-                    </button>
-                    <button onClick={() => deleteOpDeck(d.id).then(loadDecks)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={13} /></button>
-                  </div>
-                ))}
-                {decks.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Decks angelegt.</div>}
-              </>
-            )}
-          </div>
-        )}
-
-        {tab === 'trade' && (
-          <div className="mt-4 space-y-3">
-            <div className="rounded-2xl border border-edge bg-surface p-3">
-              <div className="text-[11px] font-extrabold">Angebot / Gesucht erstellen</div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <button onClick={() => setTradeKind('offer')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeKind === 'offer' ? 'bg-amber-500 text-black' : 'bg-background text-foreground/60'}`}>Bietet an</button>
-                <button onClick={() => setTradeKind('wanted')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeKind === 'wanted' ? 'bg-amber-500 text-black' : 'bg-background text-foreground/60'}`}>Gesucht</button>
-              </div>
-              <div className="mt-2 flex gap-2">
-                <select value={tradeCardId} onChange={(e) => setTradeCardId(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-edge bg-background px-2 py-2 text-[11px] outline-none">
-                  <option value="">Karte wählen …</option>
-                  {owned.map((e) => <option key={e.entry_id} value={e.id}>{e.name} · {e.card_set_id}</option>)}
-                </select>
-                <button
-                  onClick={() => {
-                    if (!tradeCardId) return;
-                    createOpTradeOffer({ card_id: tradeCardId, kind: tradeKind })
-                      .then(() => { setTradeCardId(''); loadOffers(); setNotice('Angebot veröffentlicht'); })
-                      .catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'));
-                  }}
-                  className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2 text-[11px] font-black text-black"
-                >
-                  Posten
+            {/* Preisverlauf / Wertverlauf */}
+            <div className="glass p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-bold tracking-tight">Wertverlauf</h2>
+                <button onClick={() => setDistOpen(true)} className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary">
+                  Wertverteilung <ChevronRight size={11} className="inline" />
                 </button>
               </div>
-              <div className="mt-1 text-[9px] text-foreground/40">Tipp: Karten zuerst in der Sammlung anlegen oder aus dem Katalog hinzufügen.</div>
-            </div>
-            <div className="flex gap-1.5">
-              <button onClick={() => setTradeFilter('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'all' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Alle ({offers.length})</button>
-              <button onClick={() => setTradeFilter('mine')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'mine' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Meine ({offers.filter((o) => o.is_mine).length})</button>
-              <button onClick={() => setTradeFilter('chats')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tradeFilter === 'chats' ? 'bg-amber-500 text-black' : 'bg-surface text-foreground/60'}`}>Chats ({threads.length})</button>
-              <button onClick={loadOffers} className="ml-auto rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/60">Aktualisieren</button>
-            </div>
-            <div className="space-y-1.5">
-              {tradeFilter !== 'chats' && offers.filter((o) => tradeFilter === 'all' || o.is_mine).map((o) => (
-                <div key={o.id} className="flex items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={o.image_url} alt={o.name} className="h-[54px] w-[39px] shrink-0 rounded object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-extrabold ${o.kind === 'wanted' ? 'bg-amber-400/20 text-amber-300' : 'bg-primary/15 text-primary'}`}>{o.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</span>
-                      <span className="truncate text-[11px] font-extrabold">{o.name}</span>
-                    </div>
-                    <div className="truncate text-[9px] text-foreground/45">{o.card_set_id} · {o.condition} · {o.quantity}× · von {o.username}</div>
-                    {o.note && <div className="truncate text-[10px] text-foreground/65">{o.note}</div>}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <div className="text-[10px] font-extrabold tabular-nums text-amber-300">{fmtOpEur(o.price_eur)}</div>
-                    {o.is_mine ? (
-                      <button onClick={() => deleteOpTradeOffer(o.id).then(loadOffers)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={12} /></button>
-                    ) : (
-                      <>
-                        <button
-                          onClick={() => toggleOpTradeInterest(o.id).then(loadOffers)}
-                          className={`rounded-lg px-2 py-1 text-[9px] font-bold ${o.interested_by_me ? 'bg-emerald-500/20 text-emerald-300' : 'bg-background text-foreground/60'}`}
-                        >
-                          {o.interested_by_me ? 'Interessiert ✓' : 'Interesse'} {o.interest_count > 0 ? `(${o.interest_count})` : ''}
-                        </button>
-                        <button
-                          onClick={() => startOpTradeThread(o.id).then(async (r) => {
-                            if (!r.ok) throw new Error(r.error || 'Chat fehlgeschlagen');
-                            const ts = await listOpTradeThreads(); setThreads(ts);
-                            const t = ts.find((x) => x.id === r.thread_id);
-                            if (t) openChat(t);
-                          }).catch((e) => setNotice(e instanceof Error ? e.message : 'Chat fehlgeschlagen'))}
-                          className="rounded-lg bg-background px-2 py-1 text-[9px] font-bold text-primary"
-                        >
-                          Chat
-                        </button>
-                      </>
-                    )}
-                  </div>
+              {hist.points.length >= 2 ? (
+                <div className="mt-2">
+                  <PortfolioChart points={hist.points} dates={hist.dates} hidden={hideTotal} />
                 </div>
-              ))}
-              {tradeFilter !== 'chats' && offers.filter((o) => tradeFilter === 'all' || o.is_mine).length === 0 && (
-                <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Angebote vorhanden.</div>
-              )}
-              {tradeFilter === 'chats' && threads.map((t) => (
-                <button key={t.id} onClick={() => openChat(t)} className="flex w-full items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2 text-left">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={t.image_url} alt={t.name} className="h-[48px] w-[34px] shrink-0 rounded object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[11px] font-extrabold">{t.name}</div>
-                    <div className="truncate text-[9px] text-foreground/45">{t.is_owner ? `mit ${t.interest_user || 'Trainer'}` : `Angebot von ${t.offer_user || 'Trainer'}`} · {t.kind === 'wanted' ? 'Gesucht' : 'Bietet an'}</div>
-                    <div className="truncate text-[10px] text-foreground/65">{t.last_message || 'Noch keine Nachricht'}</div>
-                    <div className="mt-0.5 flex gap-1 text-[8px]">
-                      {t.shipping_status === 'shipped' && <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 text-sky-300">Versandt</span>}
-                      {t.done ? <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">Abgeschlossen</span> : null}
-                    </div>
-                  </div>
-                  <span className="shrink-0 text-[9px] text-foreground/40">{(t.last_at || '').slice(5, 16).replace('T', ' ')}</span>
-                </button>
-              ))}
-              {tradeFilter === 'chats' && threads.length === 0 && (
-                <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Chats.</div>
+              ) : (
+                <div className="mt-2 text-[11px] text-dim">Der Wertverlauf startet mit der täglichen One-Piece-Preissicherung. Sobald mindestens zwei Tage erfasst sind, erscheint hier das Diagramm.</div>
               )}
             </div>
           </div>
