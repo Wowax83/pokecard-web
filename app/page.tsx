@@ -520,9 +520,11 @@ export default function Home() {
         aria-hidden
         className="pointer-events-none fixed inset-x-0 bottom-0 h-56 bg-[radial-gradient(70%_100%_at_50%_100%,rgba(52,196,164,0.06),transparent)]"
       />
-      <div className="relative z-[70] flex justify-start px-4 pt-3">
-        <TcgSwitcher value={tcg} onChange={switchTcg} />
-      </div>
+      {tab !== 'scan' && (
+        <div className="relative z-[70] flex justify-start px-4 pt-3">
+          <TcgSwitcher value={tcg} onChange={switchTcg} />
+        </div>
+      )}
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
       {searchOpen && searchTerm && (
         <div className="fixed inset-0 z-[60] touch-pan-y overflow-y-auto overscroll-y-contain bg-background pb-28">
