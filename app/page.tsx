@@ -42,7 +42,9 @@ import PriceHistoryView from '@/components/PriceHistoryView';
 import InventoryReport from '@/components/InventoryReport';
 import TcgSwitcher, { type TcgId } from '@/components/TcgSwitcher';
 import OnePieceApp from '@/components/OnePieceApp';
+import MagicApp from '@/components/MagicApp';
 import { scanOpCard, scanOpMulti, addOpEntry } from '@/lib/opApi';
+import { scanMtgCard, scanMtgMulti, addMtgEntry } from '@/lib/mtgApi';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('home');
@@ -85,7 +87,7 @@ export default function Home() {
     getMe().then(setUser);
     try {
       const saved = localStorage.getItem('pokecard_tcg');
-      if (saved === 'one-piece' || saved === 'pokemon') setTcg(saved);
+      if (saved === 'one-piece' || saved === 'pokemon' || saved === 'magic') setTcg(saved);
     } catch {
       /* ignore */
     }
@@ -405,6 +407,49 @@ export default function Home() {
       console.error('Scan-Fehler:', e);
       setTab('home');
     }
+  }
+
+  if (tcg === 'magic') {
+    return (
+      <div className="app-shell mg-theme relative min-h-screen pb-28 text-foreground">
+        <div className="relative z-[70] flex justify-start px-4 pt-3">
+          <TcgSwitcher value={tcg} onChange={switchTcg} />
+        </div>
+        {tab === 'settings' ? (
+          <Settings
+            user={user}
+            onLogin={(u) => {
+              setUser(u);
+              setNotice('');
+              reload();
+            }}
+            onLogout={() => {
+              setUser(null);
+              setCards([]);
+            }}
+            onOpenInventoryReport={() => setReportOpen(true)}
+          />
+        ) : tab === 'scan' ? (
+          <CameraScanner
+            scanOverride={scanMtgCard}
+            scanMultiOverride={scanMtgMulti}
+            onClose={() => setTab('home')}
+            onResult={async (r, opts) => {
+              try {
+                await addMtgEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist });
+                setNotice('Magic-Karte hinzugefügt');
+                setTab('home');
+              } catch (e) {
+                setNotice(e instanceof Error ? e.message : 'Hinzufügen fehlgeschlagen');
+              }
+            }}
+          />
+        ) : (
+          <MagicApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : 'collection'} />
+        )}
+        <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex hideScan={tab === 'scan'} green />
+      </div>
+    );
   }
 
   if (tcg === 'one-piece') {

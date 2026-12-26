@@ -1,0 +1,896 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Sparkles, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
+import CollectionList from '@/components/CollectionList';
+import InventoryReport from '@/components/InventoryReport';
+import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
+import SearchBar from '@/components/SearchBar';
+import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
+import type { CardSet } from '@/types';
+import { useLanguage } from '@/lib/i18n';
+import PortfolioChart from '@/components/PortfolioChart';
+import ValueDistributionView from '@/components/ValueDistributionView';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage } from '@/lib/mtgApi';
+import {
+  addMtgEntry,
+  deleteMtgEntry,
+  fmtMtgEur,
+  getMtgCollection,
+  listMtgCards,
+  listMtgSets,
+  updateMtgEntry,
+  type MtgCard,
+  type MtgEntry,
+  type MtgSet,
+} from '@/lib/mtgApi';
+
+type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
+
+export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' }) {
+  const { t } = useLanguage();
+  const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
+  useEffect(() => {
+    setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets');
+  }, [mode]);
+  const [collection, setCollection] = useState<MtgEntry[]>([]);
+  const [cards, setCards] = useState<MtgCard[]>([]);
+  const [sets, setSets] = useState<MtgSet[]>([]);
+  const [total, setTotal] = useState(0);
+  const [query, setQuery] = useState('');
+  const [setFilter, setSetFilter] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [detail, setDetail] = useState<MtgCard | null>(null);
+  const [notice, setNotice] = useState('');
+  const [authError, setAuthError] = useState(false);
+  const [reportMtgen, setReportMtgen] = useState(false);
+  const [distMtgen, setDistMtgen] = useState(false);
+  const [hideTotal, setHideTotal] = useState(false);
+  const [homeQuick, setHomeQuick] = useState<'all' | 'dupes'>('all');
+  const [hist, setHist] = useState<{ dates: string[]; points: number[] }>({ dates: [], points: [] });
+  const [decks, setDecks] = useState<MtgDeckSummary[]>([]);
+  const [deck, setDeck] = useState<MtgDeckDetail | null>(null);
+  const [newDeckName, setNewDeckName] = useState('');
+  const [offers, setOffers] = useState<MtgTradeOffer[]>([]);
+  const [tradeFilter, setTradeFilter] = useState<'all' | 'mine' | 'chats'>('all');
+  const [threads, setThreads] = useState<MtgTradeThread[]>([]);
+  const [chat, setChat] = useState<MtgTradeThread | null>(null);
+  const [chatMsgs, setChatMsgs] = useState<MtgTradeMessage[]>([]);
+  const [chatText, setChatText] = useState('');
+  const [tradeKind, setTradeKind] = useState<'offer' | 'wanted'>('offer');
+  const [tradeCardId, setTradeCardId] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('value');
+  const timeRange: TimeRange = '1M';
+
+  const owned = useMemo(() => collection.filter((e) => !e.wishlist), [collection]);
+  const wishlist = useMemo(() => collection.filter((e) => e.wishlist), [collection]);
+  const toCard = useCallback((e: MtgEntry): Card => ({
+    id: e.entry_id, name: e.name, name_en: e.name, set_name: e.set_name, number: e.card_set_id,
+    price_eur: e.price_eur || 0, price_usd: e.price_usd || 0, avg7: 0, avg30: 0, image_url: e.image_url,
+    card_id: e.id, grade: '', manual_price: 0, quantity: e.quantity || 1, language: e.language || 'EN',
+    condition: e.condition || 'NM', wishlist: e.wishlist ? 1 : 0, purchase_price: e.purchase_price || 0, target_price: e.target_price || 0, alert_pct: e.alert_pct || 0,
+    added_at: '', rarity: e.rarity,
+  }), []);
+
+  const searchMtg = useCallback(async (q: string, limit: number, offset: number): Promise<SearchResult[]> => {
+    const r = await listMtgCards({ q, limit, offset });
+    return r.cards.map((c) => ({
+      id: c.id, name: c.name, name_en: c.name, set_name: c.set_name, number: c.card_set_id,
+      price_eur: c.price_eur || 0, price_usd: c.price_usd || 0, avg7: 0, avg30: 0,
+      image_url: c.image_url, rarity: c.rarity,
+    }));
+  }, []);
+
+  const collectionInfo = useMemo(() => {
+    const m = new Map<string, { qty: number; grades: string[] }>();
+    for (const e of owned) {
+      const cur = m.get(e.id) || { qty: 0, grades: [] };
+      cur.qty += e.quantity || 1;
+      m.set(e.id, cur);
+    }
+    return m;
+  }, [owned]);
+
+  const reloadCollection = useCallback(async () => {
+    try {
+      setCollection(await getMtgCollection());
+      setAuthError(false);
+    } catch (e) {
+      if (e instanceof Error && /401|Anmeldung|Token/i.test(e.message)) setAuthError(true);
+    }
+  }, []);
+
+  const setSource: SetBrowserSource = useMemo(() => ({
+    getSets: async (): Promise<CardSet[]> => {
+      const ss = await listMtgSets();
+      return ss.map((x) => ({
+        name: x.set_name, name_en: x.set_name, abbreviation: x.set_id, set_code: x.set_id,
+        set_id: x.set_id, card_count: x.count, language: 'en', lang: 'en', serie_name: 'Magic',
+      }));
+    },
+    getSetCards: async (setId: string): Promise<SearchResult[]> => {
+      const r = await listMtgCards({ set: setId, limit: 200 });
+      return r.cards.map((c) => ({
+        id: c.id, name: c.name, name_en: c.name, set_name: c.set_name, number: c.card_set_id,
+        price_eur: c.price_eur || 0, price_usd: c.price_usd || 0, avg7: 0, avg30: 0,
+        image_url: c.image_url, rarity: c.rarity,
+      }));
+    },
+    getSetCompletion: async () => {
+      const ss = await listMtgSets();
+      return ss.map((x) => ({
+        set_id: x.set_id,
+        total: x.count,
+        owned: new Set(owned.filter((e) => e.set_id === x.set_id).map((e) => e.id)).size,
+        missing_value: 0,
+      }));
+    },
+    wishlistMissingForSet: async (setId: string) => {
+      const r = await listMtgCards({ set: setId, limit: 200 });
+      const have = new Set([...owned, ...wishlist].map((e) => e.id));
+      let added = 0; let value = 0;
+      for (const c of r.cards) {
+        if (have.has(c.id)) continue;
+        await addMtgEntry(c.id, { wishlist: true });
+        added += 1; value += c.price_eur || 0;
+      }
+      await reloadCollection();
+      return { added, value };
+    },
+  }), [owned, wishlist, reloadCollection]);
+
+  const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);
+  const allCards = useMemo(() => collection.map(toCard), [collection, toCard]);
+  const opWishlistIds = useMemo(() => new Set(wishlist.map((e) => e.id)), [wishlist]);
+
+  const totalValue = useMemo(() => owned.reduce((s, e) => s + (e.price_eur || 0) * (e.quantity || 1), 0), [owned]);
+  const units = useMemo(() => owned.reduce((s, e) => s + (e.quantity || 1), 0), [owned]);
+  const catalogTotal = useMemo(() => sets.reduce((n, x) => n + (x.count || 0), 0), [sets]);
+  const ownedUnique = useMemo(() => new Set(owned.map((e) => e.id)).size, [owned]);
+  const completionPct = catalogTotal > 0 ? Math.min(100, (ownedUnique / catalogTotal) * 100) : 0;
+  const topOwned = useMemo(() => [...owned].sort((a, b) => (b.price_eur || 0) * (b.quantity || 1) - (a.price_eur || 0) * (a.quantity || 1)), [owned]);
+  const topFan = topOwned.slice(0, 3);
+  const previewCards = homeQuick === 'dupes' ? topOwned.filter((e) => (e.quantity || 1) > 1) : topOwned;
+  const hasHist = hist.points.length >= 2;
+  const delta24 = hasHist ? hist.points[hist.points.length - 1] - hist.points[Math.max(0, hist.points.length - 2)] : 0;
+  const deltaPct = hasHist && hist.points[hist.points.length - 2] > 0 ? (delta24 / hist.points[hist.points.length - 2]) * 100 : 0;
+
+  useEffect(() => {
+    reloadCollection();
+    listMtgSets().then(setSets).catch(() => {});
+  }, [reloadCollection]);
+
+  useEffect(() => {
+    getMtgPortfolioHistory(30).then(setHist).catch(() => setHist({ dates: [], points: [] }));
+  }, [collection.length, totalValue]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCatalogLoading(true);
+    const tm = setTimeout(() => {
+      listMtgCards({ q: query, set: setFilter, limit: 120 })
+        .then((r) => {
+          if (cancelled) return;
+          setCards(r.cards);
+          setTotal(r.total);
+          setAuthError(false);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setCatalogLoading(false);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(tm);
+    };
+  }, [query, setFilter]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const loadDecks = useCallback(async () => {
+    try { setDecks(await listMtgDecks()); } catch { setDecks([]); }
+  }, []);
+
+  const loadDeck = useCallback(async (id: number) => {
+    try { setDeck(await getMtgDeck(id)); } catch { setDeck(null); }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'decks') loadDecks();
+  }, [tab, loadDecks]);
+
+  const loadOffers = useCallback(async () => {
+    try { setOffers(await listMtgTradeOffers()); } catch { setOffers([]); }
+    try { setThreads(await listMtgTradeThreads()); } catch { setThreads([]); }
+  }, []);
+
+  const openChat = useCallback(async (t: MtgTradeThread) => {
+    setChat(t); setChatMsgs([]);
+    try { setChatMsgs(await getMtgTradeMessages(t.id)); } catch { setChatMsgs([]); }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'trade') loadOffers();
+  }, [tab, loadOffers]);
+
+  async function add(card: MtgCard, wishlist = false) {
+    try {
+      await addMtgEntry(card.id, { wishlist, quantity: 1 });
+      await reloadCollection();
+      setNotice(wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen');
+    }
+  }
+
+  async function changeQty(entry: MtgEntry, delta: number) {
+    const next = Math.max(1, (entry.quantity || 1) + delta);
+    setCollection((prev) => prev.map((e) => (e.entry_id === entry.entry_id ? { ...e, quantity: next } : e)));
+    try {
+      await updateMtgEntry(entry.entry_id, { quantity: next });
+    } catch {
+      reloadCollection();
+    }
+  }
+
+  async function remove(entry: MtgEntry) {
+    setCollection((prev) => prev.filter((e) => e.entry_id !== entry.entry_id));
+    try {
+      await deleteMtgEntry(entry.entry_id);
+    } catch {
+      reloadCollection();
+    }
+  }
+
+  async function moveToCollection(entry: MtgEntry) {
+    try {
+      await addMtgEntry(entry.id, { wishlist: false, quantity: 1 });
+      await deleteMtgEntry(entry.entry_id);
+      await reloadCollection();
+      setNotice('In die Sammlung übernommen');
+    } catch {
+      reloadCollection();
+    }
+  }
+
+  const list = tab === 'wishlist' ? wishlist : owned;
+  const setCount = new Set(owned.map((e) => e.set_id)).size;
+
+  return (
+    <div className="relative min-h-screen bg-background pb-28 text-foreground">
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(34,197,94,0.10),transparent)]" />
+      <div className={tab === 'sets' || tab === 'dashboard' ? 'relative pb-28' : 'relative mx-auto max-w-3xl px-4 pb-28 pt-4'}>
+        {tab === 'sets' ? (
+          <>
+            <div className="flex items-center justify-between px-5 pt-6">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-black shadow-lg shadow-green-900/30">
+                  <Sparkles size={20} />
+                </span>
+                <div>
+                  <div className="bg-gradient-to-r from-emerald-300 via-green-400 to-green-500 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                    Sammlung
+                  </div>
+                  <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Sets &amp; Karten</div>
+                </div>
+              </div>
+            </div>
+            <p className="mt-2 px-5 text-[11px] text-dim">{t('home.subtitle')}</p>
+          </>
+        ) : tab === 'dashboard' ? null : (
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-black shadow-lg shadow-green-900/40">
+              <Sparkles size={21} />
+            </span>
+            <div>
+              <div className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-green-300/80">Magic: The Gathering</div>
+              <h1 className="text-[21px] font-black leading-none tracking-tight">
+                {tab === 'catalog' ? 'Katalog' : tab === 'decks' ? 'Decks' : tab === 'trade' ? 'Tauschbörse' : tab === 'wishlist' ? 'Wunschliste' : 'Meine Sammlung'}
+              </h1>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-foreground/45">Gesamtwert</div>
+            <div className="text-[20px] font-black tabular-nums text-emerald-300">{fmtMtgEur(totalValue)}</div>
+            <div className="text-[9px] text-foreground/45">{units} Karten · {owned.length} Einträge · {setCount} Sets</div>
+            <button onClick={() => setReportMtgen(true)} className="mt-1 inline-flex items-center gap-1 rounded-full border border-edge px-2 py-1 text-[9px] font-bold text-foreground/70">
+              <FileText size={11} /> Report
+            </button>
+          </div>
+        </div>
+
+        )}
+
+        {authError && (
+          <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[11px] text-emerald-200">
+            Bitte zuerst einloggen (unter Pokémon → Einstellungen), damit deine Magic-Sammlung gespeichert wird.
+          </div>
+        )}
+
+        {(['collection', 'decks', 'trade', 'wishlist'] as Tab[]).includes(tab) && (
+          <div className="mt-4 flex items-center gap-2">
+            <button onClick={() => setTab(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : 'sets')} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">
+              ← Zurück
+            </button>
+            <button onClick={() => setTab('collection')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'collection' ? 'bg-emerald-500 text-black' : 'bg-surface text-foreground/60'}`}>Liste</button>
+            <button onClick={() => setTab('decks')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'decks' ? 'bg-emerald-500 text-black' : 'bg-surface text-foreground/60'}`}>Decks</button>
+            <button onClick={() => setTab('trade')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'trade' ? 'bg-emerald-500 text-black' : 'bg-surface text-foreground/60'}`}>Tausch</button>
+            <button onClick={() => setTab('wishlist')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tab === 'wishlist' ? 'bg-emerald-500 text-black' : 'bg-surface text-foreground/60'}`}>Wunsch</button>
+          </div>
+        )}
+
+        {tab === 'catalog' && (
+          <div className="mt-1 space-y-2">
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              searchOverride={searchMtg}
+              onAdd={(r, opts) => {
+                addMtgEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+            />
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <button
+                onClick={() => setSetFilter('')}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${!setFilter ? 'bg-green-500 text-black' : 'bg-surface text-foreground/60'}`}
+              >
+                Alle Sets
+              </button>
+              {sets.map((s) => (
+                <button
+                  key={s.set_id}
+                  onClick={() => setSetFilter(s.set_id)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${setFilter === s.set_id ? 'bg-green-500 text-black' : 'bg-surface text-foreground/60'}`}
+                >
+                  {s.set_id} · {s.count}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between text-[10px] text-foreground/40">
+              <span>{total} Karten gefunden</span>
+              {catalogLoading && <span>Lade …</span>}
+            </div>
+          </div>
+        )}
+
+        {tab === 'sets' && (
+          <div className="mt-1">
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              searchOverride={searchMtg}
+              onAdd={(r, opts) => {
+                addMtgEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+            />
+            <SetBrowser
+              source={setSource}
+              initialLangFilter="all"
+              showLangFilters={false}
+              detailMode="sheet"
+              flatSets
+              collectionInfo={collectionInfo}
+              wishlistIds={opWishlistIds}
+              onAdd={(r, opts) => {
+                addMtgEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+              onToggleWishlist={(r) => {
+                const e = owned.find((x) => x.id === r.id);
+                if (e) add(e, true);
+              }}
+              onReload={reloadCollection}
+            />
+          </div>
+        )}
+
+        {tab === 'dashboard' && (
+          <>
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              searchOverride={searchMtg}
+              onAdd={(r, opts) => {
+                addMtgEntry(r.id, { quantity: opts?.quantity || 1, wishlist: !!opts?.wishlist })
+                  .then(() => reloadCollection())
+                  .then(() => setNotice(opts?.wishlist ? 'Auf die Wunschliste gesetzt' : 'Zur Sammlung hinzugefügt'))
+                  .catch((e) => setNotice(e instanceof Error ? e.message : 'Aktion fehlgeschlagen'));
+              }}
+            />
+            <div className="mt-1 flex items-center justify-between gap-3 px-5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-black shadow-lg shadow-green-900/30">
+                  <Sparkles size={20} />
+                </span>
+                <div>
+                  <div className="bg-gradient-to-r from-emerald-300 via-green-400 to-green-500 bg-clip-text text-[21px] font-black leading-none tracking-tight text-transparent">
+                    Magic
+                  </div>
+                  <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-dim">Collector</div>
+                </div>
+              </div>
+              <span className="text-[10px] text-dim">Stand: {new Date().toLocaleDateString('de-DE')}</span>
+            </div>
+          <div className="mt-1 space-y-3 px-4">
+            {/* Gesamtwert-Karte wie Pokémon */}
+            <div className="neon-frame relative mt-4">
+              <div className="neon-inner relative overflow-hidden p-4">
+                <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-primary/25 blur-3xl" />
+                <div aria-hidden className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-green-500/15 blur-3xl" />
+                <div className="relative flex items-center gap-3">
+                  <div className="relative h-[84px] w-[64px] shrink-0">
+                    {topFan.map((c, i) => (
+                      <div key={c.entry_id} className={`absolute inset-0 overflow-hidden rounded-lg border border-white/25 bg-surface shadow-[0_10px_20px_-10px_rgba(0,0,0,0.95)] ${i === 0 ? '-rotate-[12deg] -translate-x-1.5 translate-y-1' : i === 1 ? 'rotate-[10deg] translate-x-1.5' : 'z-10'}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={c.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-[9.5px] font-bold uppercase leading-tight tracking-[0.1em] text-dim">Gesamtwert deiner Sammlung</span>
+                      <button
+                        onClick={() => setHideTotal((v) => !v)}
+                        aria-label={hideTotal ? 'Gesamtwert einblenden' : 'Gesamtwert ausblenden'}
+                        className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-dim transition-colors hover:text-foreground"
+                      >
+                        {hideTotal ? <EyeOff size={13} /> : <Eye size={13} />}
+                      </button>
+                    </div>
+                    <div className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular-nums">
+                      {hideTotal ? '•••••• €' : fmtMtgEur(totalValue)}
+                    </div>
+                    {hasHist && !hideTotal && (
+                      <div className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
+                        {delta24 >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                        {delta24 >= 0 ? '+' : '−'}{Math.abs(deltaPct).toFixed(1).replace('.', ',')} %
+                        <span className="font-semibold text-dim">(24 Std.)</span>
+                      </div>
+                    )}
+                  </div>
+                  {/* Fortschritts-Ring */}
+                  <div className="relative flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center">
+                    <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
+                      <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                      <circle cx="40" cy="40" r="34" fill="none" stroke="url(#opRingGrad)" strokeWidth="7" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(2, completionPct)} ${100 - Math.max(2, completionPct)}`} />
+                      <defs>
+                        <linearGradient id="opRingGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#fb923c" />
+                          <stop offset="100%" stopColor="#f97316" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <span className="relative mb-0.5 flex h-[15px] w-[15px] items-center justify-center rounded-full border-[1.5px] border-white/75">
+                      <span className="absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2 bg-white/75" />
+                      <span className="relative h-[5px] w-[5px] rounded-full border border-white/75 bg-background" />
+                    </span>
+                    <span className="num relative text-[12px] font-extrabold leading-none">{catalogTotal > 0 ? `${completionPct < 1 ? '<1' : Math.round(completionPct)} %` : '—'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Vorschau meiner Karten wie Pokémon */}
+            <section className="glass p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
+                <button onClick={() => setTab('collection')} className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:bg-primary/15">
+                  Alle anzeigen
+                </button>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <button onClick={() => setHomeQuick('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${homeQuick === 'all' ? 'bg-primary text-background' : 'bg-surface-light text-foreground/80'}`}>Alle</button>
+                <button onClick={() => setHomeQuick('dupes')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${homeQuick === 'dupes' ? 'bg-primary text-background' : 'bg-surface-light text-foreground/80'}`}>Dubletten · {topOwned.filter((e) => (e.quantity || 1) > 1).length}</button>
+              </div>
+              {previewCards.length === 0 ? (
+                <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">Noch keine Karten in der Sammlung.</div>
+              ) : (
+                <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
+                  {previewCards.slice(0, 9).map((c) => (
+                    <button key={c.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-edge bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.image_url} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                      {c.quantity > 1 && <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">{c.quantity}×</span>}
+                      <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
+                        <span className="truncate text-[11px] font-extrabold leading-none text-white">{fmtMtgEur((c.price_eur || 0) * (c.quantity || 1))}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Statistiken wie Pokémon */}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="glass flex flex-col items-center p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Sammlungsfortschritt</div>
+                <div className="relative mt-2 flex h-[92px] w-[92px] items-center justify-center">
+                  <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="url(#opRingGrad2)" strokeWidth="7" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(2, completionPct)} ${100 - Math.max(2, completionPct)}`} />
+                    <defs>
+                      <linearGradient id="opRingGrad2" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#fb923c" />
+                        <stop offset="100%" stopColor="#f97316" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <span className="num text-[19px] font-extrabold leading-none">{catalogTotal > 0 ? `${completionPct < 1 ? '<1' : Math.round(completionPct)} %` : '—'}</span>
+                </div>
+                <div className="mt-2 text-[11px] font-bold tabular-nums text-foreground">{ownedUnique} / {catalogTotal} Karten</div>
+                <div className="text-[10px] text-dim">in deinen Sets</div>
+              </div>
+              <div className="glass flex flex-col p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-dim">Wertentwicklung</div>
+                <div className={`num mt-2 text-[22px] font-extrabold leading-none ${delta24 >= 0 ? 'text-gain' : 'text-loss'}`}>
+                  {hasHist ? `${delta24 >= 0 ? '+' : '−'}${Math.abs(deltaPct).toFixed(1).replace('.', ',')} %` : '—'}
+                </div>
+                <div className="text-[10px] font-semibold text-dim">{hasHist ? '(24 Std.)' : 'keine Historie'}</div>
+                <div className="mt-auto pt-2 text-[10px] text-dim">{units} Karten · {owned.length} Einträge · {setCount} Sets</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5">
+              {([
+                ['catalog', 'Katalog', total],
+                ['collection', 'Liste', owned.length],
+                ['decks', 'Decks', decks.length],
+                ['trade', 'Tausch', offers.length],
+                ['wishlist', 'Wunsch', wishlist.length],
+              ] as [Tab, string, number][]).map(([id, label, n]) => (
+                <button key={id} onClick={() => setTab(id)} className="rounded-xl border border-edge bg-surface px-1 py-2 text-[10px] font-bold text-foreground/75">
+                  {label} <span className="text-foreground/40">{n}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Preisverlauf / Wertverlauf */}
+            <div className="glass p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-bold tracking-tight">Wertverlauf</h2>
+                <button onClick={() => setDistMtgen(true)} className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary">
+                  Wertverteilung <ChevronRight size={11} className="inline" />
+                </button>
+              </div>
+              {hist.points.length >= 2 ? (
+                <div className="mt-2">
+                  <PortfolioChart points={hist.points} dates={hist.dates} hidden={hideTotal} />
+                </div>
+              ) : (
+                <div className="mt-2 text-[11px] text-dim">Der Wertverlauf startet mit der täglichen Magic-Preissicherung. Sobald mindestens zwei Tage erfasst sind, erscheint hier das Diagramm.</div>
+              )}
+            </div>
+          </div>
+          </>
+        )}
+
+        {tab === 'collection' && (
+          <div className="mt-4">
+            <CollectionList
+              cards={ownedCards}
+              sortMode={sortMode}
+              onSort={setSortMode}
+              withDelete
+              onDelete={(id) => {
+                const e = owned.find((x) => x.entry_id === id);
+                if (e) remove(e);
+              }}
+              onQuantityChange={async (id, qty) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, quantity: qty } : e)));
+                try {
+                  await updateMtgEntry(id, { quantity: qty });
+                } catch {
+                  reloadCollection();
+                }
+              }}
+              onLanguageChange={async (id, language) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, language } : e)));
+                try { await updateMtgEntry(id, { language }); } catch { reloadCollection(); }
+              }}
+              onConditionChange={async (id, condition) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, condition } : e)));
+                try { await updateMtgEntry(id, { condition }); } catch { reloadCollection(); }
+              }}
+              onPurchasePriceChange={async (id, purchase_price) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, purchase_price } : e)));
+                try { await updateMtgEntry(id, { purchase_price }); } catch { reloadCollection(); }
+              }}
+              onTargetPriceChange={async (id, target_price) => {
+                setCollection((prev) => prev.map((e) => (e.entry_id === id ? { ...e, target_price } : e)));
+                try { await updateMtgEntry(id, { target_price }); } catch { reloadCollection(); }
+              }}
+              onReload={reloadCollection}
+              wishlistIds={opWishlistIds}
+              onToggleWishlist={(c) => {
+                const e = owned.find((x) => x.entry_id === c.id);
+                if (e) add(e, true);
+              }}
+              timeRange={timeRange}
+            />
+          </div>
+        )}
+
+        {tab === 'wishlist' && (
+          <div className="mt-4 space-y-1.5">
+            {list.length === 0 && !authError && (
+              <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-[12px] text-foreground/45">
+                Wunschliste ist leer.
+              </div>
+            )}
+            {list.map((e) => (
+              <div key={e.entry_id} className="flex items-center gap-2.5 rounded-2xl border border-edge bg-surface p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={e.image_url} alt={e.name} className="h-[58px] w-[42px] shrink-0 rounded-md object-cover" loading="lazy" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[12px] font-extrabold">{e.name}</div>
+                  <div className="truncate text-[10px] text-foreground/45">{e.set_id} · {e.card_set_id} · {e.rarity || '—'} · {e.card_type}</div>
+                  <div className="mt-0.5 text-[11px] font-bold tabular-nums text-emerald-300">{fmtMtgEur((e.price_eur || 0) * (e.quantity || 1))}</div>
+                </div>
+                {tab === 'wishlist' ? (
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[9px] text-foreground/45">Ziel €</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        defaultValue={e.target_price || ''}
+                        placeholder="—"
+                        onBlur={(ev) => {
+                          const val = Math.max(0, Number(ev.target.value) || 0);
+                          if (val === (e.target_price || 0)) return;
+                          updateMtgEntry(e.entry_id, { target_price: val }).then(reloadCollection).catch(() => {});
+                        }}
+                        className="w-16 rounded-lg border border-edge bg-background px-1.5 py-1 text-right text-[10px] outline-none"
+                      />
+                    </div>
+                    {(e.target_price || 0) > 0 && (e.price_eur || 0) <= (e.target_price || 0) && (
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-300">Ziel erreicht</span>
+                    )}
+                  </div>
+                ) : null}
+                {tab === 'wishlist' ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button onClick={() => moveToCollection(e)} className="rounded-lg bg-emerald-500/20 px-2 py-1.5 text-[10px] font-bold text-emerald-200">
+                      Zur Sammlung
+                    </button>
+                    <button onClick={() => remove(e)} className="rounded-lg bg-white/5 p-1.5 text-foreground/50" aria-label="Entfernen">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex items-center gap-0.5 rounded-lg bg-surface p-0.5">
+                      <button onClick={() => changeQty(e, -1)} className="p-1 text-foreground/60" aria-label="Weniger"><Minus size={12} /></button>
+                      <span className="min-w-[16px] text-center text-[11px] font-extrabold tabular-nums">{e.quantity || 1}</span>
+                      <button onClick={() => changeQty(e, 1)} className="p-1 text-foreground/60" aria-label="Mehr"><Plus size={12} /></button>
+                    </div>
+                    <button onClick={() => add(e, true)} className="rounded-lg bg-white/5 p-1.5 text-foreground/45" aria-label="Wunschliste">
+                      <Heart size={14} />
+                    </button>
+                    <button onClick={() => remove(e)} className="rounded-lg bg-white/5 p-1.5 text-foreground/45" aria-label="Löschen">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'catalog' && (
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {cards.map((c) => (
+              <button key={c.id} onClick={() => setDetail(c)} className="overflow-hidden rounded-2xl border border-edge bg-surface text-left">
+                <div className="aspect-[5/7] bg-black/30">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.image_url} alt={c.name} className="h-full w-full object-cover" loading="lazy" />
+                </div>
+                <div className="p-2">
+                  <div className="truncate text-[11px] font-extrabold">{c.name}</div>
+                  <div className="truncate text-[9px] text-foreground/45">{c.set_id} · {c.card_set_id} · {c.rarity}</div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-[11px] font-black tabular-nums text-emerald-300">{fmtMtgEur(c.price_eur)}</span>
+                    <span className="text-[9px] text-foreground/35">{c.card_type}</span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {notice && (
+          <div className="fixed bottom-24 left-1/2 z-[90] -translate-x-1/2 rounded-full border border-green-400/30 bg-[#160c08]/95 px-4 py-2 text-[11px] font-bold text-green-100 shadow-xl">
+            {notice}
+          </div>
+        )}
+      </div>
+
+      {chat && (
+        <div className="fixed inset-0 z-[85] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setChat(null)}>
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl border border-edge bg-background p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="truncate text-[12px] font-extrabold">{chat.name}</div>
+                <div className="text-[9px] text-foreground/45">{chat.kind === 'wanted' ? 'Gesucht' : 'Bietet an'} · {chat.is_owner ? `mit ${chat.interest_user || 'Trainer'}` : `von ${chat.offer_user || 'Trainer'}`}</div>
+              </div>
+              <button onClick={() => setChat(null)} className="rounded-full bg-surface p-2 text-foreground/70"><X size={15} /></button>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={() => updateMtgTradeThread(chat.id, { shipping_status: chat.shipping_status === 'shipped' ? '' : 'shipped' }).then(loadOffers).then(() => setChat((c) => c ? { ...c, shipping_status: c.shipping_status === 'shipped' ? '' : 'shipped' } : c)).catch(() => {})}
+                className={`rounded-full px-2 py-1 text-[9px] font-bold ${chat.shipping_status === 'shipped' ? 'bg-sky-500/20 text-sky-300' : 'bg-surface text-foreground/60'}`}
+              >
+                {chat.shipping_status === 'shipped' ? 'Versandt ✓' : 'Als versandt markieren'}
+              </button>
+              <button
+                onClick={() => updateMtgTradeThread(chat.id, { done: !chat.done }).then(loadOffers).then(() => setChat((c) => c ? { ...c, done: c.done ? 0 : 1 } : c)).catch(() => {})}
+                className={`rounded-full px-2 py-1 text-[9px] font-bold ${chat.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-surface text-foreground/60'}`}
+              >
+                {chat.done ? 'Abgeschlossen ✓' : 'Als abgeschlossen markieren'}
+              </button>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <button
+                onClick={() => {
+                  const other = chat.is_owner ? chat.interest_user_id : chat.offer_user_id;
+                  blockMtgTradeUser(other).then(loadOffers).then(() => setNotice('Nutzer blockiert / freigegeben')).catch(() => setNotice('Aktion fehlgeschlagen'));
+                }}
+                className="rounded-full bg-surface px-2 py-1 text-[9px] font-bold text-rose-300"
+              >
+                Nutzer blockieren / freigeben
+              </button>
+              <button
+                onClick={() => {
+                  const other = chat.is_owner ? chat.interest_user_id : chat.offer_user_id;
+                  const reason = window.prompt('Meldegrund (z. B. Betrug, Spam, Beleidigung):');
+                  if (!reason) return;
+                  reportMtgTradeUser(other, reason).then(() => setNotice('Meldung gesendet')).catch(() => setNotice('Meldung fehlgeschlagen'));
+                }}
+                className="rounded-full bg-surface px-2 py-1 text-[9px] font-bold text-foreground/60"
+              >
+                Melden
+              </button>
+            </div>
+            {chat.done ? (
+              <div className="mt-2 rounded-xl border border-edge bg-surface p-2">
+                <div className="text-[10px] font-bold">Trade bewerten</div>
+                <div className="mt-1 flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => rateMtgTradeThread(chat.id, n).then(loadOffers).then(() => setChat((c) => c ? { ...c, my_rating: n } : c)).catch(() => {})}
+                      className={`text-[16px] leading-none ${(chat.my_rating || 0) >= n ? 'text-emerald-400' : 'text-foreground/25'}`}
+                      aria-label={`${n} Sterne`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                  {chat.my_rating ? <span className="ml-1 text-[9px] text-foreground/45">deine Bewertung gespeichert</span> : null}
+                </div>
+                {chat.their_rating ? <div className="mt-1 text-[9px] text-foreground/45">Gegenüber hat {chat.their_rating}★ gegeben.</div> : null}
+              </div>
+            ) : null}
+            <div className="mt-3 min-h-[160px] flex-1 space-y-1.5 overflow-y-auto overscroll-y-contain">
+              {chatMsgs.length === 0 && <div className="py-8 text-center text-[11px] text-foreground/45">Noch keine Nachrichten – schreib zuerst.</div>}
+              {chatMsgs.map((m) => (
+                <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-[11px] ${m.mine ? 'ml-auto bg-primary/20 text-foreground' : 'bg-surface text-foreground/85'}`}>
+                  <div className="whitespace-pre-wrap">{m.body}</div>
+                  <div className="mt-0.5 text-[8px] text-foreground/40">{m.username || ''} · {(m.created_at || '').slice(11, 16)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 flex gap-1.5">
+              <input
+                value={chatText}
+                onChange={(e) => setChatText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && chatText.trim()) {
+                    sendMtgTradeMessage(chat.id, chatText.trim()).then(async () => { setChatText(''); setChatMsgs(await getMtgTradeMessages(chat.id)); loadOffers(); }).catch(() => {});
+                  }
+                }}
+                placeholder="Nachricht schreiben …"
+                className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none"
+              />
+              <button
+                onClick={() => {
+                  if (!chatText.trim()) return;
+                  sendMtgTradeMessage(chat.id, chatText.trim()).then(async () => { setChatText(''); setChatMsgs(await getMtgTradeMessages(chat.id)); loadOffers(); }).catch(() => {});
+                }}
+                className="rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-3 py-2 text-[11px] font-black text-black"
+              >
+                Senden
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {detail && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setDetail(null)}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-y-contain rounded-3xl border border-green-400/25 bg-[#140b07] p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-green-300/80">{detail.set_id} · {detail.card_set_id}</div>
+                <div className="text-lg font-black">{detail.name}</div>
+                <div className="text-[10px] text-foreground/45">{detail.set_name} · {detail.rarity} · {detail.color}</div>
+              </div>
+              <button onClick={() => setDetail(null)} className="rounded-full bg-white/10 p-2 text-foreground/70" aria-label="Schließen"><X size={16} /></button>
+            </div>
+            <div className="mt-3 flex gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={detail.image_url} alt={detail.name} className="w-[42%] rounded-xl border border-edge object-cover" />
+              <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
+                <div className="text-[22px] font-black text-emerald-300">{fmtMtgEur(detail.price_eur)}</div>
+                {detail.card_type && <div><span className="text-foreground/40">Typ:</span> {detail.card_type}</div>}
+                {detail.color && <div><span className="text-foreground/40">Farbe:</span> {detail.color}</div>}
+                {detail.cost && <div><span className="text-foreground/40">Kosten:</span> {detail.cost}</div>}
+                {detail.power && <div><span className="text-foreground/40">Stärke:</span> {detail.power}</div>}
+                {detail.counter && <div><span className="text-foreground/40">Counter:</span> {detail.counter}</div>}
+                {detail.life && <div><span className="text-foreground/40">Leben:</span> {detail.life}</div>}
+                {detail.sub_types && <div><span className="text-foreground/40">Typen:</span> {detail.sub_types}</div>}
+                {(detail.price_lp || detail.price_pl || detail.price_po) ? (
+                  <div className="mt-1 flex flex-wrap gap-1 text-[9px]">
+                    {detail.price_nm ? <span className="rounded-full bg-background px-1.5 py-0.5">NM {fmtMtgEur(detail.price_nm)}</span> : null}
+                    {detail.price_lp ? <span className="rounded-full bg-background px-1.5 py-0.5">LP {fmtMtgEur(detail.price_lp)}</span> : null}
+                    {detail.price_pl ? <span className="rounded-full bg-background px-1.5 py-0.5">PL {fmtMtgEur(detail.price_pl)}</span> : null}
+                    {detail.price_po ? <span className="rounded-full bg-background px-1.5 py-0.5">PO {fmtMtgEur(detail.price_po)}</span> : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            {detail.card_text && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-surface p-2.5 text-[10.5px] leading-relaxed text-foreground/70">{detail.card_text}</p>}
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={() => { add(detail, false); setDetail(null); }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-3 py-2.5 text-[12px] font-black text-black"
+              >
+                <Package size={15} /> In Sammlung
+              </button>
+              <button
+                onClick={() => { add(detail, true); setDetail(null); }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-[12px] font-bold text-foreground"
+              >
+                <Heart size={15} /> Wunschliste
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {reportMtgen && <InventoryReport cards={allCards} onBack={() => setReportMtgen(false)} />}
+      {distMtgen && (() => {
+        const langMap = new Map<string, number>();
+        const setMap = new Map<string, number>();
+        for (const e of owned) {
+          const v = (e.price_eur || 0) * (e.quantity || 1);
+          langMap.set(e.language || 'EN', (langMap.get(e.language || 'EN') || 0) + v);
+          setMap.set(e.set_name || e.set_id, (setMap.get(e.set_name || e.set_id) || 0) + v);
+        }
+        return (
+          <ValueDistributionView
+            lang={Array.from(langMap.entries())}
+            sets={Array.from(setMap.entries())}
+            graded={0}
+            raw={totalValue}
+            totalV={totalValue}
+            onBack={() => setDistMtgen(false)}
+          />
+        );
+      })()}
+    </div>
+  );
+}

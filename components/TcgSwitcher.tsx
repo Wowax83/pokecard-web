@@ -1,6 +1,6 @@
 'use client';
 
-export type TcgId = 'pokemon' | 'one-piece';
+export type TcgId = 'pokemon' | 'one-piece' | 'magic';
 
 export default function TcgSwitcher({ value, onChange }: { value: TcgId; onChange: (next: TcgId) => void }) {
   return (
@@ -14,6 +14,7 @@ export default function TcgSwitcher({ value, onChange }: { value: TcgId; onChang
       >
         <option value="pokemon" className="bg-surface text-foreground">Pokémon</option>
         <option value="one-piece" className="bg-surface text-foreground">One Piece</option>
+        <option value="magic" className="bg-surface text-foreground">Magic</option>
       </select>
     </label>
   );

@@ -381,3 +381,26 @@ html.force-portrait body {
   background: rgba(22, 11, 5, 0.86) !important;
   border-color: rgba(249, 115, 22, 0.28) !important;
 }
+
+
+/* Magic Theme (nur innerhalb der Magic-Ansicht) */
+.mg-theme {
+  --background: #050d08;
+  --foreground: #f2fff6;
+  --surface: #0a1a10;
+  --surface-light: #102817;
+  --edge: #1f3d28;
+  --primary: #22c55e;
+  --dim: #9ec9ad;
+  --gain: #4ade80;
+  --loss: #fb7185;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(900px 460px at 50% -8%, rgba(34, 197, 94, 0.20), transparent 62%),
+    radial-gradient(700px 380px at 95% 4%, rgba(22, 163, 74, 0.10), transparent 60%);
+}
+.mg-nav {
+  --primary: #22c55e;
+  background: rgba(5, 18, 9, 0.86) !important;
+  border-color: rgba(34, 197, 94, 0.28) !important;
+}

@@ -24,12 +24,14 @@ export default function BottomNav({
   hidePokedex = false,
   hideScan = false,
   orange = false,
+  green = false,
 }: {
   active: Tab;
   onChange: (tab: Tab) => void;
   hidePokedex?: boolean;
   hideScan?: boolean;
   orange?: boolean;
+  green?: boolean;
 }) {
   const { t } = useLanguage();
   const [mounted, setMounted] = useState(false);
@@ -68,7 +70,7 @@ export default function BottomNav({
         transform: 'translateX(-50%)',
         WebkitTransform: 'translateX(-50%)',
       }}
-      className={`bottom-nav fixed left-1/2 z-[45] grid w-[calc(100%-1.5rem)] max-w-md ${hidePokedex ? 'grid-cols-4' : 'grid-cols-5'} items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl ${orange ? 'op-nav' : ''}`}
+      className={`bottom-nav fixed left-1/2 z-[45] grid w-[calc(100%-1.5rem)] max-w-md ${hidePokedex ? 'grid-cols-4' : 'grid-cols-5'} items-center rounded-[26px] border border-primary/20 bg-[#081120]/80 px-1.5 py-2 shadow-[0_18px_46px_-16px_rgba(0,0,0,0.7),0_0_28px_-14px_rgba(46,230,214,0.55)] backdrop-blur-2xl ${orange ? 'op-nav' : ''} ${green ? 'mg-nav' : ''}`}
     >
       {LEFT.map(tabBtn)}
       {/* Kamera-Button: mittig, groß, ragt über die Nav hinaus */}

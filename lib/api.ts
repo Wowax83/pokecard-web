@@ -790,6 +790,7 @@ export interface SharedCollection {
   reputation?: { rating_avg: number; rating_count: number; trades_done: number };
   trade_offers?: { id: number; name: string; set_name: string; number: string; image_url: string; language: string; condition: string; quantity: number; note: string; kind: string; wants: { card_id?: string; name: string }[]; expires_at: string }[];
   op_stats?: { count: number; units: number; total: number; rating_avg?: number; rating_count?: number; trades_done?: number; cards: { name: string; card_set_id: string; set_id: string; image_url: string; quantity: number; value_eur: number }[] } | null;
+  mtg_stats?: { count: number; units: number; total: number; rating_avg?: number; rating_count?: number; trades_done?: number; cards: { name: string; card_set_id: string; set_id: string; image_url: string; quantity: number; value_eur: number }[] } | null;
   updated: string;
   cards: {
     name: string;
