@@ -41,6 +41,8 @@ export interface MtgCard {
   price_lp?: number;
   price_pl?: number;
   price_po?: number;
+  legal_standard?: number;
+  legal_commander?: number;
 }
 
 export interface MtgEntry extends MtgCard {

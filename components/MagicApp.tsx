@@ -637,6 +637,16 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                 </div>
                 {deck.total_cards !== 60 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 60 Karten (aktuell {deck.total_cards}) · max. 4 Kopien pro Karte</div>}
                 {(() => {
+                  const known = deck.cards.filter((c) => typeof c.legal_standard === 'number' && c.legal_standard >= 0);
+                  const illegal = known.filter((c) => c.legal_standard === 0).reduce((n, c) => n + (c.quantity || 1), 0);
+                  if (known.length === 0) return null;
+                  return illegal > 0 ? (
+                    <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">{illegal} Karten nicht Standard-legal · Format prüfen</div>
+                  ) : (
+                    <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Alle Karten Standard-legal</div>
+                  );
+                })()}
+                {(() => {
                   let lands = 0, creatures = 0, spells = 0, cmcSum = 0, cmcCount = 0;
                   const colorMap: Record<string, number> = {};
                   const curve: number[] = [0, 0, 0, 0, 0, 0, 0];
