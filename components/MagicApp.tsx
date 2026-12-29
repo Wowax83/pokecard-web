@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson , getMtgSetsCompletion, wishlistMtgMissingForSet , addSale as addMtgSale , importDeckText } from '@/lib/mtgApi';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson , getMtgSetsCompletion, wishlistMtgMissingForSet , addSale as addMtgSale , importDeckText , getGradedMeta } from '@/lib/mtgApi';
 import {
   addMtgEntry,
   deleteMtgEntry,
@@ -84,8 +84,8 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const wishlist = useMemo(() => collection.filter((e) => e.wishlist), [collection]);
   const toCard = useCallback((e: MtgEntry): Card => ({
     id: e.entry_id, name: e.name, name_en: e.name, set_name: e.set_name, number: e.card_set_id,
-    price_eur: e.price_eur || 0, price_usd: e.price_usd || 0, avg7: 0, avg30: 0, image_url: e.image_url,
-    card_id: e.id, grade: '', manual_price: 0, quantity: e.quantity || 1, language: e.language || 'EN',
+    price_eur: (e.grade && (e.graded_price || 0) > 0) ? (e.graded_price || 0) : (e.price_eur || 0), price_usd: e.price_usd || 0, avg7: 0, avg30: 0, image_url: e.image_url,
+    card_id: e.id, grade: e.grade || '', manual_price: 0, quantity: e.quantity || 1, language: e.language || 'EN',
     condition: e.condition || 'NM', wishlist: e.wishlist ? 1 : 0, purchase_price: e.purchase_price || 0, target_price: e.target_price || 0, alert_pct: e.alert_pct || 0,
     added_at: '', rarity: e.rarity,
   }), []);
@@ -1354,6 +1354,27 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                     }}
                     className="min-w-0 flex-1 rounded-lg border border-edge bg-background px-2 py-1.5 text-[10px] outline-none"
                   />
+                  <button
+                    onClick={() => {
+                      const g = window.prompt('Graded-Note (z. B. PSA 10, CGC 9)', ex.grade || '');
+                      if (g === null) return;
+                      const grade = g.trim().toUpperCase();
+                      if (!grade) {
+                        updateMtgEntry(ex.entry_id, { grade: '', graded_price: 0 }).then(reloadCollection).catch(() => {});
+                        return;
+                      }
+                      getGradedMeta(detail.id, grade).then((r) => {
+                        updateMtgEntry(ex.entry_id, { grade, graded_price: r.price || 0 }).then(reloadCollection).catch(() => {});
+                        setNotice(r.price > 0 ? `Graded-Preis (${grade}): ${fmtMtgEur(r.price)} (eBay)` : 'Kein eBay-Verkauf gefunden – NM-Rohpreis als Fallback');
+                      }).catch(() => {
+                        updateMtgEntry(ex.entry_id, { grade, graded_price: 0 }).then(reloadCollection).catch(() => {});
+                        setNotice('Graded-Preis nicht abrufbar – NM-Fallback');
+                      });
+                    }}
+                    className="rounded-lg border border-edge bg-background px-2 py-1.5 text-[10px] font-bold text-primary"
+                  >
+                    Graded-Preis
+                  </button>
                 </div>
               );
             })()}

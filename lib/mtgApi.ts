@@ -57,6 +57,8 @@ export interface MtgEntry extends MtgCard {
   location?: string;
   grader?: string;
   cert_number?: string;
+  grade?: string;
+  graded_price?: number;
 }
 
 export interface MtgSet {
@@ -91,7 +93,7 @@ export function addMtgEntry(cardId: string, opts?: { quantity?: number; wishlist
   });
 }
 
-export function updateMtgEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number; target_price?: number; alert_pct?: number; location?: string; grader?: string; cert_number?: string }): Promise<{ ok: boolean }> {
+export function updateMtgEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number; target_price?: number; alert_pct?: number; location?: string; grader?: string; cert_number?: string; grade?: string; graded_price?: number }): Promise<{ ok: boolean }> {
   return req(`/api/mtg/collection/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -238,4 +240,8 @@ export function deleteSale(id: number, restore = false): Promise<{ ok: boolean }
 
 export function importDeckText(payload: { url?: string; text?: string; name?: string }): Promise<{ ok: boolean; id?: number; name?: string; added?: number; missing?: string[]; error?: string }> {
   return req(`/api/mtg/decks/import-text`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+}
+
+export function getGradedMeta(id: string, grade: string): Promise<{ ok: boolean; price: number; source: string; found?: number; error?: string }> {
+  return req(`/api/mtg/graded-meta/${encodeURIComponent(id)}?grade=${encodeURIComponent(grade)}`);
 }
