@@ -1379,3 +1379,10 @@ export interface PortfolioMovers {
 export function getPortfolioMovers(days = 30, tcg = 'all'): Promise<PortfolioMovers> {
   return fetchJson<PortfolioMovers>(`/api/portfolio/movers?days=${days}&tcg=${encodeURIComponent(tcg)}`);
 }
+
+export interface PriceCompareSource { id: string; label: string; eur: number; usd: number | null; note: string }
+export interface PriceCompareResult { ok: boolean; sources: PriceCompareSource[]; cheapest?: PriceCompareSource | null }
+
+export function getPriceCompare(tcg: 'pokemon' | 'op' | 'mtg', cardId: string): Promise<PriceCompareResult> {
+  return fetchJson<PriceCompareResult>(`/api/price-compare?tcg=${tcg}&card_id=${encodeURIComponent(cardId)}`);
+}

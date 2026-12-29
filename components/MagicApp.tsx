@@ -27,6 +27,8 @@ import {
 
 type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
+import PriceCompare from '@/components/PriceCompare';
+
 function historySeries(hist: { date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[], cond: 'market' | 'NM' | 'LP' | 'PL' | 'PO'): number[] {
   const factor: Record<string, number> = { NM: 1, LP: 0.5, PL: 0.3, PO: 0.15 };
   return hist.map((h) => {
@@ -1344,6 +1346,9 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                     </div>
                   );
                 })()}
+
+
+                <PriceCompare tcg="mtg" cardId={detail.id} />
               </div>
             </div>
             {(() => {

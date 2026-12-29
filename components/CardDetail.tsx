@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import PriceCompare from '@/components/PriceCompare';
 import { ChevronRight, ExternalLink, Heart, Package } from 'lucide-react';
 import { fmtEur } from '@/lib/api';
 import PriceChart from '@/components/PriceChart';
@@ -629,6 +630,8 @@ export default function CardDetail<T extends CardDetailData>({
           )}
         </div>
       )}
+
+      {card.card_id && <PriceCompare tcg="pokemon" cardId={card.card_id} />}
 
       {(wishlisted || onTargetPriceChange || onAlertPctChange) && (
         <div className="mt-4 panel p-3.5">
