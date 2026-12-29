@@ -545,35 +545,30 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
               </div>
             </div>
 
-            {/* Vorschau meiner Karten wie Pokémon */}
-            <section className="glass p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[15px] font-bold tracking-tight">Vorschau meiner Karten</h2>
-                <button onClick={() => setTab('collection')} className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:bg-primary/15">
-                  Alle anzeigen
-                </button>
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                <button onClick={() => setHomeQuick('all')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${homeQuick === 'all' ? 'bg-primary text-background' : 'bg-surface-light text-foreground/80'}`}>Alle</button>
-                <button onClick={() => setHomeQuick('dupes')} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${homeQuick === 'dupes' ? 'bg-primary text-background' : 'bg-surface-light text-foreground/80'}`}>Dubletten · {topOwned.filter((e) => (e.quantity || 1) > 1).length}</button>
-              </div>
-              {previewCards.length === 0 ? (
-                <div className="mt-3 rounded-2xl border border-dashed border-edge py-8 text-center text-sm text-dim">Noch keine Karten in der Sammlung.</div>
-              ) : (
-                <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
-                  {previewCards.slice(0, 9).map((c) => (
-                    <button key={c.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-edge bg-surface text-left shadow-[0_8px_20px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
+            {/* Zuletzt hinzugefügt – horizontal scrollbar wie Pokémon */}
+            {owned.length > 0 && (
+              <section className="glass p-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[13px] font-bold tracking-tight">Zuletzt hinzugefügt</h2>
+                  <button onClick={() => setTab('collection')} className="rounded-full bg-surface-light px-2.5 py-1 text-[11px] font-semibold text-dim transition hover:text-foreground">
+                    Alle anzeigen
+                  </button>
+                </div>
+                <div className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {[...owned].sort((x, y) => (y.entry_id || 0) - (x.entry_id || 0)).slice(0, 10).map((e) => (
+                    <button key={e.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={c.image_url} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
-                      {c.quantity > 1 && <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">{c.quantity}×</span>}
+                      <img src={e.image_url} alt={e.name} loading="lazy" className="h-full w-full object-cover" />
+                      {e.grade && <span className="absolute right-1 top-1 rounded-md bg-black/80 px-1.5 py-0.5 text-[8px] font-extrabold text-white backdrop-blur-sm">{e.grade}</span>}
+                      {(e.quantity || 1) > 1 && <span className="absolute left-1 top-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[9px] font-bold text-foreground backdrop-blur-sm">{e.quantity}×</span>}
                       <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/75 px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.6)] backdrop-blur-sm">
-                        <span className="truncate text-[11px] font-extrabold leading-none text-white">{fmtMtgEur((c.price_eur || 0) * (c.quantity || 1))}</span>
+                        <span className="truncate text-[11px] font-extrabold leading-none text-white">{fmtMtgEur(((e.grade && (e.graded_price || 0)) ? (e.graded_price || 0) : (e.price_eur || 0)) * (e.quantity || 1))}</span>
                       </span>
                     </button>
                   ))}
                 </div>
-              )}
-            </section>
+              </section>
+            )}
 
             {/* Statistiken wie Pokémon */}
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -605,50 +600,58 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button onClick={() => setDistMtgen(true)} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+            {/* Wertverteilung → eigene Seite */}
+            <section className="glass overflow-hidden">
+              <button onClick={() => setDistMtgen(true)} className="flex w-full items-center justify-between gap-3 p-4 text-left transition active:scale-[0.99]">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Wertverteilung</div>
-                  <div className="mt-1 truncate text-[14px] font-extrabold tabular-nums">{hideTotal ? '••• €' : fmtMtgEur(totalValue)}</div>
+                  <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
+                  <p className="mt-0.5 truncate text-[11px] text-dim">Nach Sprache, Graded/Roh &amp; Top-Sets · {hideTotal ? '••• €' : fmtMtgEur(totalValue)}</p>
                 </div>
-                <Package size={18} className="shrink-0 text-primary" />
+                <ChevronRight size={18} className="shrink-0 text-dim" />
               </button>
-              <button onClick={() => setTab('trade')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Tauschbörse</div>
-                  <div className="mt-1 text-[14px] font-extrabold">{offers.length} <span className="text-[10px] font-semibold text-dim">Angebote</span></div>
-                </div>
-                <Heart size={18} className="shrink-0 text-primary" />
-              </button>
-              <button onClick={() => setTab('decks')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Deckbau</div>
-                  <div className="mt-1 text-[14px] font-extrabold">{decks.length} <span className="text-[10px] font-semibold text-dim">Decks</span></div>
-                </div>
-                <FileText size={18} className="shrink-0 text-primary" />
-              </button>
-              <button onClick={() => setPreGradeOpen(true)} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Pre-Grading</div>
-                  <div className="mt-1 text-[14px] font-extrabold">Beta <span className="text-[10px] font-semibold text-dim">PSA-Analyse</span></div>
-                </div>
-                <Sparkles size={18} className="shrink-0 text-primary" />
-              </button>
-            </div>
+            </section>
 
-            <div className="grid grid-cols-5 gap-1.5">
-              {([
-                ['catalog', 'Katalog', total],
-                ['collection', 'Liste', owned.length],
-                ['decks', 'Decks', decks.length],
-                ['trade', 'Tausch', offers.length],
-                ['wishlist', 'Wunsch', wishlist.length],
-              ] as [Tab, string, number][]).map(([id, label, n]) => (
-                <button key={id} onClick={() => setTab(id)} className="rounded-xl border border-edge bg-surface px-1 py-2 text-[10px] font-bold text-foreground/75">
-                  {label} <span className="text-foreground/40">{n}</span>
-                </button>
-              ))}
-            </div>
+            {/* Tauschbörse */}
+            <section>
+              <button onClick={() => setTab('trade')} className="glass relative flex w-full items-center gap-3.5 overflow-hidden p-4 text-left transition active:scale-[0.99]">
+                <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-primary/20 blur-3xl" />
+                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/30 to-primary/10 text-primary shadow-[0_0_20px_-6px_var(--primary)]">
+                  <Heart size={21} />
+                </span>
+                <span className="relative min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-[15px] font-extrabold">Tauschbörse</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-dim">{offers.length > 0 ? `${offers.length} ${offers.length === 1 ? 'Angebot' : 'Angebote'} · Karten tauschen & chatten` : 'Karten tauschen, Angebote stellen & mit anderen chatten'}</span>
+                </span>
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-primary"><ChevronRight size={16} /></span>
+              </button>
+            </section>
+
+            {/* Pre-Grading (Beta) mit PSA-Logo */}
+            <section>
+              <button onClick={() => setPreGradeOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-edge/80 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]">
+                <span className="relative flex h-14 w-10 shrink-0 flex-col items-center justify-center rounded-md border border-white/30 bg-gradient-to-b from-slate-200/90 via-slate-400/70 to-slate-200/90 p-1 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]">
+                  <span className="flex h-7 w-full items-center justify-center rounded-[3px] bg-[#0a1220] text-[8px] font-extrabold tracking-wider text-primary">PSA</span>
+                  <span className="mt-0.5 text-[6px] font-bold leading-none text-slate-800">PRE-GRADING</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-sm font-bold">Pre-Grading <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary">Beta</span></span>
+                  <span className="mt-0.5 block text-[11px] text-dim">Kartenfoto hochladen · Zustand, Zentrierung &amp; Note schätzen lassen</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-dim" />
+              </button>
+            </section>
+
+            {/* Deckbau */}
+            <section>
+              <button onClick={() => setTab('decks')} className="glass flex w-full items-center gap-3.5 p-4 text-left transition active:scale-[0.99]">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/25 to-primary/10 text-primary"><Layers size={21} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-extrabold">Deckbau</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-dim">Decks aus deiner Sammlung bauen · Kopienlimit &amp; fehlende Kopien</span>
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-primary"><ChevronRight size={16} /></span>
+              </button>
+            </section>
 
             {/* Preisverlauf / Wertverlauf */}
             <div className="glass p-4">
