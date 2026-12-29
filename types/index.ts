@@ -113,6 +113,7 @@ export interface CardSet {
   language?: string | null;
   release_date?: string | null;
   logo_url?: string;
+  logo_white?: boolean;
   symbol?: string;
   serie?: string;
   serie_name?: string;

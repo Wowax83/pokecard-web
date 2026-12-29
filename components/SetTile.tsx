@@ -64,7 +64,7 @@ export default function SetTile({
             src={logoSrc}
             alt={name}
             loading="lazy"
-            className="h-full w-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:scale-[1.03]"
+            className={`h-full w-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:scale-[1.03] ${set.logo_white ? 'brightness-0 invert' : ''}`}
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}
