@@ -28,6 +28,7 @@ export default function InventoryReport({ cards, onBack, tcg = 'pokemon' }: { ca
   useScrollLock();
   const [sales, setSales] = useState<Sale[]>([]);
   const [salesStats, setSalesStats] = useState<SalesStats | null>(null);
+  const [salesYear, setSalesYear] = useState<string>('all');
   const loadSales = () => {
     const p = tcg === 'op' ? getOpSales() : tcg === 'mtg' ? getMtgSales() : getSales();
     p.then((d) => { setSales(d.sales || []); setSalesStats(d.stats || null); }).catch(() => {});
@@ -97,6 +98,41 @@ export default function InventoryReport({ cards, onBack, tcg = 'pokemon' }: { ca
   const multiVariant = duplicates.filter((g) => g.entries.length > 1);
   const noPriceCount = data.rows.filter((r) => r.unit <= 0).length;
   const noImageCount = data.rows.filter((r) => !r.c.image_url).length;
+  const saleYears = Array.from(new Set(sales.map((x) => String(x.sold_at || x.created_at || '').slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))).sort().reverse();
+  const filteredSales = salesYear === 'all' ? sales : sales.filter((x) => String(x.sold_at || x.created_at || '').slice(0, 4) === salesYear);
+  const saleTotals = filteredSales.reduce((acc, x) => {
+    const q = x.quantity || 1; const fees = (x as Sale & { fees?: number }).fees || 0;
+    const rev = (x.sale_price || 0) * q - fees; const cost = (x.purchase_price || 0) * q;
+    acc.count += 1; acc.units += q; acc.revenue += rev; acc.fees += fees; acc.cost += cost; acc.profit += rev - cost;
+    return acc;
+  }, { count: 0, units: 0, revenue: 0, fees: 0, cost: 0, profit: 0 });
+  const salePlatforms = (() => {
+    const m = new Map<string, { platform: string; count: number; revenue: number; fees: number; profit: number }>();
+    for (const x of filteredSales) {
+      const pf = ((x as Sale & { platform?: string }).platform || '').trim() || 'Ohne Angabe';
+      const q = x.quantity || 1; const fees = (x as Sale & { fees?: number }).fees || 0;
+      const rev = (x.sale_price || 0) * q - fees; const profit = rev - (x.purchase_price || 0) * q;
+      const e = m.get(pf) || { platform: pf, count: 0, revenue: 0, fees: 0, profit: 0 };
+      e.count += 1; e.revenue += rev; e.fees += fees; e.profit += profit; m.set(pf, e);
+    }
+    return Array.from(m.values()).sort((a, b) => b.revenue - a.revenue);
+  })();
+  function exportSalesCsv() {
+    const head = ['Datum', 'Karte', 'Set', 'Nummer', 'Plattform', 'Menge', 'Verkaufspreis', 'Gebuehren', 'Einkaufspreis', 'Erloes', 'Gewinn', 'Notiz'];
+    const rows = filteredSales.map((x) => {
+      const q = x.quantity || 1; const fees = (x as Sale & { fees?: number }).fees || 0;
+      const rev = (x.sale_price || 0) * q - fees; const profit = rev - (x.purchase_price || 0) * q;
+      return [x.sold_at || '', x.name || '', x.set_name || '', x.number || '', (x as Sale & { platform?: string }).platform || '',
+        String(q), String(x.sale_price || 0), String(fees), String(x.purchase_price || 0), rev.toFixed(2), profit.toFixed(2), x.note || ''];
+    });
+    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = '\ufeff' + [head, ...rows].map((r) => r.map(esc).join(';')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `verkaeufe-${salesYear === 'all' ? 'alle' : salesYear}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
   const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   const table = (rows: typeof data.rows, showGrade: boolean) => (
@@ -365,6 +401,62 @@ export default function InventoryReport({ cards, onBack, tcg = 'pokemon' }: { ca
               </>
             ) : (
               <div className="mt-2 text-xs text-slate-500">Noch keine Verkäufe erfasst.</div>
+            )}
+          </div>
+
+          <div className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold">Jahres-/Steuerauswertung</h2>
+              <div className="flex flex-wrap items-center gap-1 print:hidden">
+                {['all', ...saleYears].map((y) => (
+                  <button key={y} onClick={() => setSalesYear(y)} className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${salesYear === y ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-600'}`}>
+                    {y === 'all' ? 'Alle Jahre' : y}
+                  </button>
+                ))}
+                <button onClick={exportSalesCsv} disabled={filteredSales.length === 0} className="rounded-full border border-slate-300 px-2.5 py-1 text-[10px] font-bold text-slate-700 disabled:opacity-40">
+                  Verkäufe CSV
+                </button>
+                <button onClick={() => window.print()} disabled={filteredSales.length === 0} className="rounded-full border border-slate-300 px-2.5 py-1 text-[10px] font-bold text-slate-700 disabled:opacity-40">
+                  Drucken / PDF
+                </button>
+              </div>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {[
+                ['Verkäufe', `${saleTotals.count} · ${saleTotals.units} Karten`, 'text-slate-800'],
+                ['Erlös', fmtEur(saleTotals.revenue), 'text-slate-800'],
+                ['Gebühren', fmtEur(saleTotals.fees), 'text-slate-600'],
+                ['Einsatz', fmtEur(saleTotals.cost), 'text-slate-600'],
+                ['Gewinn', `${saleTotals.profit >= 0 ? '+' : '−'}${fmtEur(Math.abs(saleTotals.profit))}`, saleTotals.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'],
+              ].map(([label, val, cls]) => (
+                <div key={label} className="rounded-xl border border-slate-200 p-2.5">
+                  <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">{label}</div>
+                  <div className={`mt-1 text-[13px] font-extrabold tabular-nums ${cls}`}>{val}</div>
+                </div>
+              ))}
+            </div>
+            {salePlatforms.length > 0 ? (
+              <table className="mt-3 w-full border-collapse text-left text-[10px]">
+                <thead>
+                  <tr className="border-b border-slate-300 text-[9px] uppercase tracking-wide text-slate-500">
+                    <th className="py-1.5 pr-2">Plattform</th><th className="py-1.5 pr-2 text-right">Verkäufe</th>
+                    <th className="py-1.5 pr-2 text-right">Erlös</th><th className="py-1.5 pr-2 text-right">Gebühren</th><th className="py-1.5 text-right">Gewinn</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salePlatforms.map((p) => (
+                    <tr key={p.platform} className="border-b border-slate-200">
+                      <td className="py-1.5 pr-2 font-bold text-slate-800">{p.platform}</td>
+                      <td className="py-1.5 pr-2 text-right tabular-nums">{p.count}</td>
+                      <td className="py-1.5 pr-2 text-right tabular-nums">{fmtEur(p.revenue)}</td>
+                      <td className="py-1.5 pr-2 text-right tabular-nums">{fmtEur(p.fees)}</td>
+                      <td className={`py-1.5 text-right font-bold tabular-nums ${p.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{p.profit >= 0 ? '+' : '−'}{fmtEur(Math.abs(p.profit))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="mt-2 text-xs text-slate-500">Keine Verkäufe im gewählten Zeitraum.</div>
             )}
           </div>
 
