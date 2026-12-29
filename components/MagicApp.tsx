@@ -68,7 +68,6 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const [reportMtgen, setReportMtgen] = useState(false);
   const [distMtgen, setDistMtgen] = useState(false);
   const [hideTotal, setHideTotal] = useState(false);
-  const [homeQuick, setHomeQuick] = useState<'all' | 'dupes'>('all');
   const [hist, setHist] = useState<{ dates: string[]; points: number[] }>({ dates: [], points: [] });
   const [decks, setDecks] = useState<MtgDeckSummary[]>([]);
   const [deck, setDeck] = useState<MtgDeckDetail | null>(null);
@@ -156,7 +155,6 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const completionPct = catalogTotal > 0 ? Math.min(100, (ownedUnique / catalogTotal) * 100) : 0;
   const topOwned = useMemo(() => [...owned].sort((a, b) => (b.price_eur || 0) * (b.quantity || 1) - (a.price_eur || 0) * (a.quantity || 1)), [owned]);
   const topFan = topOwned.slice(0, 3);
-  const previewCards = homeQuick === 'dupes' ? topOwned.filter((e) => (e.quantity || 1) > 1) : topOwned;
   const hasHist = hist.points.length >= 2;
   const delta24 = hasHist ? hist.points[hist.points.length - 1] - hist.points[Math.max(0, hist.points.length - 2)] : 0;
   const deltaPct = hasHist && hist.points[hist.points.length - 2] > 0 ? (delta24 / hist.points[hist.points.length - 2]) * 100 : 0;
