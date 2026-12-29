@@ -78,7 +78,7 @@ export function getOpCollection(): Promise<OpEntry[]> {
   return req('/api/op/collection');
 }
 
-export function addOpEntry(cardId: string, opts?: { quantity?: number; wishlist?: boolean; condition?: string; language?: string; purchase_price?: number }): Promise<{ ok: boolean; id: number }> {
+export function addOpEntry(cardId: string, opts?: { quantity?: number; wishlist?: boolean; condition?: string; language?: string; purchase_price?: number; target_price?: number }): Promise<{ ok: boolean; id: number }> {
   return req('/api/op/collection', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -54,6 +54,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const [detail, setDetail] = useState<MtgCard | null>(null);
   const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[]>([]);
   const [chartCond, setChartCond] = useState<'market' | 'NM' | 'LP' | 'PL' | 'PO'>('market');
+  const [detailTarget, setDetailTarget] = useState('');
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
   const [reportMtgen, setReportMtgen] = useState(false);
@@ -206,6 +207,12 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
     getMtgHistory(detail.id, 30).then((h) => { if (alive) setDetailHist(h || []); }).catch(() => { if (alive) setDetailHist([]); });
     return () => { alive = false; };
   }, [detail]);
+
+  useEffect(() => {
+    if (!detail) { setDetailTarget(''); return; }
+    const e = collection.find((x) => x.id === detail.id);
+    setDetailTarget(e && (e.target_price || 0) > 0 ? String(e.target_price) : '');
+  }, [detail, collection]);
 
   useEffect(() => {
     if (!notice) return;
@@ -1178,6 +1185,31 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                   </div>
                 ) : null}
               </div>
+            </div>
+            <div className="mt-3 flex items-center gap-1.5 rounded-xl border border-edge bg-surface p-2">
+              <span className="shrink-0 text-[10px] font-bold text-foreground/60">Preisalarm Ziel €</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={detailTarget}
+                onChange={(e) => setDetailTarget(e.target.value)}
+                placeholder="z. B. 20"
+                className="min-w-0 flex-1 rounded-lg border border-edge bg-background px-2 py-1.5 text-right text-[11px] outline-none"
+              />
+              <button
+                onClick={() => {
+                  const target = Math.max(0, Number(detailTarget) || 0);
+                  const existing = collection.find((x) => x.id === detail.id);
+                  const p = existing
+                    ? updateMtgEntry(existing.entry_id, { target_price: target })
+                    : addMtgEntry(detail.id, { wishlist: true, target_price: target });
+                  p.then(() => { reloadCollection(); setNotice(target > 0 ? (existing ? 'Preisalarm gespeichert' : 'Auf Wunschliste mit Preisalarm') : 'Preisalarm entfernt'); }).catch(() => setNotice('Preisalarm fehlgeschlagen'));
+                }}
+                className="shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-[10px] font-extrabold text-background"
+              >
+                Speichern
+              </button>
             </div>
             {detail.card_text && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-surface p-2.5 text-[10.5px] leading-relaxed text-foreground/70">{detail.card_text}</p>}
             <div className="mt-4 flex gap-2">
