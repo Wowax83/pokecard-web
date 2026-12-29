@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v10';
+const CACHE = 'pokecard-v11';
 const NET_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(req) {
@@ -49,6 +49,13 @@ self.addEventListener('fetch', (event) => {
       })
     );
     return;
+  }
+
+  // Private/authentifizierte API-Antworten NIE cachen (sonst kann eine leere/fremde Antwort aus dem Cache kommen)
+  if (isApi) {
+    const p = url.pathname;
+    const publicApi = p.startsWith('/api/sets') || p.startsWith('/api/cards') || p === '/api/op/sets' || p.startsWith('/api/mtg/sets') || p.startsWith('/api/op/cards') || p.startsWith('/api/mtg/cards');
+    if (!publicApi) return;
   }
 
   if (isApi || req.mode === 'navigate') {

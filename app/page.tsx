@@ -76,14 +76,31 @@ export default function Home() {
   const { t } = useLanguage();
   useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen || reportOpen || tab === 'scan');
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (retry = 0) => {
     try {
       setCards(await getCollection());
+      setLoading(false);
     } catch (e) {
       console.error('Sammlung laden fehlgeschlagen:', e);
+      if (retry < 2) {
+        window.setTimeout(() => { void reload(retry + 1); }, 1200 * (retry + 1));
+      } else {
+        setLoading(false);
+      }
     }
-    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void reload();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [reload]);
 
   useEffect(() => {
     reload();
