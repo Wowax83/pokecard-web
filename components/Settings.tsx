@@ -43,6 +43,7 @@ import {
   uploadShareAvatar,
   deleteShareAvatar,
   type CurrencyCode,
+  getPushHistory,
 } from '@/lib/api';
 import { enableWebPush, disableWebPush } from '@/lib/push';
 import SalesSection from '@/components/SalesSection';
@@ -198,6 +199,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
   const [profileOpen, setProfileOpen] = useState(false);
   const [pushDevices, setPushDevices] = useState<number | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const [pushHistory, setPushHistory] = useState<{ id: number; title: string; body: string; created_at: string }[]>([]);
   const [importBusy, setImportBusy] = useState(false);
   const [pushPrefs, setPushPrefs] = useState<{ price_alerts: number; movers: number; trade_wish: number }>({
     price_alerts: 1,
@@ -232,6 +234,9 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
       .then((r) => {
         if (alive) setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish });
       })
+      .catch(() => {});
+    getPushHistory()
+      .then((r) => { if (alive) setPushHistory((r.events || []).slice(0, 8)); })
       .catch(() => {});
     return () => {
       alive = false;
@@ -844,6 +849,18 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                     />
                   </div>
                 ))}
+                {pushHistory.length > 0 && (
+                  <div className="mt-3 space-y-1.5 border-t border-edge pt-3">
+                    <div className="text-[11px] font-semibold text-dim">Letzte Push-Alarme</div>
+                    {pushHistory.map((ev) => (
+                      <div key={ev.id} className="rounded-lg bg-surface-light/60 px-2.5 py-1.5">
+                        <div className="text-[11px] font-bold">{ev.title}</div>
+                        <div className="text-[10px] leading-snug text-dim">{ev.body}</div>
+                        <div className="mt-0.5 text-[9px] text-dim/70">{ev.created_at}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             <div className="mt-2 text-[10px] text-dim">

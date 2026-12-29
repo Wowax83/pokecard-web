@@ -356,6 +356,16 @@ export default function CollectionList({
       const pa = cardGain(a)?.pct ?? -Infinity;
       return pb - pa;
     }
+    if (sortMode === 'alarm') {
+      const gap = (c: Card) => {
+        const t = c.target_price || 0; const p = effectiveValue(c);
+        if (t <= 0 || p <= 0) return -Infinity;
+        return (p - t) / t;
+      };
+      const gb = gap(b), ga = gap(a);
+      if (ga === -Infinity && gb === -Infinity) return 0;
+      return gb - ga;
+    }
     if (sortMode === 'name') return (a.name || '').localeCompare(b.name || '');
     return b.id - a.id;
   });

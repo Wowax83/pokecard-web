@@ -1366,3 +1366,16 @@ export interface CrossPortfolio {
 export function getCrossPortfolio(): Promise<CrossPortfolio> {
   return fetchJson<CrossPortfolio>('/api/portfolio/all');
 }
+
+export async function getPushHistory(): Promise<{ events: { id: number; title: string; body: string; url: string; sent: number; created_at: string }[] }> {
+  return fetchJson('/api/push/history');
+}
+
+export interface PortfolioMovers {
+  gainers: { tcg: string; card_id: string; name: string; pct: number; from: number; to: number; date: string }[];
+  losers: { tcg: string; card_id: string; name: string; pct: number; from: number; to: number; date: string }[];
+}
+
+export function getPortfolioMovers(): Promise<PortfolioMovers> {
+  return fetchJson<PortfolioMovers>('/api/portfolio/movers');
+}

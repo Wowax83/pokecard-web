@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { getCrossPortfolio, fmtEur, type CrossPortfolio } from '@/lib/api';
+import { getCrossPortfolio, getPortfolioMovers, fmtEur, type CrossPortfolio, type PortfolioMovers } from '@/lib/api';
 import PortfolioChart from '@/components/PortfolioChart';
 import PokeLogo from '@/components/PokeLogo';
 
@@ -13,9 +13,11 @@ const COLOR: Record<string, string> = { pokemon: 'text-[#2ee6d6]', op: 'text-[#f
 export default function PortfolioPage() {
   const [data, setData] = useState<CrossPortfolio | null>(null);
   const [err, setErr] = useState('');
+  const [movers, setMovers] = useState<PortfolioMovers | null>(null);
 
   useEffect(() => {
     getCrossPortfolio().then(setData).catch(() => setErr('Anmeldung nötig oder Daten konnten nicht geladen werden.'));
+    getPortfolioMovers().then(setMovers).catch(() => {});
   }, []);
 
   return (
@@ -41,7 +43,30 @@ export default function PortfolioPage() {
               <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/45">Wert über alle TCGs</div>
               <div className="mt-1 flex items-baseline gap-2">
                 <div className="text-3xl font-black tabular-nums text-primary">{fmtEur(data.totals.value)}</div>
-                {data.history.length >= 2 && (() => {
+                {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {[{ title: 'Top-Bewegungen ↑', rows: movers.gainers, up: true }, { title: 'Top-Bewegungen ↓', rows: movers.losers, up: false }].map((grp) => (
+                  <div key={grp.title} className="rounded-2xl border border-edge bg-surface p-3">
+                    <div className="text-[11px] font-bold text-foreground/60">{grp.title} (30 T.)</div>
+                    <div className="mt-2 space-y-1">
+                      {grp.rows.map((x) => (
+                        <div key={`${x.tcg}-${x.card_id}`} className="flex items-center justify-between gap-2 text-[10px]">
+                          <div className="min-w-0">
+                            <div className="truncate font-bold">{x.name}</div>
+                            <div className="text-foreground/40">{LABEL[x.tcg] || x.tcg} · {fmtEur(x.from)} → {fmtEur(x.to)}</div>
+                          </div>
+                          <span className={`shrink-0 font-extrabold tabular-nums ${x.pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                            {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(1).replace('.', ',')} %
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {data.history.length >= 2 && (() => {
                   const first = data.history[0].value || 0;
                   const last = data.history[data.history.length - 1].value || 0;
                   const pct = first > 0 ? ((last - first) / first) * 100 : 0;
