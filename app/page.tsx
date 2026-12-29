@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useScrollLock } from '@/lib/useScrollLock';
 import PokeLogo from '@/components/PokeLogo';
 import { Card, SearchResult, SortMode, Tab, TimeRange } from '@/types';
@@ -41,6 +41,7 @@ import TradeBrowser from '@/components/TradeBrowser';
 import PriceHistoryView from '@/components/PriceHistoryView';
 import InventoryReport from '@/components/InventoryReport';
 import TcgSwitcher, { type TcgId } from '@/components/TcgSwitcher';
+import AppErrorBoundary from '@/components/AppErrorBoundary';
 import OnePieceApp from '@/components/OnePieceApp';
 import MagicApp from '@/components/MagicApp';
 import { scanOpCard, scanOpMulti, addOpEntry } from '@/lib/opApi';
@@ -70,6 +71,8 @@ export default function Home() {
   const [initialWantedCard, setInitialWantedCard] = useState<{ card_id?: string; name: string; set_name?: string; number?: string; image_url?: string; language?: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [tcg, setTcg] = useState<TcgId>('pokemon');
+  const [, startTcgTransition] = useTransition();
+  const [tcgSwitching, setTcgSwitching] = useState(false);
   const { t } = useLanguage();
   useScrollLock(!!(searchOpen && searchTerm) || preGradeOpen || reportOpen || tab === 'scan');
 
@@ -94,13 +97,29 @@ export default function Home() {
   }, [reload]);
 
   function switchTcg(next: TcgId) {
-    setTcg(next);
+    if (next === tcg) return;
+    // Offene Overlays/Zustände der alten Ansicht schließen, bevor umgeschaltet wird
+    setSearchOpen(false);
+    setPreGradeOpen(false);
+    setTradeOpen(false);
+    setHistoryOpen(false);
+    setReportOpen(false);
+    setShowAllCards(false);
+    setBrowsingSet(false);
+    setTcgSwitching(true);
     try {
       localStorage.setItem('pokecard_tcg', next);
     } catch {
       /* ignore */
     }
-    window.scrollTo({ top: 0 });
+    startTcgTransition(() => {
+      setTcg(next);
+    });
+    // Sicherheits-Reset: falls ein Kind beim Mounten hängt, Overlay nicht dauerhaft zeigen
+    window.setTimeout(() => {
+      setTcgSwitching(false);
+      try { window.scrollTo({ top: 0 }); } catch { /* ignore */ }
+    }, 350);
   }
 
   useEffect(() => {
@@ -446,7 +465,7 @@ export default function Home() {
             }}
           />
         ) : (
-          <MagicApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} />
+          <AppErrorBoundary resetKey={tcg}><MagicApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} /></AppErrorBoundary>
         )}
         <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex green />
       </div>
@@ -490,7 +509,7 @@ export default function Home() {
             }}
           />
         ) : (
-          <OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} />
+          <AppErrorBoundary resetKey={tcg}><OnePieceApp mode={tab === 'home' ? 'home' : tab === 'pokedex' ? 'pokedex' : tab === 'trade' ? 'trade' : 'collection'} /></AppErrorBoundary>
         )}
         <BottomNav active={tab} onChange={(next) => setTab(next)} hidePokedex orange />
       </div>
@@ -523,8 +542,9 @@ export default function Home() {
         className="pointer-events-none fixed inset-x-0 bottom-0 h-56 bg-[radial-gradient(70%_100%_at_50%_100%,rgba(52,196,164,0.06),transparent)]"
       />
       {tab !== 'scan' && (
-        <div className="relative z-[70] flex justify-start px-4 pt-3">
+        <div className="relative z-[70] flex items-center justify-start gap-2 px-4 pt-3">
           <TcgSwitcher value={tcg} onChange={switchTcg} />
+          {tcgSwitching && <span className="text-[10px] font-semibold text-foreground/45">Wechsle …</span>}
         </div>
       )}
       {/* Suchergebnis-Übersicht (öffnet bei Enter / Lupen-Klick) */}
@@ -636,7 +656,7 @@ export default function Home() {
               />
             </>
           ) : (
-            <HomeDashboard
+            <AppErrorBoundary resetKey={`${tcg}-${tab}`}><HomeDashboard
               cards={cards}
               onShowAll={() => setShowAllCards(true)}
               onQuantityChange={handleQuantityChange}
@@ -669,7 +689,7 @@ export default function Home() {
               onSeekTrade={(c) => { setInitialWantedCard(c); openTrade('mine'); }}
               onOpenHistory={() => setHistoryOpen(true)}
               resetKey={homeResetKey}
-            />
+            /></AppErrorBoundary>
           )}
         </>
       )}
