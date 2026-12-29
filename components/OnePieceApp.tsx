@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Layers, Sparkles, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
+import { Anchor, Layers, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
 import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
 import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
