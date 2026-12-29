@@ -42,6 +42,8 @@ export interface CardDetailData {
   quantity?: number;
   target_price?: number;
   location?: string;
+  grader?: string;
+  cert_number?: string;
   alert_pct?: number;
   sealed?: number;
   sealed_promo?: number;
@@ -106,6 +108,7 @@ export default function CardDetail<T extends CardDetailData>({
   targetPrice,
   onTargetPriceChange,
   onLocationChange,
+  onSlabChange,
   alertPct,
   onAlertPctChange,
   onSealedChange,
@@ -137,6 +140,7 @@ export default function CardDetail<T extends CardDetailData>({
   targetPrice?: number;
   onTargetPriceChange?: (price: number) => void;
   onLocationChange?: (loc: string) => void;
+  onSlabChange?: (grader: string, cert: string) => void;
   alertPct?: number;
   onAlertPctChange?: (pct: number) => void;
   onSealedChange?: (sealed: boolean) => void;
@@ -604,6 +608,25 @@ export default function CardDetail<T extends CardDetailData>({
             }}
             className="mt-2 w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
           />
+          {onSlabChange && (
+            <>
+              <div className="mt-3 text-sm font-semibold text-foreground">Graded-Slab / Zertifikat</div>
+              <div className="mt-2 flex gap-2">
+                <input
+                  defaultValue={card.grader || ''}
+                  placeholder="PSA / CGC / BGS"
+                  onBlur={(e) => onSlabChange(e.target.value.trim().toUpperCase(), card.cert_number || '')}
+                  className="w-28 rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
+                />
+                <input
+                  defaultValue={card.cert_number || ''}
+                  placeholder="Zertifikat-Nr."
+                  onBlur={(e) => onSlabChange(card.grader || '', e.target.value.trim())}
+                  className="min-w-0 flex-1 rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
+                />
+              </div>
+            </>
+          )}
         </div>
       )}
 

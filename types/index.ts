@@ -44,6 +44,8 @@ export interface Card {
   hist_pct_30d?: number | null;
   target_price?: number;
   location?: string;
+  grader?: string;
+  cert_number?: string;
   alert_pct?: number;
   rarity?: string;
   sealed?: number;

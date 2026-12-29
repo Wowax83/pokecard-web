@@ -55,6 +55,8 @@ export interface MtgEntry extends MtgCard {
   target_price?: number;
   alert_pct?: number;
   location?: string;
+  grader?: string;
+  cert_number?: string;
 }
 
 export interface MtgSet {
@@ -89,7 +91,7 @@ export function addMtgEntry(cardId: string, opts?: { quantity?: number; wishlist
   });
 }
 
-export function updateMtgEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number; target_price?: number; alert_pct?: number; location?: string }): Promise<{ ok: boolean }> {
+export function updateMtgEntry(id: number, payload: { quantity?: number; condition?: string; language?: string; wishlist?: boolean; purchase_price?: number; target_price?: number; alert_pct?: number; location?: string; grader?: string; cert_number?: string }): Promise<{ ok: boolean }> {
   return req(`/api/mtg/collection/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

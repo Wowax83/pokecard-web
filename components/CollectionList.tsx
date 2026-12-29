@@ -247,6 +247,10 @@ export default function CollectionList({
           updateCollectionItem(selectedCard.id, { location: v } as never).then(() => onReload?.()).catch(() => {});
           setSelectedCard({ ...selectedCard, location: v });
         }}
+        onSlabChange={(grader, cert) => {
+          updateCollectionItem(selectedCard.id, { grader, cert_number: cert } as never).then(() => onReload?.()).catch(() => {});
+          setSelectedCard({ ...selectedCard, grader, cert_number: cert });
+        }}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);

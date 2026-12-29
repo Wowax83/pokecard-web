@@ -1234,8 +1234,50 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                     {detail.price_po ? <span className="rounded-full bg-background px-1.5 py-0.5">PO {fmtOpEur(detail.price_po)}</span> : null}
                   </div>
                 ) : null}
+                {(() => {
+                  const opts: [string, number][] = ([['NM', detail.price_nm || 0], ['LP', detail.price_lp || 0], ['PL', detail.price_pl || 0], ['PO', detail.price_po || 0]] as [string, number][]).filter((x) => x[1] > 0);
+                  if (opts.length < 1) return null;
+                  const cheapest = opts.reduce((a, b) => (b[1] < a[1] ? b : a));
+                  const cheapVal = Number(cheapest[1]);
+                  const market = detail.price_eur || 0;
+                  const save = market > 0 && cheapVal < market ? Math.round(((market - cheapVal) / market) * 100) : 0;
+                  return (
+                    <div className="mt-1 text-[9px] font-semibold text-foreground/45">
+                      Preisvergleich Zustände (CardTrader): günstigster {cheapest[0]} {fmtOpEur(cheapVal)}{save > 0 ? ` · ${save} % unter Markt` : ''}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
+            {(() => {
+              const ex = collection.find((x) => x.id === detail.id);
+              if (!ex) return null;
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-edge bg-surface p-2">
+                  <span className="shrink-0 text-[10px] font-bold text-foreground/60">Slab</span>
+                  <input
+                    defaultValue={ex.grader || ''}
+                    placeholder="Grader (PSA/CGC/BGS)"
+                    onBlur={(ev) => {
+                      const v = ev.target.value.trim().toUpperCase();
+                      if (v === (ex.grader || '')) return;
+                      updateOpEntry(ex.entry_id, { grader: v }).then(reloadCollection).catch(() => {});
+                    }}
+                    className="w-28 rounded-lg border border-edge bg-background px-2 py-1.5 text-[10px] outline-none"
+                  />
+                  <input
+                    defaultValue={ex.cert_number || ''}
+                    placeholder="Zertifikat-Nr."
+                    onBlur={(ev) => {
+                      const v = ev.target.value.trim();
+                      if (v === (ex.cert_number || '')) return;
+                      updateOpEntry(ex.entry_id, { cert_number: v }).then(reloadCollection).catch(() => {});
+                    }}
+                    className="min-w-0 flex-1 rounded-lg border border-edge bg-background px-2 py-1.5 text-[10px] outline-none"
+                  />
+                </div>
+              );
+            })()}
             <div className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-edge bg-surface p-2">
               <span className="shrink-0 text-[10px] font-bold text-foreground/60">Standort</span>
               {(() => {
