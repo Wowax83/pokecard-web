@@ -61,7 +61,7 @@ export default function PortfolioPage() {
               <div className="mt-5">
                 <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen (30 Tage)</div>
                 <div className="grid w-full grid-cols-2 items-stretch gap-2.5">
-                  {[{ title: 'Gewinner ↑', rows: movers.gainers, up: true }, { title: 'Verlierer ↓', rows: movers.losers, up: false }].map((grp) => (
+                  {[{ title: 'Gewinner ↑', rows: movers.gainers.filter((x) => x.pct > 0), up: true }, { title: 'Verlierer ↓', rows: movers.losers.filter((x) => x.pct < 0), up: false }].map((grp) => (
                     <div key={grp.title} className={`w-full min-w-0 overflow-hidden rounded-2xl border p-3 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.05]' : 'border-rose-400/20 bg-rose-400/[0.05]'}`}>
                       <div className={`mb-2 text-[11px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
                       <div className="space-y-2">
