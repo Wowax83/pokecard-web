@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet , addSale as addOpSale } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -982,6 +982,25 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                     <button onClick={() => add(e, true)} className="rounded-lg bg-white/5 p-1.5 text-foreground/45" aria-label="Wunschliste">
                       <Heart size={14} />
                     </button>
+                    <button
+                      onClick={async () => {
+                        const qs = window.prompt('Menge verkaufen', String(e.quantity || 1));
+                        if (qs === null) return;
+                        const ps = window.prompt('Verkaufspreis pro Karte in €', '');
+                        if (ps === null) return;
+                        const fs = window.prompt('Gebühren in €', '0');
+                        if (fs === null) return;
+                        try {
+                          await addOpSale({ collection_id: e.entry_id, quantity: Math.max(1, Number(qs) || 1), sale_price: Math.max(0, Number(ps.replace(',', '.')) || 0), fees: Math.max(0, Number(fs.replace(',', '.')) || 0) });
+                          await reloadCollection();
+                          setNotice('Verkauf erfasst');
+                        } catch { setNotice('Verkauf fehlgeschlagen'); }
+                      }}
+                      className="rounded-lg bg-white/5 p-1.5 text-[10px] font-bold text-foreground/50"
+                      aria-label="Verkauf erfassen"
+                    >
+                      €
+                    </button>
                     <button onClick={() => remove(e)} className="rounded-lg bg-white/5 p-1.5 text-foreground/45" aria-label="Löschen">
                       <Trash2 size={14} />
                     </button>
@@ -1217,7 +1236,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
           </div>
         </div>
       )}
-      {reportOpen && <InventoryReport cards={allCards} onBack={() => setReportOpen(false)} />}
+      {reportOpen && <InventoryReport cards={allCards} onBack={() => setReportOpen(false)} tcg="op" />}
       {distOpen && (() => {
         const langMap = new Map<string, number>();
         const setMap = new Map<string, number>();

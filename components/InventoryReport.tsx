@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { Card } from '@/types';
-import { effectiveValue, fmtEur } from '@/lib/api';
+import { effectiveValue, fmtEur, getSales, deleteSale as deletePokemonSale, type Sale, type SalesStats } from '@/lib/api';
+import { getSales as getOpSales, deleteSale as deleteOpSale } from '@/lib/opApi';
+import { getSales as getMtgSales, deleteSale as deleteMtgSale } from '@/lib/mtgApi';
 import { useLanguage } from '@/lib/i18n';
 import { useScrollLock } from '@/lib/useScrollLock';
 import useSwipeBack from '@/lib/useSwipeBack';
@@ -20,10 +22,17 @@ function langLabel(l?: string): string {
   return k;
 }
 
-export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBack: () => void }) {
+export default function InventoryReport({ cards, onBack, tcg = 'pokemon' }: { cards: Card[]; onBack: () => void; tcg?: 'pokemon' | 'op' | 'mtg' }) {
   const { cardName } = useLanguage();
   const swipeBack = useSwipeBack(onBack);
   useScrollLock();
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [salesStats, setSalesStats] = useState<SalesStats | null>(null);
+  const loadSales = () => {
+    const p = tcg === 'op' ? getOpSales() : tcg === 'mtg' ? getMtgSales() : getSales();
+    p.then((d) => { setSales(d.sales || []); setSalesStats(d.stats || null); }).catch(() => {});
+  };
+  useEffect(() => { loadSales(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tcg]);
 
   const data = useMemo(() => {
     const owned = cards.filter((c) => !c.wishlist);
@@ -282,6 +291,46 @@ export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBa
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="mt-6">
+            <h2 className="text-sm font-extrabold">Realisierte Verkäufe</h2>
+            {salesStats && salesStats.count > 0 ? (
+              <>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                  <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-700">{salesStats.count} Verkäufe · {salesStats.units} Karten</span>
+                  <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-700">Erlös {fmtEur(salesStats.revenue)}</span>
+                  <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-700">Einsatz {fmtEur(salesStats.cost)}</span>
+                  <span className={`rounded-full border px-2.5 py-1 ${salesStats.profit >= 0 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-rose-300 bg-rose-50 text-rose-700'}`}>
+                    {salesStats.profit >= 0 ? '+' : '−'}{fmtEur(Math.abs(salesStats.profit))} realisiert
+                  </span>
+                </div>
+                <div className="mt-2 space-y-1">
+                  {sales.slice(0, 20).map((sale) => (
+                    <div key={sale.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px]">
+                      <div className="min-w-0">
+                        <div className="truncate font-bold text-slate-800">{sale.name}</div>
+                        <div className="truncate text-slate-500">{sale.set_name} · {sale.quantity}× · {sale.sold_at || '—'}{sale.note ? ` · ${sale.note}` : ''}</div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-extrabold tabular-nums text-slate-800">{fmtEur(sale.sale_price * sale.quantity)}</span>
+                        <button
+                          onClick={async () => {
+                            const fn = tcg === 'op' ? deleteOpSale : tcg === 'mtg' ? deleteMtgSale : deletePokemonSale;
+                            try { await fn(sale.id); loadSales(); } catch { /* ignore */ }
+                          }}
+                          className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-500 print:hidden"
+                        >
+                          Löschen
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="mt-2 text-xs text-slate-500">Noch keine Verkäufe erfasst.</div>
+            )}
           </div>
 
           <div className="mt-6">

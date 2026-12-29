@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson , getMtgSetsCompletion, wishlistMtgMissingForSet } from '@/lib/mtgApi';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson , getMtgSetsCompletion, wishlistMtgMissingForSet , addSale as addMtgSale } from '@/lib/mtgApi';
 import {
   addMtgEntry,
   deleteMtgEntry,
@@ -1061,6 +1061,25 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                     <button onClick={() => add(e, true)} className="rounded-lg bg-white/5 p-1.5 text-foreground/45" aria-label="Wunschliste">
                       <Heart size={14} />
                     </button>
+                    <button
+                      onClick={async () => {
+                        const qs = window.prompt('Menge verkaufen', String(e.quantity || 1));
+                        if (qs === null) return;
+                        const ps = window.prompt('Verkaufspreis pro Karte in €', '');
+                        if (ps === null) return;
+                        const fs = window.prompt('Gebühren in €', '0');
+                        if (fs === null) return;
+                        try {
+                          await addMtgSale({ collection_id: e.entry_id, quantity: Math.max(1, Number(qs) || 1), sale_price: Math.max(0, Number(ps.replace(',', '.')) || 0), fees: Math.max(0, Number(fs.replace(',', '.')) || 0) });
+                          await reloadCollection();
+                          setNotice('Verkauf erfasst');
+                        } catch { setNotice('Verkauf fehlgeschlagen'); }
+                      }}
+                      className="rounded-lg bg-white/5 p-1.5 text-[10px] font-bold text-foreground/50"
+                      aria-label="Verkauf erfassen"
+                    >
+                      €
+                    </button>
                     <button onClick={() => remove(e)} className="rounded-lg bg-white/5 p-1.5 text-foreground/45" aria-label="Löschen">
                       <Trash2 size={14} />
                     </button>
@@ -1296,7 +1315,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
           </div>
         </div>
       )}
-      {reportMtgen && <InventoryReport cards={allCards} onBack={() => setReportMtgen(false)} />}
+      {reportMtgen && <InventoryReport cards={allCards} onBack={() => setReportMtgen(false)} tcg="mtg" />}
       {distMtgen && (() => {
         const langMap = new Map<string, number>();
         const setMap = new Map<string, number>();
