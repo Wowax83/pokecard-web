@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
+import { Anchor, Layers, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
 import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
 import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
@@ -10,6 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
+import { getPortfolioMovers, type PortfolioMovers } from '@/lib/api';
 import ValueDistributionView from '@/components/ValueDistributionView';
 import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet , addSale as addOpSale , importDeckText , getGradedMeta } from '@/lib/opApi';
 import {
@@ -71,6 +72,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [decks, setDecks] = useState<OpDeckSummary[]>([]);
   const [deck, setDeck] = useState<OpDeckDetail | null>(null);
   const [newDeckName, setNewDeckName] = useState('');
+  const [movers, setMovers] = useState<PortfolioMovers | null>(null);
   const [offers, setOffers] = useState<OpTradeOffer[]>([]);
   const [tradeFilter, setTradeFilter] = useState<'all' | 'mine' | 'chats'>('all');
   const [threads, setThreads] = useState<OpTradeThread[]>([]);
@@ -242,6 +244,10 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   useEffect(() => {
     if (tab === 'trade') loadOffers();
   }, [tab, loadOffers]);
+  useEffect(() => {
+    getPortfolioMovers(30, 'op').then(setMovers).catch(() => setMovers(null));
+  }, []);
+
 
   async function add(card: OpCard, wishlist = false) {
     try {
@@ -596,6 +602,37 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-2.5">
+              <button onClick={() => setDistOpen(true)} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Wertverteilung</div>
+                  <div className="mt-1 truncate text-[14px] font-extrabold tabular-nums">{hideTotal ? '••• €' : fmtOpEur(totalValue)}</div>
+                </div>
+                <Package size={18} className="shrink-0 text-primary" />
+              </button>
+              <button onClick={() => setTab('trade')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Tauschbörse</div>
+                  <div className="mt-1 text-[14px] font-extrabold">{offers.length} <span className="text-[10px] font-semibold text-dim">Angebote</span></div>
+                </div>
+                <Heart size={18} className="shrink-0 text-primary" />
+              </button>
+              <button onClick={() => setTab('decks')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Deckbau</div>
+                  <div className="mt-1 text-[14px] font-extrabold">{decks.length} <span className="text-[10px] font-semibold text-dim">Decks</span></div>
+                </div>
+                <FileText size={18} className="shrink-0 text-primary" />
+              </button>
+              <button onClick={() => setTab('sets')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Sammlung</div>
+                  <div className="mt-1 text-[14px] font-extrabold">{setCount} <span className="text-[10px] font-semibold text-dim">Sets</span></div>
+                </div>
+                <Layers size={18} className="shrink-0 text-primary" />
+              </button>
+            </div>
+
             <div className="grid grid-cols-5 gap-1.5">
               {([
                 ['catalog', 'Katalog', total],
@@ -627,6 +664,46 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               )}
             </div>
           </div>
+            {wishlist.length > 0 && (
+              <section className="glass p-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[15px] font-bold tracking-tight">Wunschliste</h2>
+                  <button onClick={() => setTab('wishlist')} className="text-[11px] font-bold text-primary">
+                    {wishlist.length} Karten ›
+                  </button>
+                </div>
+                <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                  {wishlist.slice(0, 3).map((e) => (
+                    <button key={e.entry_id} onClick={() => setTab('wishlist')} className="relative aspect-[63/88] overflow-hidden rounded-2xl border border-primary/25 bg-surface text-left">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={e.image_url} alt={e.name} loading="lazy" className="h-full w-full object-cover" />
+                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-extrabold text-white">{fmtOpEur((e.price_eur || 0) * (e.quantity || 1))}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
+              <section className="glass p-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[15px] font-bold tracking-tight">Top-Performances (30 Tage)</h2>
+                  <span className="text-[10px] text-dim">deine Karten</span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                  {[...movers.gainers.slice(0, 2), ...movers.losers.slice(0, 1)].map((x) => (
+                    <div key={x.card_id} className="rounded-xl border border-edge bg-surface/70 px-2.5 py-2">
+                      <div className="truncate text-[11px] font-bold">{x.name}</div>
+                      <div className={`mt-1 text-[11px] font-extrabold tabular-nums ${x.pct >= 0 ? 'text-gain' : 'text-loss'}`}>
+                        {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(1).replace('.', ',')} %
+                      </div>
+                      <div className="text-[9px] text-dim">{fmtOpEur(x.to)}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
           </>
         )}
 
