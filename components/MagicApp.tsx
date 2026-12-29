@@ -159,6 +159,16 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
     reloadCollection();
     listMtgSets().then(setSets).catch(() => {});
   }, [reloadCollection]);
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible') void reloadCollection(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('focus', onVis);
+    };
+  }, [reloadCollection]);
+
 
   useEffect(() => {
     getMtgPortfolioHistory(30).then(setHist).catch(() => setHist({ dates: [], points: [] }));

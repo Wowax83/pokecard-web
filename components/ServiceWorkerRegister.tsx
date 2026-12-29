@@ -28,6 +28,20 @@ export default function ServiceWorkerRegister() {
         })
         .catch(() => {});
     };
+    // Neuer Service Worker hat übernommen → einmal neu laden, damit keine alten Daten/Chunks hängen bleiben
+    let reloaded = false;
+    const onCtrl = () => {
+      if (reloaded) return;
+      reloaded = true;
+      try {
+        if (sessionStorage.getItem('sw_reloaded') === '1') return;
+        sessionStorage.setItem('sw_reloaded', '1');
+        window.location.reload();
+      } catch {
+        window.location.reload();
+      }
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onCtrl);
     reg();
     timer = window.setTimeout(reg, 2500);
     const onVis = () => {
@@ -37,6 +51,7 @@ export default function ServiceWorkerRegister() {
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVis);
+      navigator.serviceWorker.removeEventListener('controllerchange', onCtrl);
     };
   }, []);
 
