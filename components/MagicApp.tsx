@@ -653,6 +653,23 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                   );
                 })()}
                 {(() => {
+                  const knownC = deck.cards.filter((c) => typeof c.legal_commander === 'number' && c.legal_commander >= 0);
+                  const illegalC = knownC.filter((c) => c.legal_commander === 0).reduce((n, c) => n + (c.quantity || 1), 0);
+                  const multi = deck.cards.filter((c) => (c.quantity || 1) > 1 && !/basic land/i.test(c.card_type || '')).reduce((n, c) => n + ((c.quantity || 1) - 1), 0);
+                  const sizeOk = deck.total_cards === 100;
+                  if (knownC.length === 0 && deck.cards.length === 0) return null;
+                  const ok = sizeOk && illegalC === 0 && multi === 0;
+                  return ok ? (
+                    <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Commander-legal · 100 Karten · Singleton</div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">
+                      Commander: {sizeOk ? '100 Karten ✓' : `${deck.total_cards}/100 Karten`}
+                      {illegalC > 0 && ` · ${illegalC} nicht Commander-legal`}
+                      {multi > 0 && ` · ${multi} Mehrfachkopien (nur Basic Lands erlaubt)`}
+                    </div>
+                  );
+                })()}
+                {(() => {
                   let lands = 0, creatures = 0, spells = 0, cmcSum = 0, cmcCount = 0;
                   const colorMap: Record<string, number> = {};
                   const curve: number[] = [0, 0, 0, 0, 0, 0, 0];
