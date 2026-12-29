@@ -43,6 +43,7 @@ export interface Card {
   hist_pct_7d?: number | null;
   hist_pct_30d?: number | null;
   target_price?: number;
+  location?: string;
   alert_pct?: number;
   rarity?: string;
   sealed?: number;

@@ -41,6 +41,7 @@ export interface CardDetailData {
   manual_price?: number;
   quantity?: number;
   target_price?: number;
+  location?: string;
   alert_pct?: number;
   sealed?: number;
   sealed_promo?: number;
@@ -104,6 +105,7 @@ export default function CardDetail<T extends CardDetailData>({
   onSell,
   targetPrice,
   onTargetPriceChange,
+  onLocationChange,
   alertPct,
   onAlertPctChange,
   onSealedChange,
@@ -134,6 +136,7 @@ export default function CardDetail<T extends CardDetailData>({
   onSell?: () => void;
   targetPrice?: number;
   onTargetPriceChange?: (price: number) => void;
+  onLocationChange?: (loc: string) => void;
   alertPct?: number;
   onAlertPctChange?: (pct: number) => void;
   onSealedChange?: (sealed: boolean) => void;
@@ -586,6 +589,21 @@ export default function CardDetail<T extends CardDetailData>({
           {card.price_checked_at && (
             <div className="mt-1 text-[10px] text-dim">Zuletzt geprüft: {card.price_checked_at}</div>
           )}
+        </div>
+      )}
+
+      {onLocationChange && !card.wishlist && (
+        <div className="mt-4 panel p-3.5">
+          <div className="text-sm font-semibold text-foreground">Standort</div>
+          <input
+            defaultValue={card.location || ''}
+            placeholder="z. B. Binder 1, Seite 3 / Box A"
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v !== (card.location || '')) onLocationChange(v);
+            }}
+            className="mt-2 w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary"
+          />
         </div>
       )}
 

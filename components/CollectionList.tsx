@@ -243,6 +243,10 @@ export default function CollectionList({
               }
             : undefined
         }
+        onLocationChange={(v) => {
+          updateCollectionItem(selectedCard.id, { location: v } as never).then(() => onReload?.()).catch(() => {});
+          setSelectedCard({ ...selectedCard, location: v });
+        }}
         onDelete={() => {
           onDelete(selectedCard.id);
           setSelectedCard(null);

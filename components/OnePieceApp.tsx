@@ -1236,6 +1236,25 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 ) : null}
               </div>
             </div>
+            <div className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-edge bg-surface p-2">
+              <span className="shrink-0 text-[10px] font-bold text-foreground/60">Standort</span>
+              {(() => {
+                const ex = collection.find((x) => x.id === detail.id);
+                if (!ex) return <span className="text-[10px] text-foreground/40">Erst in Sammlung, dann Binder/Box zuweisen</span>;
+                return (
+                  <input
+                    defaultValue={ex.location || ''}
+                    placeholder="z. B. Binder 1, Seite 3 / Box A"
+                    onBlur={(ev) => {
+                      const v = ev.target.value.trim();
+                      if (v === (ex.location || '')) return;
+                      updateOpEntry(ex.entry_id, { location: v }).then(reloadCollection).catch(() => {});
+                    }}
+                    className="min-w-0 flex-1 rounded-lg border border-edge bg-background px-2 py-1.5 text-[11px] outline-none"
+                  />
+                );
+              })()}
+            </div>
             <div className="mt-3 flex items-center gap-1.5 rounded-xl border border-edge bg-surface p-2">
               <span className="shrink-0 text-[10px] font-bold text-foreground/60">Preisalarm Ziel €</span>
               <input
