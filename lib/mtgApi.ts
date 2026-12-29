@@ -58,6 +58,7 @@ export interface MtgSet {
   set_id: string;
   set_name: string;
   count: number;
+  logo_url?: string;
 }
 
 export function listMtgCards(params: { q?: string; set?: string; limit?: number; offset?: number }): Promise<{ total: number; cards: MtgCard[] }> {
