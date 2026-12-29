@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v9';
+const CACHE = 'pokecard-v10';
 const NET_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(req) {
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  const isStatic = sameOrigin && (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icon') || url.pathname === '/pokedex.json');
+  const isStatic = sameOrigin && (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icon') || url.pathname.startsWith('/logos/') || url.pathname === '/pokedex.json');
   const isApi = url.pathname.startsWith('/api/');
 
   if (isStatic) {
@@ -55,8 +55,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(CACHE).then(async (c) => {
         try {
-          const resp = await fetchWithTimeout(req);
-          if (resp.ok) c.put(req, resp.clone());
+          const ctrl = new AbortController();
+          const tm = setTimeout(() => ctrl.abort(), req.mode === 'navigate' ? 10000 : NET_TIMEOUT_MS);
+          let resp;
+          try {
+            resp = await fetch(req, { signal: ctrl.signal });
+          } finally {
+            clearTimeout(tm);
+          }
+          if (resp.ok && req.mode === 'navigate') c.put('/', resp.clone());
+          else if (resp.ok) c.put(req, resp.clone());
           return resp;
         } catch (e) {
           const hit = await c.match(req);
