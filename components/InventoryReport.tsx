@@ -305,19 +305,54 @@ export default function InventoryReport({ cards, onBack, tcg = 'pokemon' }: { ca
                     {salesStats.profit >= 0 ? '+' : '−'}{fmtEur(Math.abs(salesStats.profit))} realisiert
                   </span>
                 </div>
+                {salesStats.monthly && salesStats.monthly.length > 0 && (
+                  <div className="mt-3 rounded-xl border border-slate-200 p-3">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Erlös &amp; Gewinn pro Monat</div>
+                    <div className="mt-2 space-y-1.5">
+                      {salesStats.monthly.map((m) => (
+                        <div key={m.month} className="flex items-center gap-2 text-[10px]">
+                          <span className="w-16 shrink-0 font-bold text-slate-600">{m.month}</span>
+                          <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, (m.revenue / Math.max(1, Math.max(...salesStats.monthly!.map((x) => x.revenue)))) * 100)}%` }} />
+                          </div>
+                          <span className="w-20 shrink-0 text-right tabular-nums text-slate-700">{fmtEur(m.revenue)}</span>
+                          <span className={`w-16 shrink-0 text-right tabular-nums font-bold ${m.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{m.profit >= 0 ? '+' : '−'}{fmtEur(Math.abs(m.profit))}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {salesStats.platforms && salesStats.platforms.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
+                    {salesStats.platforms.map((p) => (
+                      <span key={p.platform} className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-600">
+                        {p.platform}: {fmtEur(p.revenue)} · {p.count}×
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-2 space-y-1">
                   {sales.slice(0, 20).map((sale) => (
                     <div key={sale.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px]">
                       <div className="min-w-0">
                         <div className="truncate font-bold text-slate-800">{sale.name}</div>
-                        <div className="truncate text-slate-500">{sale.set_name} · {sale.quantity}× · {sale.sold_at || '—'}{sale.note ? ` · ${sale.note}` : ''}</div>
+                        <div className="truncate text-slate-500">{sale.set_name} · {sale.quantity}× · {sale.sold_at || '—'}{(sale as Sale & { platform?: string }).platform ? ` · ${(sale as Sale & { platform?: string }).platform}` : ''}{sale.note ? ` · ${sale.note}` : ''}</div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <span className="font-extrabold tabular-nums text-slate-800">{fmtEur(sale.sale_price * sale.quantity)}</span>
                         <button
                           onClick={async () => {
                             const fn = tcg === 'op' ? deleteOpSale : tcg === 'mtg' ? deleteMtgSale : deletePokemonSale;
-                            try { await fn(sale.id); loadSales(); } catch { /* ignore */ }
+                            try { await fn(sale.id, true); loadSales(); } catch { /* ignore */ }
+                          }}
+                          className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 print:hidden"
+                        >
+                          Rückgängig
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const fn = tcg === 'op' ? deleteOpSale : tcg === 'mtg' ? deleteMtgSale : deletePokemonSale;
+                            try { await fn(sale.id, false); loadSales(); } catch { /* ignore */ }
                           }}
                           className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-500 print:hidden"
                         >

@@ -678,6 +678,8 @@ export interface SalesStats {
   revenue: number;
   cost: number;
   profit: number;
+  monthly?: { month: string; revenue: number; cost: number; fees: number; profit: number; count: number }[];
+  platforms?: { platform: string; revenue: number; profit: number; count: number }[];
 }
 
 export async function getSales(): Promise<{ sales: Sale[]; stats: SalesStats }> {
@@ -699,8 +701,8 @@ export async function addSale(payload: {
   });
 }
 
-export async function deleteSale(id: number): Promise<void> {
-  await fetchJson(`/api/sales/${id}`, { method: 'DELETE' });
+export async function deleteSale(id: number, restore = false): Promise<void> {
+  await fetchJson(`/api/sales/${id}${restore ? '?restore=1' : ''}`, { method: 'DELETE' });
 }
 
 export interface CardInfo {

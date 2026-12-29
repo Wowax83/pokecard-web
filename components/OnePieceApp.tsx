@@ -279,6 +279,11 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   });
   const wishlistWithTarget = wishlist.filter((e) => (e.target_price || 0) > 0).length;
   const wishlistReached = wishlist.filter((e) => (e.target_price || 0) > 0 && (e.price_eur || 0) > 0 && (e.price_eur || 0) <= (e.target_price || 0)).length;
+  const wishlistCost = wishlist.reduce((n, e) => n + (e.price_eur || 0) * (e.quantity || 1), 0);
+  const wishlistSaving = wishlist.reduce((n, e) => {
+    const t = e.target_price || 0; const p = e.price_eur || 0;
+    return n + (t > 0 && p > t ? p - t : 0);
+  }, 0);
   const list = tab === 'wishlist' ? wishlistSorted : owned;
   const setCount = new Set(owned.map((e) => e.set_id)).size;
 
@@ -920,6 +925,8 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 <span>{wishlist.length} Karten</span>
                 {wishlistWithTarget > 0 && <span>· {wishlistWithTarget} mit Zielpreis</span>}
                 {wishlistReached > 0 && <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300">{wishlistReached} Ziel erreicht</span>}
+                <span>· Gesamtkosten {fmtOpEur(wishlistCost)}</span>
+                {wishlistSaving > 0 && <span className="text-emerald-300">· Sparpotenzial {fmtOpEur(wishlistSaving)}</span>}
                 <span>· nach größtem Abstand sortiert</span>
               </div>
             )}
@@ -990,8 +997,10 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                         if (ps === null) return;
                         const fs = window.prompt('Gebühren in €', '0');
                         if (fs === null) return;
+                        const pf = window.prompt('Plattform (z. B. eBay, Cardmarket, privat)', '');
+                        if (pf === null) return;
                         try {
-                          await addOpSale({ collection_id: e.entry_id, quantity: Math.max(1, Number(qs) || 1), sale_price: Math.max(0, Number(ps.replace(',', '.')) || 0), fees: Math.max(0, Number(fs.replace(',', '.')) || 0) });
+                          await addOpSale({ collection_id: e.entry_id, quantity: Math.max(1, Number(qs) || 1), sale_price: Math.max(0, Number(ps.replace(',', '.')) || 0), fees: Math.max(0, Number(fs.replace(',', '.')) || 0), platform: pf });
                           await reloadCollection();
                           setNotice('Verkauf erfasst');
                         } catch { setNotice('Verkauf fehlgeschlagen'); }

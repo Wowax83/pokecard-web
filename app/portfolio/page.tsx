@@ -39,7 +39,19 @@ export default function PortfolioPage() {
           <>
             <div className="mt-6 rounded-3xl border border-primary/25 bg-surface p-5 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.9)]">
               <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/45">Wert über alle TCGs</div>
-              <div className="mt-1 text-3xl font-black tabular-nums text-primary">{fmtEur(data.totals.value)}</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <div className="text-3xl font-black tabular-nums text-primary">{fmtEur(data.totals.value)}</div>
+                {data.history.length >= 2 && (() => {
+                  const first = data.history[0].value || 0;
+                  const last = data.history[data.history.length - 1].value || 0;
+                  const pct = first > 0 ? ((last - first) / first) * 100 : 0;
+                  return (
+                    <span className={`text-[11px] font-bold ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {pct >= 0 ? '+' : '−'}{Math.abs(pct).toFixed(1).replace('.', ',')} % (30 T.)
+                    </span>
+                  );
+                })()}
+              </div>
               <div className="mt-1 text-[11px] text-foreground/50">{data.totals.cards} Karten · {data.totals.units} Einheiten</div>
             </div>
 

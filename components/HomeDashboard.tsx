@@ -1583,10 +1583,17 @@ export default function HomeDashboard({
         {wishes.length > 0 && (() => {
           const withTarget = wishes.filter((c) => (c.target_price || 0) > 0).length;
           const reached = wishes.filter((c) => (c.target_price || 0) > 0 && effectiveValue(c) > 0 && effectiveValue(c) <= (c.target_price || 0)).length;
+          const wishCost = wishes.reduce((n, c) => n + effectiveValue(c), 0);
+          const saving = wishes.reduce((n, c) => {
+            const t = c.target_price || 0; const p = effectiveValue(c);
+            return n + (t > 0 && p > t ? p - t : 0);
+          }, 0);
           return (
             <div className="relative mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-dim">
               <span>{withTarget} mit Zielpreis</span>
               {reached > 0 && <span className="rounded-full bg-gain/20 px-1.5 py-0.5 font-bold text-gain">{reached} Ziel erreicht</span>}
+              <span>· Gesamtkosten {fmtEur(wishCost)}</span>
+              {saving > 0 && <span className="text-gain">· Sparpotenzial {fmtEur(saving)}</span>}
               <span>· nach größtem Abstand sortiert</span>
             </div>
           );

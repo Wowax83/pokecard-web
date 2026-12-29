@@ -224,9 +224,9 @@ export function wishlistOpMissingForSet(setId: string): Promise<{ ok: boolean; a
 export function getSales(): Promise<{ sales: import('@/lib/api').Sale[]; stats: import('@/lib/api').SalesStats }> {
   return req(`/api/op/sales`);
 }
-export function addSale(payload: { collection_id: number; quantity?: number; sale_price: number; fees?: number; sold_at?: string; note?: string; reduce_collection?: boolean }): Promise<{ ok: boolean; id: number }> {
+export function addSale(payload: { collection_id: number; quantity?: number; sale_price: number; fees?: number; sold_at?: string; note?: string; platform?: string; reduce_collection?: boolean }): Promise<{ ok: boolean; id: number }> {
   return req(`/api/op/sales`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 }
-export function deleteSale(id: number): Promise<{ ok: boolean }> {
-  return req(`/api/op/sales/${id}`, { method: 'DELETE' });
+export function deleteSale(id: number, restore = false): Promise<{ ok: boolean }> {
+  return req(`/api/op/sales/${id}${restore ? '?restore=1' : ''}`, { method: 'DELETE' });
 }
