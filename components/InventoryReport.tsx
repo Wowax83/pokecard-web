@@ -51,7 +51,31 @@ export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBa
     };
   }, [cards]);
 
-  const gain = data.total - data.cost;
+  const withCost = data.rows.filter((r) => r.costUnit > 0);
+  const knownCost = withCost.reduce((s, r) => s + r.costTotal, 0);
+  const knownGain = withCost.reduce((s, r) => s + (r.total - r.costTotal), 0);
+  const gain = knownGain;
+  const roiPct = knownCost > 0 ? (knownGain / knownCost) * 100 : 0;
+  const valueWithoutCost = data.rows.filter((r) => r.costUnit <= 0).reduce((s, r) => s + r.total, 0);
+  const movers = withCost
+    .map((r) => ({ ...r, gain: r.total - r.costTotal, pct: r.costTotal > 0 ? ((r.total - r.costTotal) / r.costTotal) * 100 : 0 }))
+    .filter((r) => r.total > 0 || r.costTotal > 0);
+  const topGainers = movers.filter((r) => r.gain > 0.005).sort((a, b) => b.gain - a.gain).slice(0, 5);
+  const topLosers = movers.filter((r) => r.gain < -0.005).sort((a, b) => a.gain - b.gain).slice(0, 5);
+  const groupBy = (keyFn: (r: typeof data.rows[number]) => string) => {
+    const m = new Map<string, { key: string; value: number; cost: number; gain: number; count: number }>();
+    for (const r of data.rows) {
+      const k = keyFn(r) || '—';
+      const e = m.get(k) || { key: k, value: 0, cost: 0, gain: 0, count: 0 };
+      e.value += r.total; e.count += r.qty;
+      if (r.costUnit > 0) { e.cost += r.costTotal; e.gain += r.total - r.costTotal; }
+      m.set(k, e);
+    }
+    return Array.from(m.values()).sort((a, b) => b.value - a.value);
+  };
+  const bySet = groupBy((r) => r.c.set_name || 'Ohne Set').slice(0, 8);
+  const byLang = groupBy((r) => langLabel(r.c.language));
+  const byCond = groupBy((r) => r.c.condition || 'NM');
   const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   const table = (rows: typeof data.rows, showGrade: boolean) => (
@@ -146,19 +170,25 @@ export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBa
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-xl border border-slate-200 p-3">
               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Gesamtwert</div>
               <div className="mt-1 text-xl font-extrabold tabular-nums">{fmtEur(data.total)}</div>
             </div>
             <div className="rounded-xl border border-slate-200 p-3">
               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Kaufpreise erfasst</div>
-              <div className="mt-1 text-xl font-extrabold tabular-nums">{fmtEur(data.cost)}</div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums">{fmtEur(knownCost)}</div>
             </div>
             <div className="rounded-xl border border-slate-200 p-3">
               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Gewinn / Verlust</div>
               <div className={`mt-1 text-xl font-extrabold tabular-nums ${gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                 {gain >= 0 ? '+' : '−'}{fmtEur(Math.abs(gain))}
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">ROI</div>
+              <div className={`mt-1 text-xl font-extrabold tabular-nums ${roiPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {roiPct >= 0 ? '+' : '−'}{Math.abs(roiPct).toFixed(1).replace('.', ',')} %
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 p-3">
@@ -171,9 +201,75 @@ export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBa
 
           <div className="mt-2 text-[10px] text-slate-500">
             {data.missingCostCount > 0
-              ? `${data.missingCostCount} Positionen ohne erfassten Kaufpreis sind nicht in Kaufpreis/Gewinn enthalten. `
+              ? `${data.missingCostCount} Positionen (${fmtEur(valueWithoutCost)}) ohne erfassten Kaufpreis sind nicht in Kaufpreis/Gewinn/ROI enthalten. `
               : ''}
             Werte auf Basis des aktuellen PokéScan-Marktpreises (inkl. Graded-Referenz bzw. NM-Fallback). Ohne Gewähr.
+          </div>
+
+          {(topGainers.length > 0 || topLosers.length > 0) && (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {topGainers.length > 0 && (
+                <div>
+                  <h2 className="text-sm font-extrabold">Top-Gewinner (Kaufpreis erfasst)</h2>
+                  <div className="mt-2 space-y-1">
+                    {topGainers.map((r) => (
+                      <div key={r.c.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px]">
+                        <div className="min-w-0">
+                          <div className="truncate font-bold text-slate-800">{r.c.name}</div>
+                          <div className="text-slate-500">{r.c.set_name} · {langLabel(r.c.language)} · {r.c.condition || 'NM'} · {r.qty}×</div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="font-extrabold text-emerald-600">+{fmtEur(r.gain)}</div>
+                          <div className="text-slate-500">+{r.pct.toFixed(1).replace('.', ',')} %</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {topLosers.length > 0 && (
+                <div>
+                  <h2 className="text-sm font-extrabold">Top-Verlierer (Kaufpreis erfasst)</h2>
+                  <div className="mt-2 space-y-1">
+                    {topLosers.map((r) => (
+                      <div key={r.c.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px]">
+                        <div className="min-w-0">
+                          <div className="truncate font-bold text-slate-800">{r.c.name}</div>
+                          <div className="text-slate-500">{r.c.set_name} · {langLabel(r.c.language)} · {r.c.condition || 'NM'} · {r.qty}×</div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="font-extrabold text-rose-600">−{fmtEur(Math.abs(r.gain))}</div>
+                          <div className="text-slate-500">{r.pct.toFixed(1).replace('.', ',')} %</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {[{ title: 'Nach Set (Top 8)', rows: bySet, showKey: true }, { title: 'Nach Sprache', rows: byLang, showKey: false }, { title: 'Nach Zustand', rows: byCond, showKey: false }].map((grp) => (
+              <div key={grp.title}>
+                <h2 className="text-sm font-extrabold">{grp.title}</h2>
+                <div className="mt-2 space-y-1">
+                  {grp.rows.map((g) => (
+                    <div key={g.key} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-bold text-slate-800">{g.key}</span>
+                        <span className="shrink-0 tabular-nums text-slate-600">{fmtEur(g.value)}</span>
+                      </div>
+                      {g.cost > 0 && (
+                        <div className={`text-[9px] tabular-nums ${g.gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          {g.gain >= 0 ? '+' : '−'}{fmtEur(Math.abs(g.gain))} · {((g.gain / g.cost) * 100).toFixed(1).replace('.', ',')} %
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
 
           {data.graded.length > 0 && (
