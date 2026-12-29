@@ -41,37 +41,9 @@ export default function PortfolioPage() {
           <>
             <div className="mt-6 rounded-3xl border border-primary/25 bg-surface p-5 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.9)]">
               <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/45">Wert über alle TCGs</div>
-              <div className="mt-1 flex items-baseline gap-2">
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <div className="text-3xl font-black tabular-nums text-primary">{fmtEur(data.totals.value)}</div>
-                {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
-              <div className="mt-5">
-                <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen (30 Tage)</div>
-                <div className="grid w-full grid-cols-2 items-stretch gap-2">
-                  {[{ title: 'Gewinner ↑', rows: movers.gainers, up: true }, { title: 'Verlierer ↓', rows: movers.losers, up: false }].map((grp) => (
-                    <div key={grp.title} className={`w-full min-w-0 overflow-hidden rounded-2xl border p-2.5 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.05]' : 'border-rose-400/20 bg-rose-400/[0.05]'}`}>
-                      <div className={`mb-2 text-[10px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
-                      <div className="space-y-1.5">
-                        {grp.rows.map((x) => (
-                          <div key={`${x.tcg}-${x.card_id}`} className="min-w-0 rounded-xl bg-surface/80 px-2.5 py-2">
-                            <div className="line-clamp-2 text-[11.5px] font-bold leading-snug">{x.name}</div>
-                            <div className="mt-1 flex items-center justify-between gap-1">
-                              <span className="min-w-0 truncate text-[9px] leading-tight text-foreground/50">
-                                {LABEL[x.tcg] || x.tcg} · {fmtEur(x.to)}
-                              </span>
-                              <span className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9.5px] font-extrabold tabular-nums ${x.pct >= 0 ? 'bg-emerald-400/10 text-emerald-400' : 'bg-rose-400/10 text-rose-400'}`}>
-                                {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(0)} %
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {data.history.length >= 2 && (() => {
+                {data.history.length >= 2 && (() => {
                   const first = data.history[0].value || 0;
                   const last = data.history[data.history.length - 1].value || 0;
                   const pct = first > 0 ? ((last - first) / first) * 100 : 0;
@@ -84,6 +56,34 @@ export default function PortfolioPage() {
               </div>
               <div className="mt-1 text-[11px] text-foreground/50">{data.totals.cards} Karten · {data.totals.units} Einheiten</div>
             </div>
+
+            {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
+              <div className="mt-5">
+                <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen (30 Tage)</div>
+                <div className="grid w-full grid-cols-2 items-stretch gap-2.5">
+                  {[{ title: 'Gewinner ↑', rows: movers.gainers, up: true }, { title: 'Verlierer ↓', rows: movers.losers, up: false }].map((grp) => (
+                    <div key={grp.title} className={`w-full min-w-0 overflow-hidden rounded-2xl border p-3 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.05]' : 'border-rose-400/20 bg-rose-400/[0.05]'}`}>
+                      <div className={`mb-2 text-[11px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
+                      <div className="space-y-2">
+                        {grp.rows.map((x) => (
+                          <div key={`${x.tcg}-${x.card_id}`} className="min-w-0 rounded-xl bg-surface/80 px-2.5 py-2">
+                            <div className="break-words text-[11.5px] font-bold leading-snug">{x.name}</div>
+                            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                              <span className="min-w-0 truncate text-[10px] leading-tight text-foreground/50">
+                                {LABEL[x.tcg] || x.tcg} · {fmtEur(x.to)}
+                              </span>
+                              <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${x.pct >= 0 ? 'bg-emerald-400/10 text-emerald-400' : 'bg-rose-400/10 text-rose-400'}`}>
+                                {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(0)} %
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {data.totals.by_tcg.map((t) => (
