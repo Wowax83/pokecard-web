@@ -27,6 +27,17 @@ import {
 
 type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
+function historySeries(hist: { date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[], cond: 'market' | 'NM' | 'LP' | 'PL' | 'PO'): number[] {
+  const factor: Record<string, number> = { NM: 1, LP: 0.5, PL: 0.3, PO: 0.15 };
+  return hist.map((h) => {
+    if (cond === 'market') return h.price_eur || 0;
+    const k = `price_${cond.toLowerCase()}` as 'price_nm' | 'price_lp' | 'price_pl' | 'price_po';
+    const v = Number(h[k] || 0);
+    if (v > 0) return v;
+    return (h.price_eur || 0) * (factor[cond] || 1);
+  });
+}
+
 export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' | 'trade' }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : mode === 'trade' ? 'trade' : 'sets');
@@ -41,7 +52,8 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const [setFilter, setSetFilter] = useState('');
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [detail, setDetail] = useState<MtgCard | null>(null);
-  const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number }[]>([]);
+  const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[]>([]);
+  const [chartCond, setChartCond] = useState<'market' | 'NM' | 'LP' | 'PL' | 'PO'>('market');
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
   const [reportMtgen, setReportMtgen] = useState(false);
@@ -189,7 +201,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   }, [query, setFilter]);
 
   useEffect(() => {
-    if (!detail) { setDetailHist([]); return; }
+    if (!detail) { setDetailHist([]); setChartCond('market'); return; }
     let alive = true;
     getMtgHistory(detail.id, 30).then((h) => { if (alive) setDetailHist(h || []); }).catch(() => { if (alive) setDetailHist([]); });
     return () => { alive = false; };
@@ -618,27 +630,51 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                 </div>
                 {deck.total_cards !== 60 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 60 Karten (aktuell {deck.total_cards}) · max. 4 Kopien pro Karte</div>}
                 {(() => {
-                  let lands = 0, creatures = 0, spells = 0;
+                  let lands = 0, creatures = 0, spells = 0, cmcSum = 0, cmcCount = 0;
                   const colorMap: Record<string, number> = {};
+                  const curve: number[] = [0, 0, 0, 0, 0, 0, 0];
                   for (const c of deck.cards) {
                     const q = c.quantity || 1;
                     const tp = c.card_type || '';
                     if (/land/i.test(tp)) lands += q;
-                    else if (/creature/i.test(tp)) creatures += q;
-                    else spells += q;
+                    else {
+                      if (/creature/i.test(tp)) creatures += q; else spells += q;
+                      const nums = (c.cost || '').match(/\{(\d+)\}/g) || [];
+                      let cmc = nums.reduce((n, x) => n + (parseInt(x.replace(/[^0-9]/g, ''), 10) || 0), 0);
+                      if (/\{([WUBRGC])\}/.test(c.cost || '')) cmc += ((c.cost || '').match(/\{[WUBRGC]\}/g) || []).length;
+                      cmcSum += cmc * q; cmcCount += q;
+                      curve[Math.min(6, cmc)] += q;
+                    }
                     for (const ch of (c.color || '')) {
                       if ('WUBRG'.includes(ch)) colorMap[ch] = (colorMap[ch] || 0) + q;
                     }
                   }
                   const colorLabels: Record<string, string> = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün' };
+                  const avg = cmcCount > 0 ? (cmcSum / cmcCount) : 0;
                   return (
-                    <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-bold">
-                      <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Länder {lands}</span>
-                      <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Kreaturen {creatures}</span>
-                      <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Sprüche {spells}</span>
-                      {Object.entries(colorMap).map(([k, v]) => (
-                        <span key={k} className="rounded-full bg-surface px-2 py-1 text-foreground/65">{colorLabels[k] || k} {v}</span>
-                      ))}
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-bold">
+                        <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Länder {lands}</span>
+                        <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Kreaturen {creatures}</span>
+                        <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Sprüche {spells}</span>
+                        {Object.entries(colorMap).map(([k, v]) => (
+                          <span key={k} className="rounded-full bg-surface px-2 py-1 text-foreground/65">{colorLabels[k] || k} {v}</span>
+                        ))}
+                      </div>
+                      {cmcCount > 0 && (
+                        <div className="flex items-end gap-1 rounded-xl border border-edge bg-surface p-2">
+                          <div className="w-12 shrink-0 text-[9px] font-bold text-foreground/50">Ø {avg.toFixed(1).replace('.', ',')}<br />Mana</div>
+                          {curve.map((n, i) => (
+                            <div key={i} className="flex flex-1 flex-col items-center gap-0.5">
+                              <span className="text-[8px] font-bold text-foreground/50">{n || ''}</span>
+                              <div className="h-8 w-full flex items-end rounded-sm bg-background/60">
+                                <div className="w-full rounded-sm bg-primary/80" style={{ height: `${Math.max(n > 0 ? 8 : 0, (n / Math.max(1, Math.max(...curve))) * 100)}%` }} />
+                              </div>
+                              <span className="text-[8px] text-foreground/45">{i === 6 ? '6+' : i}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -1106,9 +1142,22 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
               <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
                 <div className="text-[22px] font-black text-emerald-300">{fmtMtgEur(detail.price_eur)}</div>
                 <div className="mt-1 text-[9px] text-foreground/40">Marktpreis · Verlauf ab täglicher Sicherung</div>
+                {detailHist.length >= 1 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {(['market', 'NM', 'LP', 'PL', 'PO'] as const).map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setChartCond(c)}
+                        className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${chartCond === c ? 'bg-primary text-background' : 'bg-surface text-foreground/60'}`}
+                      >
+                        {c === 'market' ? 'Markt' : c}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {detailHist.length >= 2 ? (
                   <div className="mt-1 -mx-1">
-                    <PortfolioChart points={detailHist.map((h) => h.price_eur || 0)} dates={detailHist.map((h) => h.date)} hidden={false} />
+                    <PortfolioChart points={historySeries(detailHist, chartCond)} dates={detailHist.map((h) => h.date)} hidden={false} />
                   </div>
                 ) : (
                   <div className="mt-1 text-[9px] text-foreground/40">Noch keine Preis-Historie (ab heute täglich).</div>

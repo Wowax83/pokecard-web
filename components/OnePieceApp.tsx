@@ -27,6 +27,17 @@ import {
 
 type Tab = 'dashboard' | 'collection' | 'catalog' | 'sets' | 'decks' | 'trade' | 'wishlist';
 
+function historySeries(hist: { date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[], cond: 'market' | 'NM' | 'LP' | 'PL' | 'PO'): number[] {
+  const factor: Record<string, number> = { NM: 1, LP: 0.5, PL: 0.3, PO: 0.15 };
+  return hist.map((h) => {
+    if (cond === 'market') return h.price_eur || 0;
+    const k = `price_${cond.toLowerCase()}` as 'price_nm' | 'price_lp' | 'price_pl' | 'price_po';
+    const v = Number(h[k] || 0);
+    if (v > 0) return v;
+    return (h.price_eur || 0) * (factor[cond] || 1);
+  });
+}
+
 export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collection' | 'pokedex' | 'trade' }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<Tab>(mode === 'home' ? 'dashboard' : mode === 'pokedex' ? 'catalog' : mode === 'trade' ? 'trade' : 'sets');
@@ -41,7 +52,8 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [setFilter, setSetFilter] = useState('');
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [detail, setDetail] = useState<OpCard | null>(null);
-  const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number }[]>([]);
+  const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[]>([]);
+  const [chartCond, setChartCond] = useState<'market' | 'NM' | 'LP' | 'PL' | 'PO'>('market');
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -189,7 +201,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   }, [query, setFilter]);
 
   useEffect(() => {
-    if (!detail) { setDetailHist([]); return; }
+    if (!detail) { setDetailHist([]); setChartCond('market'); return; }
     let alive = true;
     getOpHistory(detail.id, 30).then((h) => { if (alive) setDetailHist(h || []); }).catch(() => { if (alive) setDetailHist([]); });
     return () => { alive = false; };
@@ -1078,9 +1090,22 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
                 <div className="text-[22px] font-black text-amber-300">{fmtOpEur(detail.price_eur)}</div>
                 <div className="mt-1 text-[9px] text-foreground/40">Marktpreis · Verlauf ab täglicher Sicherung</div>
+                {detailHist.length >= 1 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {(['market', 'NM', 'LP', 'PL', 'PO'] as const).map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setChartCond(c)}
+                        className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${chartCond === c ? 'bg-primary text-background' : 'bg-surface text-foreground/60'}`}
+                      >
+                        {c === 'market' ? 'Markt' : c}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {detailHist.length >= 2 ? (
                   <div className="mt-1 -mx-1">
-                    <PortfolioChart points={detailHist.map((h) => h.price_eur || 0)} dates={detailHist.map((h) => h.date)} hidden={false} />
+                    <PortfolioChart points={historySeries(detailHist, chartCond)} dates={detailHist.map((h) => h.date)} hidden={false} />
                   </div>
                 ) : (
                   <div className="mt-1 text-[9px] text-foreground/40">Noch keine Preis-Historie (ab heute täglich).</div>
