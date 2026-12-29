@@ -204,3 +204,7 @@ export async function importCollectionCsv(text: string): Promise<number> {
   }
   return n;
 }
+
+export function getOpHistory(id: string, days = 30): Promise<{ date: string; price_eur: number }[]> {
+  return req(`/api/op/history/${encodeURIComponent(id)}?days=${days}`);
+}

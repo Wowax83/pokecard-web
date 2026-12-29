@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv } from '@/lib/mtgApi';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory } from '@/lib/mtgApi';
 import {
   addMtgEntry,
   deleteMtgEntry,
@@ -41,6 +41,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const [setFilter, setSetFilter] = useState('');
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [detail, setDetail] = useState<MtgCard | null>(null);
+  const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number }[]>([]);
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
   const [reportMtgen, setReportMtgen] = useState(false);
@@ -185,6 +186,13 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
       clearTimeout(tm);
     };
   }, [query, setFilter]);
+
+  useEffect(() => {
+    if (!detail) { setDetailHist([]); return; }
+    let alive = true;
+    getMtgHistory(detail.id, 30).then((h) => { if (alive) setDetailHist(h || []); }).catch(() => { if (alive) setDetailHist([]); });
+    return () => { alive = false; };
+  }, [detail]);
 
   useEffect(() => {
     if (!notice) return;
@@ -1044,6 +1052,14 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
               <img src={detail.image_url} alt={detail.name} className="w-[42%] rounded-xl border border-edge object-cover" />
               <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
                 <div className="text-[22px] font-black text-emerald-300">{fmtMtgEur(detail.price_eur)}</div>
+                <div className="mt-1 text-[9px] text-foreground/40">Marktpreis · Verlauf ab täglicher Sicherung</div>
+                {detailHist.length >= 2 ? (
+                  <div className="mt-1 -mx-1">
+                    <PortfolioChart points={detailHist.map((h) => h.price_eur || 0)} dates={detailHist.map((h) => h.date)} hidden={false} />
+                  </div>
+                ) : (
+                  <div className="mt-1 text-[9px] text-foreground/40">Noch keine Preis-Historie (ab heute täglich).</div>
+                )}
                 {detail.card_type && <div><span className="text-foreground/40">Typ:</span> {detail.card_type}</div>}
                 {detail.color && <div><span className="text-foreground/40">Farbe:</span> {detail.color}</div>}
                 {detail.cost && <div><span className="text-foreground/40">Kosten:</span> {detail.cost}</div>}

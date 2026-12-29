@@ -204,3 +204,7 @@ export async function importCollectionCsv(text: string): Promise<number> {
   }
   return n;
 }
+
+export function getMtgHistory(id: string, days = 30): Promise<{ date: string; price_eur: number }[]> {
+  return req(`/api/mtg/history/${encodeURIComponent(id)}?days=${days}`);
+}

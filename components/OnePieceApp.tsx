@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -41,6 +41,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [setFilter, setSetFilter] = useState('');
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [detail, setDetail] = useState<OpCard | null>(null);
+  const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number }[]>([]);
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -185,6 +186,13 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
       clearTimeout(tm);
     };
   }, [query, setFilter]);
+
+  useEffect(() => {
+    if (!detail) { setDetailHist([]); return; }
+    let alive = true;
+    getOpHistory(detail.id, 30).then((h) => { if (alive) setDetailHist(h || []); }).catch(() => { if (alive) setDetailHist([]); });
+    return () => { alive = false; };
+  }, [detail]);
 
   useEffect(() => {
     if (!notice) return;
@@ -1041,6 +1049,14 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               <img src={detail.image_url} alt={detail.name} className="w-[42%] rounded-xl border border-edge object-cover" />
               <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
                 <div className="text-[22px] font-black text-amber-300">{fmtOpEur(detail.price_eur)}</div>
+                <div className="mt-1 text-[9px] text-foreground/40">Marktpreis · Verlauf ab täglicher Sicherung</div>
+                {detailHist.length >= 2 ? (
+                  <div className="mt-1 -mx-1">
+                    <PortfolioChart points={detailHist.map((h) => h.price_eur || 0)} dates={detailHist.map((h) => h.date)} hidden={false} />
+                  </div>
+                ) : (
+                  <div className="mt-1 text-[9px] text-foreground/40">Noch keine Preis-Historie (ab heute täglich).</div>
+                )}
                 {detail.card_type && <div><span className="text-foreground/40">Typ:</span> {detail.card_type}</div>}
                 {detail.color && <div><span className="text-foreground/40">Farbe:</span> {detail.color}</div>}
                 {detail.cost && <div><span className="text-foreground/40">Kosten:</span> {detail.cost}</div>}
