@@ -76,6 +76,18 @@ export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBa
   const bySet = groupBy((r) => r.c.set_name || 'Ohne Set').slice(0, 8);
   const byLang = groupBy((r) => langLabel(r.c.language));
   const byCond = groupBy((r) => r.c.condition || 'NM');
+  const dupMap = new Map<string, { key: string; name: string; set_name: string; copies: number; entries: { lang: string; cond: string; qty: number; price: number }[] }>();
+  for (const r of data.rows) {
+    const key = String(r.c.card_id || r.c.id);
+    const g = dupMap.get(key) || { key, name: r.c.name, set_name: r.c.set_name || '', copies: 0, entries: [] };
+    g.copies += r.qty;
+    g.entries.push({ lang: langLabel(r.c.language), cond: r.c.condition || 'NM', qty: r.qty, price: r.unit });
+    dupMap.set(key, g);
+  }
+  const duplicates = Array.from(dupMap.values()).filter((g) => g.copies > 1 || g.entries.length > 1).sort((a, b) => b.copies - a.copies);
+  const multiVariant = duplicates.filter((g) => g.entries.length > 1);
+  const noPriceCount = data.rows.filter((r) => r.unit <= 0).length;
+  const noImageCount = data.rows.filter((r) => !r.c.image_url).length;
   const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   const table = (rows: typeof data.rows, showGrade: boolean) => (
@@ -270,6 +282,37 @@ export default function InventoryReport({ cards, onBack }: { cards: Card[]; onBa
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="mt-6">
+            <h2 className="text-sm font-extrabold">Dubletten &amp; Datenqualität</h2>
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
+              <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-700">Dubletten: {duplicates.length} Karten</span>
+              <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-700">Mehrere Zustände/Sprachen: {multiVariant.length}</span>
+              <span className={`rounded-full border px-2.5 py-1 ${noPriceCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 text-slate-700'}`}>Ohne Preis: {noPriceCount}</span>
+              <span className={`rounded-full border px-2.5 py-1 ${noImageCount > 0 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 text-slate-700'}`}>Ohne Bild: {noImageCount}</span>
+            </div>
+            {duplicates.length > 0 ? (
+              <div className="mt-2 space-y-1">
+                {duplicates.slice(0, 20).map((g) => (
+                  <div key={g.key} className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px]">
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-slate-800">{g.name}</div>
+                      <div className="truncate text-slate-500">{g.set_name}</div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="font-extrabold tabular-nums text-slate-800">{g.copies}×</div>
+                      <div className="text-[9px] text-slate-500">
+                        {g.entries.map((e) => `${e.qty}× ${e.lang} ${e.cond}`).join(' · ')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {duplicates.length > 20 && <div className="text-[9px] text-slate-400">… und {duplicates.length - 20} weitere Dubletten</div>}
+              </div>
+            ) : (
+              <div className="mt-2 text-xs text-slate-500">Keine Dubletten in der Sammlung.</div>
+            )}
           </div>
 
           {data.graded.length > 0 && (

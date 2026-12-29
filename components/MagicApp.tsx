@@ -268,7 +268,18 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
     }
   }
 
-  const list = tab === 'wishlist' ? wishlist : owned;
+  const wishlistSorted = [...wishlist].sort((a, b) => {
+    const gap = (e: typeof a) => {
+      const t = e.target_price || 0; const p = e.price_eur || 0;
+      if (t <= 0 || p <= 0) return -1;
+      if (p <= t) return 1e9;
+      return (p - t) / t;
+    };
+    return gap(b) - gap(a);
+  });
+  const wishlistWithTarget = wishlist.filter((e) => (e.target_price || 0) > 0).length;
+  const wishlistReached = wishlist.filter((e) => (e.target_price || 0) > 0 && (e.price_eur || 0) > 0 && (e.price_eur || 0) <= (e.target_price || 0)).length;
+  const list = tab === 'wishlist' ? wishlistSorted : owned;
   const setCount = new Set(owned.map((e) => e.set_id)).size;
 
   return (
@@ -651,6 +662,37 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                   );
                 })()}
                 {(() => {
+                  const have = new Map<string, number>();
+                  for (const e of owned) have.set(e.id, (have.get(e.id) || 0) + (e.quantity || 1));
+                  const missing = deck.cards
+                    .map((c) => ({ c, need: c.quantity || 1, have: have.get(c.id) || 0 }))
+                    .map((x) => ({ ...x, miss: Math.max(0, x.need - x.have) }))
+                    .filter((x) => x.miss > 0);
+                  const cost = missing.reduce((n, x) => n + x.miss * (x.c.price_eur || 0), 0);
+                  if (deck.cards.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge bg-surface px-3 py-2 text-[10px]">
+                      <div className="text-foreground/60">
+                        {missing.length === 0 ? 'Alle Deckkarten in deiner Sammlung ✓' : `${missing.reduce((n, x) => n + x.miss, 0)} Kopien fehlen · ca. ${fmtMtgEur(cost)}`}
+                      </div>
+                      {missing.length > 0 && (
+                        <button
+                          onClick={async () => {
+                            for (const x of missing) {
+                              try { await addMtgEntry(x.c.id, { wishlist: true, quantity: x.miss }); } catch {}
+                            }
+                            await reloadCollection();
+                            setNotice(`${missing.length} fehlende Karten auf die Wunschliste gelegt`);
+                          }}
+                          className="rounded-full bg-primary/15 px-2.5 py-1 text-[9px] font-bold text-primary"
+                        >
+                          Fehlende auf Wunschliste
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
+                {(() => {
                   let lands = 0, creatures = 0, spells = 0, cmcSum = 0, cmcCount = 0;
                   const colorMap: Record<string, number> = {};
                   const curve: number[] = [0, 0, 0, 0, 0, 0, 0];
@@ -952,6 +994,14 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
 
         {tab === 'wishlist' && (
           <div className="mt-4 space-y-1.5">
+            {wishlist.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-foreground/55">
+                <span>{wishlist.length} Karten</span>
+                {wishlistWithTarget > 0 && <span>· {wishlistWithTarget} mit Zielpreis</span>}
+                {wishlistReached > 0 && <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300">{wishlistReached} Ziel erreicht</span>}
+                <span>· nach größtem Abstand sortiert</span>
+              </div>
+            )}
             {list.length === 0 && !authError && (
               <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-[12px] text-foreground/45">
                 Wunschliste ist leer.
@@ -986,6 +1036,9 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                     </div>
                     {(e.target_price || 0) > 0 && (e.price_eur || 0) <= (e.target_price || 0) && (
                       <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-300">Ziel erreicht</span>
+                    )}
+                    {(e.target_price || 0) > 0 && (e.price_eur || 0) > (e.target_price || 0) && (
+                      <span className="text-[9px] font-bold text-foreground/50">noch {Math.round((((e.price_eur || 0) - (e.target_price || 0)) / (e.target_price || 0)) * 100)} % bis Ziel</span>
                     )}
                   </div>
                 ) : null}

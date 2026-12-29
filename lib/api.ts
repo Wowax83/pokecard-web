@@ -1355,3 +1355,12 @@ export interface SystemStatus {
 export async function getSystemStatus(): Promise<SystemStatus> {
   return fetchJson('/api/status');
 }
+
+export interface CrossPortfolio {
+  totals: { value: number; units: number; cards: number; by_tcg: { tcg: string; value: number; units: number; cards: number }[] };
+  history: { date: string; value: number }[];
+}
+
+export function getCrossPortfolio(): Promise<CrossPortfolio> {
+  return fetchJson<CrossPortfolio>('/api/portfolio/all');
+}

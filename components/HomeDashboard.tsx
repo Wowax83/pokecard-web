@@ -1580,6 +1580,17 @@ export default function HomeDashboard({
             </button>
           )}
         </div>
+        {wishes.length > 0 && (() => {
+          const withTarget = wishes.filter((c) => (c.target_price || 0) > 0).length;
+          const reached = wishes.filter((c) => (c.target_price || 0) > 0 && effectiveValue(c) > 0 && effectiveValue(c) <= (c.target_price || 0)).length;
+          return (
+            <div className="relative mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-dim">
+              <span>{withTarget} mit Zielpreis</span>
+              {reached > 0 && <span className="rounded-full bg-gain/20 px-1.5 py-0.5 font-bold text-gain">{reached} Ziel erreicht</span>}
+              <span>· nach größtem Abstand sortiert</span>
+            </div>
+          );
+        })()}
         {wishes.length === 0 ? (
           <div className="relative mt-3 overflow-hidden rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-6">
             <div className="relative z-10 flex items-center gap-3">
@@ -1599,7 +1610,15 @@ export default function HomeDashboard({
         ) : (
           <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
             {[...wishes]
-              .sort((a, b) => effectiveValue(b) - effectiveValue(a))
+              .sort((a, b) => {
+                const gap = (c: Card) => {
+                  const t = c.target_price || 0; const p = effectiveValue(c);
+                  if (t <= 0 || p <= 0) return -1;
+                  if (p <= t) return 1e9;
+                  return (p - t) / t;
+                };
+                return gap(b) - gap(a);
+              })
               .slice(0, 12)
               .map((c) => {
                 const p = effectiveValue(c);
@@ -1634,6 +1653,7 @@ export default function HomeDashboard({
                       )}
                       <span className="truncate text-[11px] font-extrabold leading-none text-white">
                         {p > 0 ? fmtEur(p) : '—'}
+                        {(c.target_price || 0) > 0 && p > (c.target_price || 0) ? ` · noch ${Math.round(((p - (c.target_price || 0)) / (c.target_price || 0)) * 100)} %` : ''}
                       </span>
                     </span>
                     <span

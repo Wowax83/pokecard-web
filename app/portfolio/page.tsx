@@ -1,0 +1,67 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import { getCrossPortfolio, fmtEur, type CrossPortfolio } from '@/lib/api';
+import PortfolioChart from '@/components/PortfolioChart';
+import PokeLogo from '@/components/PokeLogo';
+
+const LABEL: Record<string, string> = { pokemon: 'Pokémon', op: 'One Piece', mtg: 'Magic' };
+const COLOR: Record<string, string> = { pokemon: 'text-[#2ee6d6]', op: 'text-[#f97316]', mtg: 'text-[#22c55e]' };
+
+export default function PortfolioPage() {
+  const [data, setData] = useState<CrossPortfolio | null>(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    getCrossPortfolio().then(setData).catch(() => setErr('Anmeldung nötig oder Daten konnten nicht geladen werden.'));
+  }, []);
+
+  return (
+    <div className="min-h-[100dvh] bg-background px-4 pb-16 pt-5 text-foreground">
+      <div className="mx-auto max-w-3xl">
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/" className="flex h-9 w-9 items-center justify-center rounded-full border border-edge bg-surface text-foreground/70" aria-label="Zurück">
+            <ArrowLeft size={17} />
+          </Link>
+          <div className="flex items-center gap-2">
+            <PokeLogo size={28} />
+            <span className="text-[12px] font-extrabold">Gesamtportfolio</span>
+          </div>
+          <span className="w-9" />
+        </div>
+
+        {err && <div className="mt-10 rounded-2xl border border-edge bg-surface p-6 text-center text-[12px] text-foreground/60">{err}</div>}
+        {!data && !err && <div className="mt-10 text-center text-[12px] text-foreground/50">Lade …</div>}
+
+        {data && (
+          <>
+            <div className="mt-6 rounded-3xl border border-primary/25 bg-surface p-5 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.9)]">
+              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/45">Wert über alle TCGs</div>
+              <div className="mt-1 text-3xl font-black tabular-nums text-primary">{fmtEur(data.totals.value)}</div>
+              <div className="mt-1 text-[11px] text-foreground/50">{data.totals.cards} Karten · {data.totals.units} Einheiten</div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {data.totals.by_tcg.map((t) => (
+                <div key={t.tcg} className="rounded-2xl border border-edge bg-surface p-3.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-foreground/45">{LABEL[t.tcg] || t.tcg}</div>
+                  <div className={`mt-1 text-lg font-black tabular-nums ${COLOR[t.tcg] || ''}`}>{fmtEur(t.value)}</div>
+                  <div className="mt-0.5 text-[10px] text-foreground/45">{t.cards} Karten · {t.units} Einheiten</div>
+                </div>
+              ))}
+            </div>
+
+            {data.history.length >= 2 && (
+              <div className="mt-5 rounded-2xl border border-edge bg-surface p-3">
+                <div className="mb-1 px-1 text-[11px] font-bold text-foreground/60">Wertverlauf (alle TCGs, letzte 30 Tage)</div>
+                <PortfolioChart points={data.history.map((h) => h.value)} dates={data.history.map((h) => h.date)} hidden={false} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

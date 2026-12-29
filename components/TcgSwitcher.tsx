@@ -86,6 +86,14 @@ export default function TcgSwitcher({ value, onChange }: { value: TcgId; onChang
               </button>
             );
           })}
+          <a
+            href="/portfolio"
+            onClick={() => setOpen(false)}
+            className="mt-1 flex w-full items-center gap-2.5 rounded-xl border-t border-edge/60 px-2.5 py-2 text-left text-[11px] font-extrabold text-foreground/75 transition hover:bg-surface-light"
+          >
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white/70" />
+            Gesamtportfolio
+          </a>
         </div>
       )}
     </label>
