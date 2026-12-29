@@ -367,6 +367,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         {tab === 'catalog' && (
           <div className="mt-1 space-y-2">
             <SearchBar
+              historyScope="mtg"
               placeholder="Karte suchen… (z. B. Lightning Bolt)"
               value={query}
               onChange={setQuery}
@@ -410,6 +411,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         {tab === 'sets' && (
           <div className="mt-1">
             <SearchBar
+              historyScope="mtg"
               placeholder="Karte suchen… (z. B. Lightning Bolt)"
               value={query}
               onChange={setQuery}
@@ -448,6 +450,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         {tab === 'dashboard' && (
           <>
             <SearchBar
+              historyScope="mtg"
               placeholder="Karte suchen… (z. B. Lightning Bolt)"
               value={query}
               onChange={setQuery}
@@ -767,6 +770,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                   return lands === 0 ? <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">Kein Land im Deck – Magic-Decks brauchen Länder für Mana.</div> : null;
                 })()}
                 <SearchBar
+              historyScope="mtg"
               placeholder="Karte suchen… (z. B. Lightning Bolt)"
                   value={query}
                   onChange={setQuery}

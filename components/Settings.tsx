@@ -201,10 +201,12 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
   const [pushBusy, setPushBusy] = useState(false);
   const [pushHistory, setPushHistory] = useState<{ id: number; title: string; body: string; created_at: string }[]>([]);
   const [importBusy, setImportBusy] = useState(false);
-  const [pushPrefs, setPushPrefs] = useState<{ price_alerts: number; movers: number; trade_wish: number }>({
+  const [pushPrefs, setPushPrefs] = useState<{ price_alerts: number; movers: number; trade_wish: number; price_alerts_op: number; price_alerts_mtg: number }>({
     price_alerts: 1,
     movers: 1,
     trade_wish: 1,
+    price_alerts_op: 1,
+    price_alerts_mtg: 1,
   });
   const [currency, setCurrencyState] = useState<CurrencyCode>('EUR');
   const [sysStatus, setSysStatus] = useState<{
@@ -232,7 +234,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     let alive = true;
     getPushPrefs()
       .then((r) => {
-        if (alive) setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish });
+        if (alive) setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish, price_alerts_op: r.price_alerts_op ?? 1, price_alerts_mtg: r.price_alerts_mtg ?? 1 });
       })
       .catch(() => {});
     getPushHistory()
@@ -278,12 +280,12 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     window.location.reload();
   }
 
-  async function togglePushPref(key: 'price_alerts' | 'movers' | 'trade_wish', value: boolean) {
+  async function togglePushPref(key: 'price_alerts' | 'movers' | 'trade_wish' | 'price_alerts_op' | 'price_alerts_mtg', value: boolean) {
     const next = { ...pushPrefs, [key]: value ? 1 : 0 };
     setPushPrefs(next);
     try {
       const r = await updatePushPrefs({ [key]: value ? 1 : 0 });
-      setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish });
+      setPushPrefs({ price_alerts: r.price_alerts, movers: r.movers, trade_wish: r.trade_wish, price_alerts_op: r.price_alerts_op ?? 1, price_alerts_mtg: r.price_alerts_mtg ?? 1 });
     } catch {
       setPushPrefs(pushPrefs);
       setNotice('Push-Einstellung konnte nicht gespeichert werden');
@@ -835,6 +837,8 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                     ['price_alerts', 'Wunschziel-Alarm', 'Wenn eine Wunschkarte deinen Zielpreis erreicht'],
                     ['movers', 'Tagesbewegungen', 'Wenn der Wert deiner Sammlung um ≥ 10 % in 24 h springt'],
                     ['trade_wish', 'Tauschbörse', 'Wenn jemand eine Karte deiner Wunschliste zum Tausch anbietet'],
+                    ['price_alerts_op', 'One-Piece-Preisalarme', 'Wunschziel-Alarm für One-Piece-Karten'],
+                    ['price_alerts_mtg', 'Magic-Preisalarme', 'Wunschziel-Alarm für Magic-Karten'],
                   ] as const
                 ).map(([key, label, desc]) => (
                   <div key={key} className="flex items-center justify-between gap-2">

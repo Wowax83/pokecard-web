@@ -21,6 +21,7 @@ export default function SearchBar({
   onSearchSubmit,
   searchOverride,
   placeholder,
+  historyScope = 'pokemon',
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -28,6 +29,7 @@ export default function SearchBar({
   onSearchSubmit?: (q: string) => void;
   searchOverride?: (query: string, limit: number, offset: number) => Promise<SearchResult[]>;
   placeholder?: string;
+  historyScope?: string;
 }) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -37,14 +39,14 @@ export default function SearchBar({
   const { cardName, t } = useLanguage();
 
   useEffect(() => {
-    setHistory(getSearchHistory());
-  }, []);
+    setHistory(getSearchHistory(historyScope));
+  }, [historyScope]);
 
   function submit(q: string) {
     const term = q.trim();
     if (term.length < 2) return;
-    addSearchHistory(term);
-    setHistory(getSearchHistory());
+    addSearchHistory(term, historyScope);
+    setHistory(getSearchHistory(historyScope));
     onSearchSubmit?.(term);
   }
 
@@ -87,7 +89,7 @@ export default function SearchBar({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => {
-            setHistory(getSearchHistory());
+            setHistory(getSearchHistory(historyScope));
             setFocused(true);
           }}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
@@ -106,7 +108,7 @@ export default function SearchBar({
               <button
                 key={r.id}
                 onClick={() => {
-                  if (value.trim().length >= 2) addSearchHistory(value.trim());
+                  if (value.trim().length >= 2) addSearchHistory(value.trim(), historyScope);
                   setPendingCard(r);
                   onChange('');
                   setResults([]);
@@ -152,7 +154,7 @@ export default function SearchBar({
             <button
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
-                clearSearchHistory();
+                clearSearchHistory(historyScope);
                 setHistory([]);
               }}
               className="text-[11px] font-semibold text-primary"
@@ -166,7 +168,7 @@ export default function SearchBar({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onChange(h.q);
-                  addSearchHistory(h.q);
+                  addSearchHistory(h.q, historyScope);
                 }}
                 className="flex min-w-0 flex-1 items-center gap-2.5 px-3.5 py-2.5 text-left text-sm"
               >
@@ -176,8 +178,8 @@ export default function SearchBar({
               <button
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  removeSearchHistory(h.q);
-                  setHistory(getSearchHistory());
+                  removeSearchHistory(h.q, historyScope);
+                  setHistory(getSearchHistory(historyScope));
                 }}
                 aria-label="Eintrag entfernen"
                 className="px-3 py-2.5 text-dim"

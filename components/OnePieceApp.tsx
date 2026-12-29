@@ -367,6 +367,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         {tab === 'catalog' && (
           <div className="mt-1 space-y-2">
             <SearchBar
+              historyScope="op"
               placeholder="Karte suchen… (z. B. Luffy)"
               value={query}
               onChange={setQuery}
@@ -410,6 +411,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         {tab === 'sets' && (
           <div className="mt-1">
             <SearchBar
+              historyScope="op"
               placeholder="Karte suchen… (z. B. Luffy)"
               value={query}
               onChange={setQuery}
@@ -447,6 +449,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         {tab === 'dashboard' && (
           <>
             <SearchBar
+              historyScope="op"
               placeholder="Karte suchen… (z. B. Luffy)"
               value={query}
               onChange={setQuery}
@@ -657,6 +660,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 {deck.leaders > 1 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Mehr als 1 Leader im Deck.</div>}
                 {deck.total_cards !== 51 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 1 Leader + 50 Karten (aktuell {deck.total_cards}).</div>}
                 <SearchBar
+              historyScope="op"
               placeholder="Karte suchen… (z. B. Luffy)"
                   value={query}
                   onChange={setQuery}

@@ -1069,7 +1069,7 @@ export async function getTradeThread(id: number): Promise<TradeThreadDetail> {
   return fetchJson(`/api/trade/threads/${id}`);
 }
 
-export type PushPrefs = { price_alerts: number; movers: number; trade_wish: number };
+export type PushPrefs = { price_alerts: number; movers: number; trade_wish: number; price_alerts_op?: number; price_alerts_mtg?: number };
 
 export async function getPushPrefs(): Promise<PushPrefs & { ok: boolean }> {
   return fetchJson('/api/push/prefs');
