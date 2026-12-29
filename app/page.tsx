@@ -433,6 +433,7 @@ export default function Home() {
           <CameraScanner
             scanOverride={scanMtgCard}
             scanMultiOverride={scanMtgMulti}
+            queueTcg="mtg"
             onClose={() => setTab('home')}
             onResult={async (r, opts) => {
               try {
@@ -476,6 +477,7 @@ export default function Home() {
           <CameraScanner
             scanOverride={scanOpCard}
             scanMultiOverride={scanOpMulti}
+            queueTcg="op"
             onClose={() => setTab('home')}
             onResult={async (r, opts) => {
               try {

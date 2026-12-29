@@ -171,3 +171,10 @@ export async function scanOpMulti(file: Blob): Promise<{ cards: { box: [number, 
 export function fmtOpEur(v: number): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0);
 }
+
+export function shareDeck(id: number): Promise<{ ok: boolean; token?: string; error?: string }> {
+  return req(`/api/op/decks/${id}/share`, { method: 'POST' });
+}
+export function getSharedDeck(token: string): Promise<import('@/lib/api').SharedDeck> {
+  return req(`/api/op/decks/shared/${encodeURIComponent(token)}`);
+}

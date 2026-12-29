@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -585,6 +585,12 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 <div className="flex items-center justify-between gap-2">
                   <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
                   <div className="text-right">
+                    <button
+                      onClick={() => shareDeck(deck.id).then((r) => { const url = `${window.location.origin}/deck/${r.token}?tcg={tcg}`; navigator.clipboard?.writeText(url).then(() => setNotice('Deck-Link kopiert')).catch(() => setNotice('Deck-Link: ' + url)); }).catch(() => setNotice('Teilen fehlgeschlagen'))}
+                      className="mb-1 rounded-full border border-edge px-2.5 py-1 text-[9px] font-bold text-primary"
+                    >
+                      Teilen
+                    </button>
                     <div className="text-[14px] font-extrabold">{deck.name}</div>
                     <div className="text-[10px] text-foreground/50">{deck.total_cards} Karten · {fmtOpEur(deck.total_value)}</div>
                   </div>

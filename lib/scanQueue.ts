@@ -1,9 +1,12 @@
 import { scanCard, scanMulti, type MultiScanItem } from '@/lib/api';
 import type { SearchResult } from '@/types';
 
+export type QueueTcg = 'pokemon' | 'op' | 'mtg';
+
 export type QueuedScan = {
   id: number;
   kind: 'single' | 'multi';
+  tcg?: QueueTcg;
   blob: Blob;
   createdAt: number;
   attempts: number;
@@ -38,7 +41,7 @@ function txDone(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export async function enqueueScan(kind: 'single' | 'multi', blob: Blob): Promise<number> {
+export async function enqueueScan(kind: 'single' | 'multi', blob: Blob, tcg: QueueTcg = 'pokemon'): Promise<number> {
   const db = await openDb();
   const tx = db.transaction(STORE, 'readwrite');
   const store = tx.objectStore(STORE);
@@ -63,6 +66,7 @@ export async function enqueueScan(kind: 'single' | 'multi', blob: Blob): Promise
   }
   const addReq = store.add({
     kind,
+    tcg,
     blob,
     createdAt: Date.now(),
     attempts: 0,
@@ -126,7 +130,7 @@ export type FlushResult = {
   remaining: number;
 };
 
-export async function flushScanQueue(): Promise<FlushResult> {
+export async function flushScanQueue(onlyTcg: QueueTcg | 'all' = 'all'): Promise<FlushResult> {
   const out: FlushResult = { single: [], multi: [], remaining: 0 };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     out.remaining = await getQueuedScanCount();
@@ -139,13 +143,30 @@ export async function flushScanQueue(): Promise<FlushResult> {
     return out;
   }
   for (const item of items) {
+    const itemTcg = item.tcg || 'pokemon';
+    if (onlyTcg !== 'all' && itemTcg !== onlyTcg) continue;
     try {
+      const tcg = item.tcg || 'pokemon';
       if (item.kind === 'multi') {
-        const res = await scanMulti(item.blob);
+        let res: { cards: MultiScanItem[]; detected?: number };
+        if (tcg === 'op') {
+          const m = await import('@/lib/opApi'); res = await m.scanOpMulti(item.blob);
+        } else if (tcg === 'mtg') {
+          const m = await import('@/lib/mtgApi'); res = await m.scanMtgMulti(item.blob);
+        } else {
+          res = await scanMulti(item.blob);
+        }
         if ((res.cards || []).length > 0) out.multi.push(res.cards || []);
         await removeQueueItem(item.id);
       } else {
-        const res = await scanCard(item.blob);
+        let res: SearchResult;
+        if (tcg === 'op') {
+          const m = await import('@/lib/opApi'); res = await m.scanOpCard(item.blob);
+        } else if (tcg === 'mtg') {
+          const m = await import('@/lib/mtgApi'); res = await m.scanMtgCard(item.blob);
+        } else {
+          res = await scanCard(item.blob);
+        }
         out.single.push(res);
         await removeQueueItem(item.id);
       }

@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage } from '@/lib/mtgApi';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck } from '@/lib/mtgApi';
 import {
   addMtgEntry,
   deleteMtgEntry,
@@ -381,6 +381,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
               showLangFilters={false}
               detailMode="sheet"
               flatSets
+              flatPageSize={48}
               collectionInfo={collectionInfo}
               wishlistIds={opWishlistIds}
               onAdd={(r, opts) => {
@@ -585,13 +586,21 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                 <div className="flex items-center justify-between gap-2">
                   <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
                   <div className="text-right">
+                    <button
+                      onClick={() => shareDeck(deck.id).then((r) => { const url = `${window.location.origin}/deck/${r.token}?tcg={tcg}`; navigator.clipboard?.writeText(url).then(() => setNotice('Deck-Link kopiert')).catch(() => setNotice('Deck-Link: ' + url)); }).catch(() => setNotice('Teilen fehlgeschlagen'))}
+                      className="mb-1 rounded-full border border-edge px-2.5 py-1 text-[9px] font-bold text-primary"
+                    >
+                      Teilen
+                    </button>
                     <div className="text-[14px] font-extrabold">{deck.name}</div>
                     <div className="text-[10px] text-foreground/50">{deck.total_cards} Karten · {fmtMtgEur(deck.total_value)}</div>
                   </div>
                 </div>
-                {deck.leaders === 0 && <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">Kein Leader im Deck – Magic-Decks brauchen 1 Leader + 50 Karten.</div>}
-                {deck.leaders > 1 && <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">Mehr als 1 Leader im Deck.</div>}
-                {deck.total_cards !== 51 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 1 Leader + 50 Karten (aktuell {deck.total_cards}).</div>}
+                {deck.total_cards !== 60 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 60 Karten (aktuell {deck.total_cards}) · max. 4 Kopien pro Karte</div>}
+                {(() => {
+                  const lands = deck.cards.filter((c) => /land/i.test(c.card_type || '')).reduce((n, c) => n + (c.quantity || 1), 0);
+                  return lands === 0 ? <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">Kein Land im Deck – Magic-Decks brauchen Länder für Mana.</div> : null;
+                })()}
                 <SearchBar
                   value={query}
                   onChange={setQuery}

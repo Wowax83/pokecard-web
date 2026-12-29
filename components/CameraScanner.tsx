@@ -21,6 +21,7 @@ export default function CameraScanner({
   onClose,
   scanOverride,
   scanMultiOverride,
+  queueTcg = 'pokemon',
 }: {
   onResult: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; variant?: string; stamp?: string; purchasePrice?: number; sealed?: boolean }) => void;
   onAddMany?: (
@@ -29,6 +30,7 @@ export default function CameraScanner({
   onClose?: () => void;
   scanOverride?: (blob: Blob) => Promise<SearchResult>;
   scanMultiOverride?: (blob: Blob) => Promise<{ cards: MultiScanItem[]; detected: number }>;
+  queueTcg?: 'pokemon' | 'op' | 'mtg';
 }) {
   const { tr } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -92,7 +94,7 @@ export default function CameraScanner({
     };
     const flush = async () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-      const r = await flushScanQueue();
+      const r = await flushScanQueue(queueTcg);
       if (!alive) return;
       setOfflineCount(r.remaining);
       if (r.single.length > 0) {
@@ -211,7 +213,7 @@ export default function CameraScanner({
       const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|offline|timeout/i.test(msg);
       if (manual && offline && blob) {
         try {
-          await enqueueScan('multi', blob);
+          await enqueueScan('multi', blob, queueTcg);
           setOfflineCount(await getQueuedScanCount());
           setMultiInfo(tr(tr("Offline – Binder-Scan gespeichert, wird automatisch nachgeholt")));
           return;
@@ -372,7 +374,7 @@ export default function CameraScanner({
       const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|offline|timeout/i.test(msg);
       if (offline) {
         try {
-          await enqueueScan('single', blob);
+          await enqueueScan('single', blob, queueTcg);
           setOfflineCount(await getQueuedScanCount());
           setStatus(tr(tr("Offline – Scan gespeichert, wird automatisch nachgeholt")));
           return;

@@ -1,21 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
 import PokeLogo from '@/components/PokeLogo';
 import { getSharedDeck, fmtEur, type SharedDeck } from '@/lib/api';
+import { getSharedDeck as getOpSharedDeck } from '@/lib/opApi';
+import { getSharedDeck as getMtgSharedDeck } from '@/lib/mtgApi';
 
 export default function SharedDeckPage() {
   const params = useParams<{ token: string }>();
+  const sp = useSearchParams();
+  const tcg = sp?.get('tcg') || '';
   const token = Array.isArray(params?.token) ? params?.token[0] : params?.token;
   const [data, setData] = useState<SharedDeck | null>(null);
   const [err, setErr] = useState('');
 
   useEffect(() => {
     if (!token) return;
-    getSharedDeck(String(token)).then(setData).catch(() => setErr('Deck-Link ungültig oder Deck nicht gefunden.'));
-  }, [token]);
+    const load = tcg === 'op' ? getOpSharedDeck(String(token)) : tcg === 'mtg' ? getMtgSharedDeck(String(token)) : getSharedDeck(String(token));
+    load.then(setData).catch(() => setErr('Deck-Link ungültig oder Deck nicht gefunden.'));
+  }, [token, tcg]);
 
   if (err) return <div className="mx-auto max-w-md px-5 pt-20 text-center text-sm text-dim">{err}</div>;
   if (!data) return <div className="mx-auto max-w-md px-5 pt-20 text-center text-sm text-dim">Lade Deck…</div>;

@@ -40,6 +40,7 @@ export default function SetBrowser({
   showLangFilters = true,
   detailMode = 'full',
   flatSets = false,
+  flatPageSize = 0,
 }: {
   onAdd: (r: SearchResult, opts?: { language?: string; condition?: string; quantity?: number; grade?: string; wishlist?: boolean; edition?: string; purchasePrice?: number }) => void;
   onSelectionChange?: (open: boolean) => void;
@@ -53,6 +54,7 @@ export default function SetBrowser({
   showLangFilters?: boolean;
   detailMode?: 'full' | 'sheet';
   flatSets?: boolean;
+  flatPageSize?: number;
 }) {
   const [sets, setSets] = useState<CardSet[]>([]);
   const [query, setQuery] = useState('');
@@ -71,6 +73,7 @@ export default function SetBrowser({
   const [wlMsg, setWlMsg] = useState('');
   const [langFilter, setLangFilter] = useState<string>(initialLangFilter);
   const [openEra, setOpenEra] = useState<string | null>(null);
+  const [flatLimit, setFlatLimit] = useState(flatPageSize > 0 ? flatPageSize : 9999);
   const [eraFilter, setEraFilter] = useState<string>('all');
   const [rarityFilter, setRarityFilter] = useState<string | null>(null);
   const { cardName } = useLanguage();
@@ -597,19 +600,29 @@ export default function SetBrowser({
           ) : filtered.length === 0 ? (
             <div className="py-8 text-center text-sm text-dim">Keine Sets gefunden.</div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {filtered.map((s) => (
-                <SetTile
-                  key={s.set_id}
-                  set={s}
-                  name={cardName(s.name, s.name_en)}
-                  nameEn={s.name_en}
-                  fallbackLogo={s.series_logo}
-                  completion={completion.get(s.set_id)}
-                  onClick={() => openSet(s)}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {filtered.slice(0, flatLimit).map((s) => (
+                  <SetTile
+                    key={s.set_id}
+                    set={s}
+                    name={cardName(s.name, s.name_en)}
+                    nameEn={s.name_en}
+                    fallbackLogo={s.series_logo}
+                    completion={completion.get(s.set_id)}
+                    onClick={() => openSet(s)}
+                  />
+                ))}
+              </div>
+              {flatPageSize > 0 && filtered.length > flatLimit && (
+                <button
+                  onClick={() => setFlatLimit((n) => n + flatPageSize)}
+                  className="mt-4 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-[12px] font-bold text-primary"
+                >
+                  Mehr Sets laden ({filtered.length - flatLimit} weitere)
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
