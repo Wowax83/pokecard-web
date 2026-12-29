@@ -44,25 +44,30 @@ export default function PortfolioPage() {
               <div className="mt-1 flex items-baseline gap-2">
                 <div className="text-3xl font-black tabular-nums text-primary">{fmtEur(data.totals.value)}</div>
                 {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {[{ title: 'Top-Bewegungen ↑', rows: movers.gainers, up: true }, { title: 'Top-Bewegungen ↓', rows: movers.losers, up: false }].map((grp) => (
-                  <div key={grp.title} className="rounded-2xl border border-edge bg-surface p-3">
-                    <div className="text-[11px] font-bold text-foreground/60">{grp.title} (30 T.)</div>
-                    <div className="mt-2 space-y-1">
-                      {grp.rows.map((x) => (
-                        <div key={`${x.tcg}-${x.card_id}`} className="flex items-center justify-between gap-2 text-[10px]">
-                          <div className="min-w-0">
-                            <div className="truncate font-bold">{x.name}</div>
-                            <div className="text-foreground/40">{LABEL[x.tcg] || x.tcg} · {fmtEur(x.from)} → {fmtEur(x.to)}</div>
+              <div className="mt-5">
+                <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen (30 Tage)</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[{ title: 'Gewinner ↑', rows: movers.gainers, up: true }, { title: 'Verlierer ↓', rows: movers.losers, up: false }].map((grp) => (
+                    <div key={grp.title} className={`rounded-2xl border p-2 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.04]' : 'border-rose-400/20 bg-rose-400/[0.04]'}`}>
+                      <div className={`mb-1.5 text-[9px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
+                      <div className="space-y-1">
+                        {grp.rows.map((x) => (
+                          <div key={`${x.tcg}-${x.card_id}`} className="rounded-xl bg-surface/80 px-2 py-1.5">
+                            <div className="flex items-start justify-between gap-1">
+                              <span className="min-w-0 flex-1 truncate text-[10px] font-bold leading-tight">{x.name}</span>
+                              <span className={`shrink-0 text-[9px] font-extrabold tabular-nums ${x.pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(0)} %
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-[8px] leading-tight text-foreground/45">
+                              {LABEL[x.tcg] || x.tcg} · {fmtEur(x.to)}
+                            </div>
                           </div>
-                          <span className={`shrink-0 font-extrabold tabular-nums ${x.pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                            {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(1).replace('.', ',')} %
-                          </span>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
