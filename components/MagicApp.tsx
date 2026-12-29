@@ -107,6 +107,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
       return ss.map((x) => ({
         name: x.set_name, name_en: x.set_name, abbreviation: x.set_id, set_code: x.set_id,
         set_id: x.set_id, card_count: x.count, language: 'en', lang: 'en', serie_name: 'Magic',
+        logo_url: `https://svgs.scryfall.io/sets/${x.set_id.toLowerCase()}.svg`,
       }));
     },
     getSetCards: async (setId: string): Promise<SearchResult[]> => {
