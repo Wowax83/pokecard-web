@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -754,6 +754,37 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
 
         {tab === 'collection' && (
           <div className="mt-4">
+            <div className="mb-2 flex flex-wrap gap-1.5 px-1">
+              <button
+                onClick={() => {
+                  const csv = collectionToCsv(collection);
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url; a.download = 'op-sammlung.csv'; a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="rounded-full border border-edge bg-surface px-2.5 py-1 text-[10px] font-bold text-foreground/70"
+              >
+                CSV Export
+              </button>
+              <label className="cursor-pointer rounded-full border border-edge bg-surface px-2.5 py-1 text-[10px] font-bold text-foreground/70">
+                CSV Import
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    ev.target.value = '';
+                    if (!f) return;
+                    f.text().then((txt) => importCollectionCsv(txt))
+                      .then((n) => { setNotice(`${n} Einträge importiert`); reloadCollection(); })
+                      .catch(() => setNotice('CSV-Import fehlgeschlagen'));
+                  }}
+                />
+              </label>
+            </div>
             <CollectionList
               cards={ownedCards}
               sortMode={sortMode}

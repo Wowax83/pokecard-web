@@ -178,3 +178,29 @@ export function shareDeck(id: number): Promise<{ ok: boolean; token?: string; er
 export function getSharedDeck(token: string): Promise<import('@/lib/api').SharedDeck> {
   return req(`/api/op/decks/shared/${encodeURIComponent(token)}`);
 }
+
+export function collectionToCsv(entries: OpEntry[]): string {
+  const head = 'card_id,quantity,condition,language,wishlist,purchase_price,target_price';
+  const rows = entries.map((e) => [e.id, e.quantity || 1, e.condition || 'NM', e.language || 'EN', e.wishlist ? 1 : 0, e.purchase_price || 0, e.target_price || 0].join(','));
+  return [head, ...rows].join('\n');
+}
+
+export async function importCollectionCsv(text: string): Promise<number> {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  let n = 0;
+  for (const line of lines) {
+    if (/^card_id,/i.test(line)) continue;
+    const p = line.split(',').map((x) => x.trim());
+    if (p.length < 2 || !p[0]) continue;
+    const cardId = p[0];
+    const qty = Math.max(1, parseInt(p[1] || '1', 10) || 1);
+    const wishlist = p[4] === '1' || /^true$/i.test(p[4] || '');
+    try {
+      await addOpEntry(cardId, { quantity: qty, condition: p[2] || 'NM', language: p[3] || 'EN', wishlist, purchase_price: Number(p[5] || 0) || 0 });
+      n += 1;
+    } catch {
+      /* Karte unbekannt → überspringen */
+    }
+  }
+  return n;
+}

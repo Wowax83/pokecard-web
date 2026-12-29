@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck } from '@/lib/mtgApi';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv } from '@/lib/mtgApi';
 import {
   addMtgEntry,
   deleteMtgEntry,
@@ -757,6 +757,37 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
 
         {tab === 'collection' && (
           <div className="mt-4">
+            <div className="mb-2 flex flex-wrap gap-1.5 px-1">
+              <button
+                onClick={() => {
+                  const csv = collectionToCsv(collection);
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url; a.download = 'mtg-sammlung.csv'; a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="rounded-full border border-edge bg-surface px-2.5 py-1 text-[10px] font-bold text-foreground/70"
+              >
+                CSV Export
+              </button>
+              <label className="cursor-pointer rounded-full border border-edge bg-surface px-2.5 py-1 text-[10px] font-bold text-foreground/70">
+                CSV Import
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    ev.target.value = '';
+                    if (!f) return;
+                    f.text().then((txt) => importCollectionCsv(txt))
+                      .then((n) => { setNotice(`${n} Einträge importiert`); reloadCollection(); })
+                      .catch(() => setNotice('CSV-Import fehlgeschlagen'));
+                  }}
+                />
+              </label>
+            </div>
             <CollectionList
               cards={ownedCards}
               sortMode={sortMode}

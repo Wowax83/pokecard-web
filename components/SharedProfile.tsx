@@ -111,6 +111,15 @@ export default function SharedProfile({ token, slug }: { token?: string; slug?: 
 
       {data.op_stats && (
         <div className="mt-5 print:hidden">
+          {data.op_stats.badges && data.op_stats.badges.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {data.op_stats.badges.map((b) => (
+                <span key={b.id} className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                  <span>{b.icon}</span> {b.label}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-dim">
             <span>One Piece Card Game</span>
             <span>{data.op_stats.units} Karten{data.op_stats.total > 0 ? ` · ${fmtEur(data.op_stats.total)}` : ''}</span>
