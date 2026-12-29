@@ -599,7 +599,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
             </div>
 
             {/* Wertverteilung → eigene Seite */}
-            <section className="glass overflow-hidden">
+            <section className="glass overflow-hidden border border-white/25">
               <button onClick={() => setDistMtgen(true)} className="flex w-full items-center justify-between gap-3 p-4 text-left transition active:scale-[0.99]">
                 <div className="min-w-0">
                   <h2 className="text-[15px] font-bold tracking-tight">Wertverteilung</h2>
@@ -611,7 +611,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
 
             {/* Tauschbörse */}
             <section>
-              <button onClick={() => setTab('trade')} className="glass relative flex w-full items-center gap-3.5 overflow-hidden p-4 text-left transition active:scale-[0.99]">
+              <button onClick={() => setTab('trade')} className="glass relative flex w-full items-center gap-3.5 overflow-hidden border border-white/25 p-4 text-left transition active:scale-[0.99]">
                 <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-primary/20 blur-3xl" />
                 <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/30 to-primary/10 text-primary shadow-[0_0_20px_-6px_var(--primary)]">
                   <Heart size={21} />
@@ -626,7 +626,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
 
             {/* Pre-Grading (Beta) mit PSA-Logo */}
             <section>
-              <button onClick={() => setPreGradeOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-edge/80 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]">
+              <button onClick={() => setPreGradeOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-white/30 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]">
                 <span className="relative flex h-14 w-10 shrink-0 flex-col items-center justify-center rounded-md border border-white/30 bg-gradient-to-b from-slate-200/90 via-slate-400/70 to-slate-200/90 p-1 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]">
                   <span className="flex h-7 w-full items-center justify-center rounded-[3px] bg-[#0a1220] text-[8px] font-extrabold tracking-wider text-primary">PSA</span>
                   <span className="mt-0.5 text-[6px] font-bold leading-none text-slate-800">PRE-GRADING</span>
@@ -641,7 +641,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
 
             {/* Deckbau */}
             <section>
-              <button onClick={() => setTab('decks')} className="glass flex w-full items-center gap-3.5 p-4 text-left transition active:scale-[0.99]">
+              <button onClick={() => setTab('decks')} className="glass flex w-full items-center gap-3.5 border border-white/25 p-4 text-left transition active:scale-[0.99]">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/25 to-primary/10 text-primary"><Layers size={21} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-extrabold">Deckbau</span>

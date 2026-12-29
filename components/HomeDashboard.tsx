@@ -1495,7 +1495,7 @@ export default function HomeDashboard({
         <section className="mt-7">
           <button
             onClick={onOpenTrade}
-            className="glass relative flex w-full items-center gap-3.5 overflow-hidden p-4 text-left transition active:scale-[0.99]"
+            className="glass relative flex w-full items-center gap-3.5 overflow-hidden border border-white/20 p-4 text-left transition active:scale-[0.99]"
           >
             <div
               aria-hidden
@@ -1533,7 +1533,7 @@ export default function HomeDashboard({
         <section className="mt-7">
           <button
             onClick={onOpenPreGrade}
-            className="flex w-full items-center gap-3 rounded-2xl border border-edge/80 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
+            className="flex w-full items-center gap-3 rounded-2xl border border-white/30 bg-gradient-to-r from-primary/15 via-surface/60 to-surface/30 p-4 text-left shadow-[0_18px_40px_-30px_rgba(0,0,0,0.95)] transition active:scale-[0.99]"
           >
             <span className="relative flex h-14 w-10 shrink-0 flex-col items-center justify-center rounded-md border border-white/30 bg-gradient-to-b from-slate-200/90 via-slate-400/70 to-slate-200/90 p-1 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]">
               <span className="flex h-7 w-full items-center justify-center rounded-[3px] bg-[#0a1220] text-[8px] font-extrabold tracking-wider text-primary">
@@ -1561,7 +1561,7 @@ export default function HomeDashboard({
       <section className="mt-7">
         <button
           onClick={() => setDeckPage(true)}
-          className="glass flex w-full items-center gap-3.5 p-4 text-left transition active:scale-[0.99]"
+          className="glass flex w-full items-center gap-3.5 border border-white/20 p-4 text-left transition active:scale-[0.99]"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sky-400/40 bg-gradient-to-br from-sky-500/25 to-primary/15 text-sky-300">
             <Layers size={21} />
