@@ -357,6 +357,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         {tab === 'catalog' && (
           <div className="mt-1 space-y-2">
             <SearchBar
+              placeholder="Karte suchen… (z. B. Luffy)"
               value={query}
               onChange={setQuery}
               searchOverride={searchOp}
@@ -399,6 +400,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         {tab === 'sets' && (
           <div className="mt-1">
             <SearchBar
+              placeholder="Karte suchen… (z. B. Luffy)"
               value={query}
               onChange={setQuery}
               searchOverride={searchOp}
@@ -435,6 +437,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         {tab === 'dashboard' && (
           <>
             <SearchBar
+              placeholder="Karte suchen… (z. B. Luffy)"
               value={query}
               onChange={setQuery}
               searchOverride={searchOp}
@@ -644,6 +647,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 {deck.leaders > 1 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Mehr als 1 Leader im Deck.</div>}
                 {deck.total_cards !== 51 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 1 Leader + 50 Karten (aktuell {deck.total_cards}).</div>}
                 <SearchBar
+              placeholder="Karte suchen… (z. B. Luffy)"
                   value={query}
                   onChange={setQuery}
                   searchOverride={searchOp}
@@ -735,7 +739,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 {deckImportOpen && (
                   <div className="mt-2 w-full space-y-1.5 rounded-2xl border border-edge bg-surface p-2.5">
                     <input value={deckImportName} onChange={(e) => setDeckImportName(e.target.value)} placeholder="Deckname (optional)" className="w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-[11px] outline-none" />
-                    <textarea value={deckImportText} onChange={(e) => setDeckImportText(e.target.value)} rows={4} placeholder="Link (Moxfield/Archidekt) oder Deckliste: 4 Lightning Bolt" className="w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-[11px] outline-none" />
+                    <textarea value={deckImportText} onChange={(e) => setDeckImportText(e.target.value)} rows={4} placeholder="Deckliste: 2 Kouzuki Oden" className="w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-[11px] outline-none" />
                     <div className="flex gap-1.5">
                       <button
                         onClick={() => {

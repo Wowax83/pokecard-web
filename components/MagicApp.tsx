@@ -357,6 +357,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         {tab === 'catalog' && (
           <div className="mt-1 space-y-2">
             <SearchBar
+              placeholder="Karte suchen… (z. B. Lightning Bolt)"
               value={query}
               onChange={setQuery}
               searchOverride={searchMtg}
@@ -399,6 +400,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         {tab === 'sets' && (
           <div className="mt-1">
             <SearchBar
+              placeholder="Karte suchen… (z. B. Lightning Bolt)"
               value={query}
               onChange={setQuery}
               searchOverride={searchMtg}
@@ -436,6 +438,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         {tab === 'dashboard' && (
           <>
             <SearchBar
+              placeholder="Karte suchen… (z. B. Lightning Bolt)"
               value={query}
               onChange={setQuery}
               searchOverride={searchMtg}
@@ -754,6 +757,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                   return lands === 0 ? <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">Kein Land im Deck – Magic-Decks brauchen Länder für Mana.</div> : null;
                 })()}
                 <SearchBar
+              placeholder="Karte suchen… (z. B. Lightning Bolt)"
                   value={query}
                   onChange={setQuery}
                   searchOverride={searchMtg}
@@ -784,7 +788,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
             ) : (
               <>
                 <div className="flex gap-2">
-                  <input value={newDeckName} onChange={(e) => setNewDeckName(e.target.value)} placeholder="Neues Deck (z. B. Luffy Aggro)" className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none" />
+                  <input value={newDeckName} onChange={(e) => setNewDeckName(e.target.value)} placeholder="Neues Deck (z. B. Monored Aggro)" className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[11px] outline-none" />
                   <button
                     onClick={() => createMtgDeck(newDeckName || 'Neues Deck').then((r) => { setNewDeckName(''); loadDecks(); loadDeck(r.id); }).catch((e) => setNotice(e instanceof Error ? e.message : 'Fehler'))}
                     className="shrink-0 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-3 py-2 text-[11px] font-black text-black"

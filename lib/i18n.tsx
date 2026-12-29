@@ -16,7 +16,7 @@ const DE: Record<string, string> = {
   'added': 'Karte zur Sammlung hinzugefügt',
   'home.title': 'Karten suchen',
   'home.subtitle': 'Namen eingeben und Treffer zur Sammlung hinzufügen',
-  'search.placeholder': 'Karte suchen… (z. B. Glurak jap)',
+  'search.placeholder': 'Karte suchen… (z. B. Glurak)',
   'collection.empty': 'Sammlung',
   'collection.count': 'Sammlung · {n} Karten',
   'portfolio.total': 'Gesamtwert',
