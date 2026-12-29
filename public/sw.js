@@ -1,5 +1,5 @@
 /* PokéScan Service Worker: App-Shell & letzte API-Antworten offline verfügbar halten */
-const CACHE = 'pokecard-v12';
+const CACHE = 'pokecard-v13';
 const NET_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(req) {
@@ -51,35 +51,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Private/authentifizierte API-Antworten NIE cachen (sonst kann eine leere/fremde Antwort aus dem Cache kommen)
+  // App-Seiten (HTML) IMMER frisch vom Netz laden – nie aus altem Cache (sonst alte UI/Chunks nach Deploy)
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req));
+    return;
+  }
+
+  // Private/authentifizierte API-Antworten NIE cachen
   if (isApi) {
     const p = url.pathname;
     const publicApi = p.startsWith('/api/sets') || p.startsWith('/api/cards') || p === '/api/op/sets' || p.startsWith('/api/mtg/sets') || p.startsWith('/api/op/cards') || p.startsWith('/api/mtg/cards');
     if (!publicApi) return;
-  }
-
-  if (isApi || req.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE).then(async (c) => {
         try {
-          const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), req.mode === 'navigate' ? 10000 : NET_TIMEOUT_MS);
-          let resp;
-          try {
-            resp = await fetch(req, { signal: ctrl.signal });
-          } finally {
-            clearTimeout(tm);
-          }
-          if (resp.ok && req.mode === 'navigate') c.put('/', resp.clone());
-          else if (resp.ok) c.put(req, resp.clone());
+          const resp = await fetchWithTimeout(req);
+          if (resp.ok) c.put(req, resp.clone());
           return resp;
         } catch (e) {
           const hit = await c.match(req);
           if (hit) return hit;
-          if (req.mode === 'navigate') {
-            const shell = await c.match('/');
-            if (shell) return shell;
-          }
           throw e;
         }
       })
