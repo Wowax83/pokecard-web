@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -594,6 +594,17 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                   <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
                   <div className="text-right">
                     <button
+                      onClick={() => {
+                        const payload = { name: deck.name, cards: deck.cards.map((c) => ({ card_id: c.id, quantity: c.quantity })) };
+                        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a'); a.href = url; a.download = `${deck.name || 'deck'}.json`; a.click(); URL.revokeObjectURL(url);
+                      }}
+                      className="mb-1 mr-1 rounded-full border border-edge px-2.5 py-1 text-[9px] font-bold text-foreground/70"
+                    >
+                      Export
+                    </button>
+                    <button
                       onClick={() => shareDeck(deck.id).then((r) => { const url = `${window.location.origin}/deck/${r.token}?tcg={tcg}`; navigator.clipboard?.writeText(url).then(() => setNotice('Deck-Link kopiert')).catch(() => setNotice('Deck-Link: ' + url)); }).catch(() => setNotice('Teilen fehlgeschlagen'))}
                       className="mb-1 rounded-full border border-edge px-2.5 py-1 text-[9px] font-bold text-primary"
                     >
@@ -645,6 +656,22 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                     Erstellen
                   </button>
                 </div>
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-edge bg-surface px-2.5 py-1 text-[10px] font-bold text-foreground/70">
+                  Deck-Import (JSON)
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={(ev) => {
+                      const f = ev.target.files?.[0];
+                      ev.target.value = '';
+                      if (!f) return;
+                      f.text().then((txt) => JSON.parse(txt)).then((payload) => importDeckJson(payload))
+                        .then((r) => { setNotice(`Deck importiert (${r.added} Karten)`); loadDecks(); loadDeck(r.id); })
+                        .catch(() => setNotice('Deck-Import fehlgeschlagen'));
+                    }}
+                  />
+                </label>
                 {decks.map((d) => (
                   <div key={d.id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-2.5">
                     <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">

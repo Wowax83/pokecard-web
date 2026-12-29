@@ -208,3 +208,7 @@ export async function importCollectionCsv(text: string): Promise<number> {
 export function getMtgHistory(id: string, days = 30): Promise<{ date: string; price_eur: number }[]> {
   return req(`/api/mtg/history/${encodeURIComponent(id)}?days=${days}`);
 }
+
+export function importDeckJson(payload: { name: string; cards: { card_id: string; quantity?: number }[] }): Promise<{ ok: boolean; id: number; name: string; added: number; error?: string }> {
+  return req(`/api/mtg/decks/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+}
