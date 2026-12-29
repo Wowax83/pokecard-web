@@ -232,3 +232,7 @@ export function addSale(payload: { collection_id: number; quantity?: number; sal
 export function deleteSale(id: number, restore = false): Promise<{ ok: boolean }> {
   return req(`/api/mtg/sales/${id}${restore ? '?restore=1' : ''}`, { method: 'DELETE' });
 }
+
+export function importDeckText(payload: { url?: string; text?: string; name?: string }): Promise<{ ok: boolean; id?: number; name?: string; added?: number; missing?: string[]; error?: string }> {
+  return req(`/api/mtg/decks/import-text`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+}

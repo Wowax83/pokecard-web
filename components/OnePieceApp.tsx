@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet , addSale as addOpSale } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet , addSale as addOpSale , importDeckText } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -55,6 +55,9 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[]>([]);
   const [chartCond, setChartCond] = useState<'market' | 'NM' | 'LP' | 'PL' | 'PO'>('market');
   const [hideNoPrice, setHideNoPrice] = useState(false);
+  const [deckImportOpen, setDeckImportOpen] = useState(false);
+  const [deckImportText, setDeckImportText] = useState('');
+  const [deckImportName, setDeckImportName] = useState('');
   const [detailTarget, setDetailTarget] = useState('');
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
@@ -726,6 +729,37 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                     }}
                   />
                 </label>
+                <button onClick={() => setDeckImportOpen((v) => !v)} className="rounded-full border border-edge bg-surface px-2.5 py-1 text-[10px] font-bold text-foreground/70">
+                  Link/Text-Import
+                </button>
+                {deckImportOpen && (
+                  <div className="mt-2 w-full space-y-1.5 rounded-2xl border border-edge bg-surface p-2.5">
+                    <input value={deckImportName} onChange={(e) => setDeckImportName(e.target.value)} placeholder="Deckname (optional)" className="w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-[11px] outline-none" />
+                    <textarea value={deckImportText} onChange={(e) => setDeckImportText(e.target.value)} rows={4} placeholder="Link (Moxfield/Archidekt) oder Deckliste: 4 Lightning Bolt" className="w-full rounded-lg border border-edge bg-background px-2.5 py-1.5 text-[11px] outline-none" />
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={() => {
+                          const val = deckImportText.trim();
+                          const isUrl = /^https?:\/\//i.test(val);
+                          importDeckText({ url: isUrl ? val : undefined, text: isUrl ? undefined : val, name: deckImportName || undefined })
+                            .then((r) => {
+                              if (!r.ok) { setNotice(r.error || 'Import fehlgeschlagen'); return; }
+                              setNotice(`Deck importiert (${r.added} Karten${r.missing && r.missing.length ? `, ${r.missing.length} nicht gefunden` : ''})`);
+                              setDeckImportOpen(false); setDeckImportText(''); setDeckImportName('');
+                              loadDecks(); if (r.id) loadDeck(r.id);
+                            })
+                            .catch(() => setNotice('Deck-Import fehlgeschlagen'));
+                        }}
+                        className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-extrabold text-background"
+                      >
+                        Importieren
+                      </button>
+                      <button onClick={() => setDeckImportOpen(false)} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/60">
+                        Abbrechen
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {decks.map((d) => (
                   <div key={d.id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-2.5">
                     <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">
