@@ -617,6 +617,31 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                 </div>
                 {deck.total_cards !== 60 && <div className="rounded-xl border border-edge bg-surface px-3 py-2 text-[10px] text-foreground/55">Soll: 60 Karten (aktuell {deck.total_cards}) · max. 4 Kopien pro Karte</div>}
                 {(() => {
+                  let lands = 0, creatures = 0, spells = 0;
+                  const colorMap: Record<string, number> = {};
+                  for (const c of deck.cards) {
+                    const q = c.quantity || 1;
+                    const tp = c.card_type || '';
+                    if (/land/i.test(tp)) lands += q;
+                    else if (/creature/i.test(tp)) creatures += q;
+                    else spells += q;
+                    for (const ch of (c.color || '')) {
+                      if ('WUBRG'.includes(ch)) colorMap[ch] = (colorMap[ch] || 0) + q;
+                    }
+                  }
+                  const colorLabels: Record<string, string> = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün' };
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-bold">
+                      <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Länder {lands}</span>
+                      <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Kreaturen {creatures}</span>
+                      <span className="rounded-full bg-surface px-2 py-1 text-foreground/65">Sprüche {spells}</span>
+                      {Object.entries(colorMap).map(([k, v]) => (
+                        <span key={k} className="rounded-full bg-surface px-2 py-1 text-foreground/65">{colorLabels[k] || k} {v}</span>
+                      ))}
+                    </div>
+                  );
+                })()}
+                {(() => {
                   const lands = deck.cards.filter((c) => /land/i.test(c.card_type || '')).reduce((n, c) => n + (c.quantity || 1), 0);
                   return lands === 0 ? <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-200">Kein Land im Deck – Magic-Decks brauchen Länder für Mana.</div> : null;
                 })()}
