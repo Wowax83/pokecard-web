@@ -213,3 +213,10 @@ export function getOpHistory(id: string, days = 30): Promise<{ date: string; pri
 export function importDeckJson(payload: { name: string; cards: { card_id: string; quantity?: number }[] }): Promise<{ ok: boolean; id: number; name: string; added: number; error?: string }> {
   return req(`/api/op/decks/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 }
+
+export function getOpSetsCompletion(): Promise<{ set_id: string; name?: string; total: number; owned: number; missing_value: number; missing_value_lp?: number }[]> {
+  return req(`/api/op/sets/completion`);
+}
+export function wishlistOpMissingForSet(setId: string): Promise<{ ok: boolean; added: number; value: number }> {
+  return req(`/api/op/sets/${encodeURIComponent(setId)}/wishlist-missing`, { method: 'POST' });
+}

@@ -649,6 +649,7 @@ export interface SetCompletion {
   total: number;
   owned: number;
   missing_value?: number;
+  missing_value_lp?: number;
 }
 
 export interface Sale {

@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson } from '@/lib/mtgApi';
+import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson , getMtgSetsCompletion, wishlistMtgMissingForSet } from '@/lib/mtgApi';
 import {
   addMtgEntry,
   deleteMtgEntry,
@@ -132,27 +132,8 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
         image_url: c.image_url, rarity: c.rarity,
       }));
     },
-    getSetCompletion: async () => {
-      const ss = await listMtgSets();
-      return ss.map((x) => ({
-        set_id: x.set_id,
-        total: x.count,
-        owned: new Set(owned.filter((e) => e.set_id === x.set_id).map((e) => e.id)).size,
-        missing_value: 0,
-      }));
-    },
-    wishlistMissingForSet: async (setId: string) => {
-      const r = await listMtgCards({ set: setId, limit: 200 });
-      const have = new Set([...owned, ...wishlist].map((e) => e.id));
-      let added = 0; let value = 0;
-      for (const c of r.cards) {
-        if (have.has(c.id)) continue;
-        await addMtgEntry(c.id, { wishlist: true });
-        added += 1; value += c.price_eur || 0;
-      }
-      await reloadCollection();
-      return { added, value };
-    },
+    getSetCompletion: () => getMtgSetsCompletion(),
+    wishlistMissingForSet: (sid: string) => wishlistMtgMissingForSet(sid),
   }), [owned, wishlist, reloadCollection]);
 
   const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);

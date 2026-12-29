@@ -215,3 +215,10 @@ export function getMtgHistory(id: string, days = 30): Promise<{ date: string; pr
 export function importDeckJson(payload: { name: string; cards: { card_id: string; quantity?: number }[] }): Promise<{ ok: boolean; id: number; name: string; added: number; error?: string }> {
   return req(`/api/mtg/decks/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 }
+
+export function getMtgSetsCompletion(): Promise<{ set_id: string; name?: string; total: number; owned: number; missing_value: number; missing_value_lp?: number }[]> {
+  return req(`/api/mtg/sets/completion`);
+}
+export function wishlistMtgMissingForSet(setId: string): Promise<{ ok: boolean; added: number; value: number }> {
+  return req(`/api/mtg/sets/${encodeURIComponent(setId)}/wishlist-missing`, { method: 'POST' });
+}

@@ -23,7 +23,7 @@ function normSet(s: string): string {
 export interface SetBrowserSource {
   getSets: () => Promise<CardSet[]>;
   getSetCards: (setId: string) => Promise<SearchResult[]>;
-  getSetCompletion: () => Promise<{ set_id: string; total: number; owned: number; missing_value?: number }[]>;
+  getSetCompletion: () => Promise<{ set_id: string; total: number; owned: number; missing_value?: number; missing_value_lp?: number }[]>;
   wishlistMissingForSet?: (setId: string) => Promise<{ added: number; value: number }>;
 }
 
@@ -66,7 +66,7 @@ export default function SetBrowser({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [pendingCard, setPendingCard] = useState<SearchResult | null>(null);
   const [completion, setCompletion] = useState<
-    Map<string, { total: number; owned: number; missing_value?: number }>
+    Map<string, { total: number; owned: number; missing_value?: number; missing_value_lp?: number }>
   >(new Map());
   const [setFilter, setSetFilter] = useState<'all' | 'missing' | 'owned'>('all');
   const [binderView, setBinderView] = useState(false);
@@ -108,8 +108,8 @@ export default function SetBrowser({
   useEffect(() => {
     (source ? source.getSetCompletion() : getSetCompletion())
       .then((data) => {
-        const m = new Map<string, { total: number; owned: number; missing_value?: number }>();
-        for (const c of data) m.set(c.set_id, { total: c.total, owned: c.owned, missing_value: c.missing_value || 0 });
+        const m = new Map<string, { total: number; owned: number; missing_value?: number; missing_value_lp?: number }>();
+        for (const c of data) m.set(c.set_id, { total: c.total, owned: c.owned, missing_value: c.missing_value || 0, missing_value_lp: c.missing_value_lp || 0 });
         setCompletion(m);
       })
       .catch(() => {});
@@ -281,13 +281,15 @@ export default function SetBrowser({
               const owned = compSel?.owned ?? ownedCountInSet;
               const total = compSel?.total ?? cards.length;
               const mv = compSel?.missing_value || 0;
+              const mvlp = compSel?.missing_value_lp || 0;
               if (owned >= total && total > 0) {
                 return <div className="mt-0.5 text-[11px] font-bold text-gain">Set komplett</div>;
               }
               return (
                 <div className="mt-0.5 text-[11px] font-semibold text-dim">
                   Noch {Math.max(0, total - owned)} Karten
-                  {mv > 0 ? ` · ca. ${fmtEur(mv)} bis komplett` : ''}
+                  {mv > 0 ? ` · ca. ${fmtEur(mv)} (NM)` : ''}
+                  {mvlp > 0 && Math.abs(mvlp - mv) > 0.01 ? ` · ${fmtEur(mvlp)} (LP)` : ''}
                 </div>
               );
             })()}

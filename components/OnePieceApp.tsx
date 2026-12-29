@@ -11,7 +11,7 @@ import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
 import ValueDistributionView from '@/components/ValueDistributionView';
-import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson } from '@/lib/opApi';
+import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet } from '@/lib/opApi';
 import {
   addOpEntry,
   deleteOpEntry,
@@ -132,27 +132,8 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
         image_url: c.image_url, rarity: c.rarity,
       }));
     },
-    getSetCompletion: async () => {
-      const ss = await listOpSets();
-      return ss.map((x) => ({
-        set_id: x.set_id,
-        total: x.count,
-        owned: new Set(owned.filter((e) => e.set_id === x.set_id).map((e) => e.id)).size,
-        missing_value: 0,
-      }));
-    },
-    wishlistMissingForSet: async (setId: string) => {
-      const r = await listOpCards({ set: setId, limit: 200 });
-      const have = new Set([...owned, ...wishlist].map((e) => e.id));
-      let added = 0; let value = 0;
-      for (const c of r.cards) {
-        if (have.has(c.id)) continue;
-        await addOpEntry(c.id, { wishlist: true });
-        added += 1; value += c.price_eur || 0;
-      }
-      await reloadCollection();
-      return { added, value };
-    },
+    getSetCompletion: () => getOpSetsCompletion(),
+    wishlistMissingForSet: (sid: string) => wishlistOpMissingForSet(sid),
   }), [owned, wishlist, reloadCollection]);
 
   const ownedCards = useMemo(() => owned.map(toCard), [owned, toCard]);
