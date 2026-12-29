@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Layers, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
+import { Anchor, Layers, Sparkles, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
 import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
 import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
@@ -10,6 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
+import PreGrading from '@/components/PreGrading';
 import { getPortfolioMovers, type PortfolioMovers } from '@/lib/api';
 import ValueDistributionView from '@/components/ValueDistributionView';
 import { getOpPortfolioHistory, listOpDecks, createOpDeck, deleteOpDeck, getOpDeck, addOpDeckCard, updateOpDeckCard, deleteOpDeckCard, listOpTradeOffers, createOpTradeOffer, deleteOpTradeOffer, toggleOpTradeInterest, startOpTradeThread, listOpTradeThreads, getOpTradeMessages, sendOpTradeMessage, updateOpTradeThread, rateOpTradeThread, blockOpTradeUser, reportOpTradeUser, type OpDeckSummary, type OpDeckDetail, type OpTradeOffer, type OpTradeThread, type OpTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getOpHistory , importDeckJson , getOpSetsCompletion, wishlistOpMissingForSet , addSale as addOpSale , importDeckText , getGradedMeta } from '@/lib/opApi';
@@ -73,6 +74,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [deck, setDeck] = useState<OpDeckDetail | null>(null);
   const [newDeckName, setNewDeckName] = useState('');
   const [movers, setMovers] = useState<PortfolioMovers | null>(null);
+  const [preGradeOpen, setPreGradeOpen] = useState(false);
   const [offers, setOffers] = useState<OpTradeOffer[]>([]);
   const [tradeFilter, setTradeFilter] = useState<'all' | 'mine' | 'chats'>('all');
   const [threads, setThreads] = useState<OpTradeThread[]>([]);
@@ -624,12 +626,12 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 </div>
                 <FileText size={18} className="shrink-0 text-primary" />
               </button>
-              <button onClick={() => setTab('sets')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+              <button onClick={() => setPreGradeOpen(true)} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Sammlung</div>
-                  <div className="mt-1 text-[14px] font-extrabold">{setCount} <span className="text-[10px] font-semibold text-dim">Sets</span></div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Pre-Grading</div>
+                  <div className="mt-1 text-[14px] font-extrabold">Beta <span className="text-[10px] font-semibold text-dim">PSA-Analyse</span></div>
                 </div>
-                <Layers size={18} className="shrink-0 text-primary" />
+                <Sparkles size={18} className="shrink-0 text-primary" />
               </button>
             </div>
 
@@ -1459,6 +1461,11 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {preGradeOpen && (
+        <div className="fixed inset-0 z-[80] touch-pan-y overflow-y-auto overscroll-y-contain bg-background/97 pb-10 backdrop-blur-xl">
+          <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
       )}
       {reportOpen && <InventoryReport cards={allCards} onBack={() => setReportOpen(false)} tcg="op" />}

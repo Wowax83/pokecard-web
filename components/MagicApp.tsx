@@ -10,6 +10,7 @@ import SetBrowser, { type SetBrowserSource } from '@/components/SetBrowser';
 import type { CardSet } from '@/types';
 import { useLanguage } from '@/lib/i18n';
 import PortfolioChart from '@/components/PortfolioChart';
+import PreGrading from '@/components/PreGrading';
 import { getPortfolioMovers, type PortfolioMovers } from '@/lib/api';
 import ValueDistributionView from '@/components/ValueDistributionView';
 import { getMtgPortfolioHistory, listMtgDecks, createMtgDeck, deleteMtgDeck, getMtgDeck, addMtgDeckCard, updateMtgDeckCard, deleteMtgDeckCard, listMtgTradeOffers, createMtgTradeOffer, deleteMtgTradeOffer, toggleMtgTradeInterest, startMtgTradeThread, listMtgTradeThreads, getMtgTradeMessages, sendMtgTradeMessage, updateMtgTradeThread, rateMtgTradeThread, blockMtgTradeUser, reportMtgTradeUser, type MtgDeckSummary, type MtgDeckDetail, type MtgTradeOffer, type MtgTradeThread, type MtgTradeMessage , shareDeck , collectionToCsv, importCollectionCsv , getMtgHistory , importDeckJson , getMtgSetsCompletion, wishlistMtgMissingForSet , addSale as addMtgSale , importDeckText , getGradedMeta } from '@/lib/mtgApi';
@@ -73,6 +74,7 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
   const [deck, setDeck] = useState<MtgDeckDetail | null>(null);
   const [newDeckName, setNewDeckName] = useState('');
   const [movers, setMovers] = useState<PortfolioMovers | null>(null);
+  const [preGradeOpen, setPreGradeOpen] = useState(false);
   const [offers, setOffers] = useState<MtgTradeOffer[]>([]);
   const [tradeFilter, setTradeFilter] = useState<'all' | 'mine' | 'chats'>('all');
   const [threads, setThreads] = useState<MtgTradeThread[]>([]);
@@ -625,12 +627,12 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
                 </div>
                 <FileText size={18} className="shrink-0 text-primary" />
               </button>
-              <button onClick={() => setTab('sets')} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
+              <button onClick={() => setPreGradeOpen(true)} className="glass flex items-center justify-between gap-2 p-3 text-left transition active:scale-[0.99]">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Sammlung</div>
-                  <div className="mt-1 text-[14px] font-extrabold">{setCount} <span className="text-[10px] font-semibold text-dim">Sets</span></div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-dim">Pre-Grading</div>
+                  <div className="mt-1 text-[14px] font-extrabold">Beta <span className="text-[10px] font-semibold text-dim">PSA-Analyse</span></div>
                 </div>
-                <Layers size={18} className="shrink-0 text-primary" />
+                <Sparkles size={18} className="shrink-0 text-primary" />
               </button>
             </div>
 
@@ -1538,6 +1540,11 @@ export default function MagicApp({ mode = 'home' }: { mode?: 'home' | 'collectio
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {preGradeOpen && (
+        <div className="fixed inset-0 z-[80] touch-pan-y overflow-y-auto overscroll-y-contain bg-background/97 pb-10 backdrop-blur-xl">
+          <PreGrading onBack={() => setPreGradeOpen(false)} />
         </div>
       )}
       {reportMtgen && <InventoryReport cards={allCards} onBack={() => setReportMtgen(false)} tcg="mtg" />}
