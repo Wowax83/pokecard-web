@@ -54,6 +54,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
   const [detail, setDetail] = useState<OpCard | null>(null);
   const [detailHist, setDetailHist] = useState<{ date: string; price_eur: number; price_nm?: number; price_lp?: number; price_pl?: number; price_po?: number }[]>([]);
   const [chartCond, setChartCond] = useState<'market' | 'NM' | 'LP' | 'PL' | 'PO'>('market');
+  const [hideNoPrice, setHideNoPrice] = useState(false);
   const [detailTarget, setDetailTarget] = useState('');
   const [notice, setNotice] = useState('');
   const [authError, setAuthError] = useState(false);
@@ -383,9 +384,14 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 </button>
               ))}
             </div>
-            <div className="flex items-center justify-between text-[10px] text-foreground/40">
+            <div className="flex items-center justify-between gap-2 text-[10px] text-foreground/40">
               <span>{total} Karten gefunden</span>
-              {catalogLoading && <span>Lade …</span>}
+              <div className="flex items-center gap-1.5">
+                <button onClick={() => setHideNoPrice((v) => !v)} className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${hideNoPrice ? 'bg-primary text-background' : 'bg-surface text-foreground/60'}`}>
+                  Ohne Preis ausblenden
+                </button>
+                {catalogLoading && <span>Lade …</span>}
+              </div>
             </div>
           </div>
         )}
@@ -954,7 +960,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
 
         {tab === 'catalog' && (
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {cards.map((c) => (
+            {(hideNoPrice ? cards.filter((c) => (c.price_eur || 0) > 0) : cards).map((c) => (
               <button key={c.id} onClick={() => setDetail(c)} className="overflow-hidden rounded-2xl border border-edge bg-surface text-left">
                 <div className="aspect-[5/7] bg-black/30">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -964,7 +970,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                   <div className="truncate text-[11px] font-extrabold">{c.name}</div>
                   <div className="truncate text-[9px] text-foreground/45">{c.set_id} · {c.card_set_id} · {c.rarity}</div>
                   <div className="mt-1 flex items-center justify-between">
-                    <span className="text-[11px] font-black tabular-nums text-amber-300">{fmtOpEur(c.price_eur)}</span>
+                    <span className="text-[11px] font-black tabular-nums text-amber-300">{c.price_eur > 0 ? fmtOpEur(c.price_eur) : 'kein Preis'}</span>
                     <span className="text-[9px] text-foreground/35">{c.card_type}</span>
                   </div>
                 </div>
@@ -1095,7 +1101,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={detail.image_url} alt={detail.name} className="w-[42%] rounded-xl border border-edge object-cover" />
               <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
-                <div className="text-[22px] font-black text-amber-300">{fmtOpEur(detail.price_eur)}</div>
+                <div className="text-[22px] font-black text-amber-300">{detail.price_eur > 0 ? fmtOpEur(detail.price_eur) : 'kein Preis'}</div>
                 <div className="mt-1 text-[9px] text-foreground/40">Marktpreis · Verlauf ab täglicher Sicherung</div>
                 {detailHist.length >= 1 && (
                   <div className="mt-1 flex flex-wrap gap-1">
