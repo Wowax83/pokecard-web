@@ -58,6 +58,7 @@ export interface OpSet {
   set_id: string;
   set_name: string;
   count: number;
+  logo_url?: string;
 }
 
 export function listOpCards(params: { q?: string; set?: string; limit?: number; offset?: number }): Promise<{ total: number; cards: OpCard[] }> {

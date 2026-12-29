@@ -114,6 +114,7 @@ export interface CardSet {
   release_date?: string | null;
   logo_url?: string;
   logo_white?: boolean;
+  cover_card?: boolean;
   symbol?: string;
   serie?: string;
   serie_name?: string;
