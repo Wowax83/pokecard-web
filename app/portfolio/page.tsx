@@ -14,11 +14,19 @@ export default function PortfolioPage() {
   const [data, setData] = useState<CrossPortfolio | null>(null);
   const [err, setErr] = useState('');
   const [movers, setMovers] = useState<PortfolioMovers | null>(null);
+  const [days, setDays] = useState(30);
+  const [tcgFilter, setTcgFilter] = useState<'all' | 'pokemon' | 'op' | 'mtg'>('all');
 
   useEffect(() => {
-    getCrossPortfolio().then(setData).catch(() => setErr('Anmeldung nötig oder Daten konnten nicht geladen werden.'));
-    getPortfolioMovers().then(setMovers).catch(() => {});
-  }, []);
+    let alive = true;
+    setErr('');
+    getCrossPortfolio(days, tcgFilter)
+      .then((d) => { if (alive) setData(d); })
+      .catch(() => { if (alive && !data) setErr('Anmeldung nötig oder Daten konnten nicht geladen werden.'); });
+    getPortfolioMovers(days, tcgFilter).then((m) => { if (alive) setMovers(m); }).catch(() => { if (alive) setMovers(null); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days, tcgFilter]);
 
   return (
     <div className="min-h-[100dvh] bg-background px-2.5 pb-16 pt-5 text-foreground">
@@ -32,6 +40,31 @@ export default function PortfolioPage() {
             <span className="text-[12px] font-extrabold">Gesamtportfolio</span>
           </div>
           <span className="w-9" />
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 rounded-full border border-edge bg-surface p-0.5">
+            {[7, 30, 90, 365].map((d) => (
+              <button
+                key={d}
+                onClick={() => setDays(d)}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${days === d ? 'bg-primary text-background' : 'text-foreground/55'}`}
+              >
+                {d === 365 ? '1 J.' : `${d} T.`}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {([['all', 'Alle'], ['pokemon', 'Pokémon'], ['op', 'One Piece'], ['mtg', 'Magic']] as const).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setTcgFilter(id)}
+                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${tcgFilter === id ? 'border-primary/40 bg-primary/15 text-primary' : 'border-edge bg-surface text-foreground/55'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {err && <div className="mt-10 rounded-2xl border border-edge bg-surface p-6 text-center text-[12px] text-foreground/60">{err}</div>}
@@ -49,7 +82,7 @@ export default function PortfolioPage() {
                   const pct = first > 0 ? ((last - first) / first) * 100 : 0;
                   return (
                     <span className={`text-[11px] font-bold ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {pct >= 0 ? '+' : '−'}{Math.abs(pct).toFixed(1).replace('.', ',')} % (30 T.)
+                      {pct >= 0 ? '+' : '−'}{Math.abs(pct).toFixed(1).replace('.', ',')} % ({days === 365 ? '1 J.' : `${days} T.`})
                     </span>
                   );
                 })()}
@@ -59,7 +92,7 @@ export default function PortfolioPage() {
 
             {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
               <div className="mt-5">
-                <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen (30 Tage)</div>
+                <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen ({days === 365 ? '1 Jahr' : `${days} Tage`})</div>
                 <div className="grid w-full grid-cols-2 items-stretch gap-2.5">
                   {[{ title: 'Gewinner ↑', rows: movers.gainers.filter((x) => x.pct > 0), up: true }, { title: 'Verlierer ↓', rows: movers.losers.filter((x) => x.pct < 0), up: false }].map((grp) => (
                     <div key={grp.title} className={`w-full min-w-0 overflow-hidden rounded-2xl border p-3 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.05]' : 'border-rose-400/20 bg-rose-400/[0.05]'}`}>
@@ -97,7 +130,7 @@ export default function PortfolioPage() {
 
             {data.history.length >= 2 && (
               <div className="mt-5 rounded-2xl border border-edge bg-surface p-3">
-                <div className="mb-1 px-1 text-[11px] font-bold text-foreground/60">Wertverlauf (alle TCGs, letzte 30 Tage)</div>
+                <div className="mb-1 px-1 text-[11px] font-bold text-foreground/60">Wertverlauf ({tcgFilter === 'all' ? 'alle TCGs' : (LABEL[tcgFilter] || tcgFilter)}, letzte {days === 365 ? '12 Monate' : `${days} Tage`})</div>
                 <PortfolioChart points={data.history.map((h) => h.value)} dates={data.history.map((h) => h.date)} hidden={false} />
               </div>
             )}

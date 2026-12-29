@@ -1363,8 +1363,8 @@ export interface CrossPortfolio {
   history: { date: string; value: number }[];
 }
 
-export function getCrossPortfolio(): Promise<CrossPortfolio> {
-  return fetchJson<CrossPortfolio>('/api/portfolio/all');
+export function getCrossPortfolio(days = 30, tcg = 'all'): Promise<CrossPortfolio> {
+  return fetchJson<CrossPortfolio>(`/api/portfolio/all?days=${days}&tcg=${encodeURIComponent(tcg)}`);
 }
 
 export async function getPushHistory(): Promise<{ events: { id: number; title: string; body: string; url: string; sent: number; created_at: string }[] }> {
@@ -1376,6 +1376,6 @@ export interface PortfolioMovers {
   losers: { tcg: string; card_id: string; name: string; pct: number; from: number; to: number; date: string }[];
 }
 
-export function getPortfolioMovers(): Promise<PortfolioMovers> {
-  return fetchJson<PortfolioMovers>('/api/portfolio/movers');
+export function getPortfolioMovers(days = 30, tcg = 'all'): Promise<PortfolioMovers> {
+  return fetchJson<PortfolioMovers>(`/api/portfolio/movers?days=${days}&tcg=${encodeURIComponent(tcg)}`);
 }
