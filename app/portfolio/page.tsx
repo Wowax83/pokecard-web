@@ -46,9 +46,9 @@ export default function PortfolioPage() {
                 {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
               <div className="mt-5">
                 <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen (30 Tage)</div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="flex w-full items-stretch gap-2">
                   {[{ title: 'Gewinner ↑', rows: movers.gainers, up: true }, { title: 'Verlierer ↓', rows: movers.losers, up: false }].map((grp) => (
-                    <div key={grp.title} className={`min-w-0 overflow-hidden rounded-2xl border p-2 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.04]' : 'border-rose-400/20 bg-rose-400/[0.04]'}`}>
+                    <div key={grp.title} className={`w-0 min-w-0 flex-1 basis-0 overflow-hidden rounded-2xl border p-2 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.04]' : 'border-rose-400/20 bg-rose-400/[0.04]'}`}>
                       <div className={`mb-1.5 text-[10px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
                       <div className="space-y-1.5">
                         {grp.rows.map((x) => (
