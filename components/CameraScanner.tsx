@@ -238,11 +238,10 @@ export default function CameraScanner({
       if (!blob) return;
       const res = await withScanTimeout(scanMultiOverride ? scanMultiOverride(blob) : scanMulti(blob), 25000);
       let items = res.cards || [];
-      if (!manual && items.length === 1) {
-        // Im Auto-Modus einzelne Treffer (oft falsche Rechtecke im Hintergrund) nur bei sehr
-        // hoher Konfidenz übernehmen – sonst gilt die Seite als leer.
-        const conf = items[0].confidence ?? 0;
-        if (conf < 0.9) items = [];
+      if (!manual && items.length < 2) {
+        // Im Auto-Modus keine Einzelkarten übernehmen: sonst pausiert der Scan nach der
+        // ersten zufälligen Karte und die restliche Binder-Seite wird nie erfasst.
+        items = [];
       }
       if (items.length > 0 || manual) {
         setMultiItems(items);
