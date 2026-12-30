@@ -75,6 +75,13 @@ export default function CameraScanner({
   const [multiInfo, setMultiInfo] = useState('');
   const [offlineCount, setOfflineCount] = useState(0);
 
+  const withScanTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const t = window.setTimeout(() => reject(new Error('Scan dauert zu lange – bitte ruhiger halten und erneut versuchen')), ms);
+      p.then((v) => { window.clearTimeout(t); resolve(v); },
+             (e) => { window.clearTimeout(t); reject(e); });
+    });
+
   useEffect(() => {
     multiPausedRef.current = !!multiSel || !!pendingCard || !!shotUrl;
   }, [multiSel, pendingCard, shotUrl]);
@@ -169,7 +176,7 @@ export default function CameraScanner({
       try {
         const blob = await grabBlob(900, 0.78, true);
         if (!blob) return;
-        const result = await (scanOverride ? scanOverride(blob) : scanCard(blob));
+        const result = await withScanTimeout(scanOverride ? scanOverride(blob) : scanCard(blob), 15000);
         const now = Date.now();
         const conf = result.confidence ?? 0;
         const prev = lastAutoMatchRef.current;
@@ -189,6 +196,7 @@ export default function CameraScanner({
       } catch {
         lastAutoMatchRef.current = null;
         setReady(false);
+        setScanProgress(0);
       } finally {
         probingRef.current = false;
         setAutoBusy(false);
@@ -210,7 +218,7 @@ export default function CameraScanner({
     try {
       blob = manual ? await grabBlob(2200, 0.92, false) : await grabBlob(1800, 0.9, false);
       if (!blob) return;
-      const res = await (scanMultiOverride ? scanMultiOverride(blob) : scanMulti(blob));
+      const res = await withScanTimeout(scanMultiOverride ? scanMultiOverride(blob) : scanMulti(blob), 25000);
       let items = res.cards || [];
       if (!manual && items.length === 1) {
         // Im Auto-Modus einzelne Treffer (oft falsche Rechtecke im Hintergrund) nur bei sehr
@@ -381,7 +389,7 @@ export default function CameraScanner({
     setStatus(tr(tr("Erkenne Karte …")));
     setBusy(true);
     try {
-      const result = await (scanOverride ? scanOverride(blob) : scanCard(blob));
+      const result = await withScanTimeout(scanOverride ? scanOverride(blob) : scanCard(blob), 20000);
       setStatus(`${tr("Erkannt:")} ${result.name} · ${result.set_name}`);
       setCount((c) => c + 1);
       setPendingCard(result);
@@ -428,7 +436,7 @@ export default function CameraScanner({
   }
 
   useEffect(() => {
-    if (pendingCard) clearShot();
+    if (pendingCard) { setAutoBusy(false); clearShot(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingCard]);
 
