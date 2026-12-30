@@ -71,7 +71,7 @@ export default function CameraScanner({
   const [multiBusy, setMultiBusy] = useState(false);
   const [multiAdding, setMultiAdding] = useState(false);
   const [multiOverview, setMultiOverview] = useState(false);
-  const [multiPicks, setMultiPicks] = useState<Record<string, { sel: boolean; cond: string }>>({});
+  const [multiPicks, setMultiPicks] = useState<Record<string, { sel: boolean; cond: string; lang: string }>>({});
   const [multiSel, setMultiSel] = useState<MultiScanItem | null>(null);
   const [multiPct, setMultiPct] = useState<100 | 90 | 80 | 70>(100);
   const multiRef = useRef(false);
@@ -311,13 +311,23 @@ export default function CameraScanner({
     }
   }
 
-  async function addMultiSelection(selected: { it: MultiScanItem; cond: string }[]) {
+  function detectedLang(card: MultiScanItem['card']): string {
+    const h = card.scan_hints || {};
+    const raw = (h.language || card.lang || 'de').toString().toLowerCase();
+    if (raw === 'en') return 'EN';
+    if (raw === 'ja' || raw === 'jp') return 'JP';
+    if (raw === 'ko' || raw === 'kr') return 'KR';
+    if (raw === 'zh-cn' || raw === 'cn') return 'CN';
+    if (raw === 'zh-tw' || raw === 'tw') return 'TW';
+    return 'DE';
+  }
+
+  async function addMultiSelection(selected: { it: MultiScanItem; cond: string; lang: string }[]) {
     if (!onAddMany || selected.length === 0 || multiAdding) return;
     setMultiAdding(true);
     try {
-      const payload = selected.map(({ it, cond }) => {
+      const payload = selected.map(({ it, cond, lang }) => {
         const h = it.card.scan_hints || {};
-        const lang = h.language === 'EN' ? 'EN' : h.language && h.language !== 'DE' ? h.language : it.card.lang === 'en' ? 'EN' : 'DE';
         return {
           card: it.card,
           opts: {
@@ -470,10 +480,10 @@ export default function CameraScanner({
   }
 
   useEffect(() => {
-    const next: Record<string, { sel: boolean; cond: string }> = {};
+    const next: Record<string, { sel: boolean; cond: string; lang: string }> = {};
     multiItems.forEach((it, i) => {
       const k = `${it.card.id}-${i}`;
-      next[k] = multiPicks[k] || { sel: true, cond: 'NM' };
+      next[k] = multiPicks[k] || { sel: true, cond: 'NM', lang: detectedLang(it.card) };
     });
     setMultiPicks(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -940,7 +950,7 @@ export default function CameraScanner({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-[15px] font-extrabold">Karten auswählen</div>
-                  <div className="text-[10px] text-dim">Zustand pro Karte wählen · {multiItems.length} erkannt</div>
+                  <div className="text-[10px] text-dim">Zustand & Sprache pro Karte · {multiItems.length} erkannt</div>
                 </div>
                 <button onClick={() => setMultiOverview(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"><X size={15} /></button>
               </div>
@@ -948,7 +958,7 @@ export default function CameraScanner({
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-3">
               {multiItems.map((it, i) => {
                 const k = `${it.card.id}-${i}`;
-                const pick = multiPicks[k] || { sel: true, cond: 'NM' };
+                const pick = multiPicks[k] || { sel: true, cond: 'NM', lang: detectedLang(it.card) };
                 return (
                   <div key={k} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2">
                     <button
@@ -965,15 +975,28 @@ export default function CameraScanner({
                       <div className="truncate text-[9px] text-dim">{it.card.set_name} #{it.card.number}</div>
                       <div className="text-[10px] font-bold tabular-nums text-primary">{it.card.price_eur > 0 ? fmtEur(it.card.price_eur) : '—'}</div>
                     </div>
-                    <select
-                      value={pick.cond}
-                      onChange={(e) => setMultiPicks((p) => ({ ...p, [k]: { ...pick, cond: e.target.value } }))}
-                      className="shrink-0 rounded-lg border border-white/15 bg-background/70 px-2 py-1.5 text-[10px] font-bold text-foreground outline-none"
-                    >
-                      {['NM', 'M', 'EX', 'GD', 'LP', 'PL', 'PO'].map((c) => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                    </select>
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <select
+                        value={pick.cond}
+                        onChange={(e) => setMultiPicks((p) => ({ ...p, [k]: { ...pick, cond: e.target.value } }))}
+                        className="rounded-lg border border-white/15 bg-background/70 px-2 py-1 text-[10px] font-bold text-foreground outline-none"
+                        aria-label="Zustand"
+                      >
+                        {['NM', 'M', 'EX', 'GD', 'LP', 'PL', 'PO'].map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={pick.lang}
+                        onChange={(e) => setMultiPicks((p) => ({ ...p, [k]: { ...pick, lang: e.target.value } }))}
+                        className="rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary outline-none"
+                        aria-label="Sprache"
+                      >
+                        {['DE', 'EN', 'JP', 'KR', 'CN', 'TW'].map((l) => (
+                          <option key={l} value={l}>{l}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 );
               })}
@@ -981,20 +1004,20 @@ export default function CameraScanner({
             <div className="shrink-0 space-y-2 border-t border-white/10 bg-[#050a14]/95 px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2.5">
               <div className="flex gap-2">
                 <button
-                  onClick={() => setMultiPicks(Object.fromEntries(multiItems.map((it, i) => [`${it.card.id}-${i}`, { sel: true, cond: multiPicks[`${it.card.id}-${i}`]?.cond || 'NM' }])))}
+                  onClick={() => setMultiPicks(Object.fromEntries(multiItems.map((it, i) => [`${it.card.id}-${i}`, { sel: true, cond: multiPicks[`${it.card.id}-${i}`]?.cond || 'NM', lang: multiPicks[`${it.card.id}-${i}`]?.lang || detectedLang(it.card) }])))}
                   className="flex-1 rounded-full border border-white/15 bg-white/5 py-2 text-[10px] font-bold text-dim"
                 >
                   Alle auswählen
                 </button>
                 <button
-                  onClick={() => setMultiPicks(Object.fromEntries(multiItems.map((it, i) => [`${it.card.id}-${i}`, { sel: false, cond: multiPicks[`${it.card.id}-${i}`]?.cond || 'NM' }])))}
+                  onClick={() => setMultiPicks(Object.fromEntries(multiItems.map((it, i) => [`${it.card.id}-${i}`, { sel: false, cond: multiPicks[`${it.card.id}-${i}`]?.cond || 'NM', lang: multiPicks[`${it.card.id}-${i}`]?.lang || detectedLang(it.card) }])))}
                   className="flex-1 rounded-full border border-white/15 bg-white/5 py-2 text-[10px] font-bold text-dim"
                 >
                   Auswahl aufheben
                 </button>
               </div>
               {(() => {
-                const chosen = multiItems.map((it, i) => { const k = `${it.card.id}-${i}`; return { it, cond: multiPicks[k]?.cond || 'NM', sel: multiPicks[k]?.sel !== false }; }).filter((x) => x.sel);
+                const chosen = multiItems.map((it, i) => { const k = `${it.card.id}-${i}`; return { it, cond: multiPicks[k]?.cond || 'NM', lang: multiPicks[k]?.lang || detectedLang(it.card), sel: multiPicks[k]?.sel !== false }; }).filter((x) => x.sel);
                 return (
                   <>
                     <button
@@ -1005,7 +1028,7 @@ export default function CameraScanner({
                       {multiAdding ? 'Füge hinzu …' : `Ausgewählte (${chosen.length}) hinzufügen`}
                     </button>
                     <button
-                      onClick={() => addMultiSelection(multiItems.map((it) => ({ it, cond: 'NM' })))}
+                      onClick={() => addMultiSelection(multiItems.map((it) => ({ it, cond: 'NM', lang: detectedLang(it.card) })))}
                       disabled={multiAdding}
                       className="w-full rounded-full border border-emerald-400/35 bg-emerald-400/10 py-2.5 text-[11px] font-extrabold text-emerald-300 disabled:opacity-40"
                     >
