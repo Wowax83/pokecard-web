@@ -53,6 +53,7 @@ export default function CameraScanner({
   const [shotUrl, setShotUrl] = useState<string | null>(null);
   const [scanProgress, setScanProgress] = useState(0);
   const [autoBusy, setAutoBusy] = useState(false);
+  const [autoCardSeen, setAutoCardSeen] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   type ScanEntry = {
     ts: number;
@@ -180,6 +181,7 @@ export default function CameraScanner({
         if (!blob) return;
         const result = await withScanTimeout(scanOverride ? scanOverride(blob) : scanCard(blob), 15000);
         const now = Date.now();
+        setAutoCardSeen(true);
         const conf = result.confidence ?? 0;
         // Stabilisator: gleiche Karte muss über mehrere Proben stabil erkannt werden
         // (2× mit guter Konfidenz ≥ 0,72 ODER 3× mit ≥ 0,6), statt sofort beim ersten Treffer.
@@ -207,6 +209,7 @@ export default function CameraScanner({
         if (readyTimerRef.current) window.clearTimeout(readyTimerRef.current);
         readyTimerRef.current = window.setTimeout(() => {
           setReady(false);
+          setAutoCardSeen(false);
           autoHitsRef.current = null;
         }, 1200);
         setScanProgress(0);
@@ -433,7 +436,7 @@ export default function CameraScanner({
   }
 
   useEffect(() => {
-    if (pendingCard) { setAutoBusy(false); clearShot(); }
+    if (pendingCard) { setAutoBusy(false); setAutoCardSeen(false); clearShot(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingCard]);
 
@@ -772,7 +775,7 @@ export default function CameraScanner({
 
       {/* Unterer Bereich: Zähler · Karte/Album · Steuerkapsel */}
       <div className="absolute inset-x-0 bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] z-20 flex flex-col items-center gap-3">
-        {running && !shotUrl && !pendingCard && !autoBusy && mode === 'single' && (
+        {running && !shotUrl && !pendingCard && (!autoBusy || !autoCardSeen) && mode === 'single' && (
           <span className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             <span className="relative flex h-4 w-4 items-center justify-center">
               <svg viewBox="0 0 20 20" className={`h-4 w-4 ${ready ? 'animate-spin' : ''}`}>
@@ -863,7 +866,7 @@ export default function CameraScanner({
       </div>
 
       {/* Automatischer Scan läuft: Fortschrittskreis + Stillhalten */}
-      {autoBusy && !shotUrl && !pendingCard && (
+      {autoBusy && autoCardSeen && !shotUrl && !pendingCard && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[calc(15.5rem+env(safe-area-inset-bottom,0px))] z-30 flex justify-center">
           <div className="flex items-center gap-2.5 rounded-full bg-black/65 px-3.5 py-2 text-white ring-1 ring-white/15 backdrop-blur-sm">
             <span className="relative flex h-9 w-9 items-center justify-center">
