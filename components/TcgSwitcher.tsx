@@ -46,7 +46,7 @@ export default function TcgSwitcher({ value, onChange }: { value: TcgId; onChang
       >
         <span className="flex h-7 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/25 px-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={current.logo} alt="" className="max-h-full max-w-full object-contain" />
+          <img src={current.logo} alt="" className={`max-h-full max-w-full object-contain ${current.id === 'magic' ? 'tcg-logo-mtg' : 'tcg-logo'}`} />
         </span>
         <span className="flex flex-col items-start leading-none">
           <span className="text-[7px] font-bold uppercase tracking-[0.18em] text-dim">TCG</span>
@@ -82,7 +82,7 @@ export default function TcgSwitcher({ value, onChange }: { value: TcgId; onChang
               >
                 <span className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/35 px-1.5 ring-1 ring-white/5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={o.logo} alt="" className="max-h-8 max-w-full object-contain" />
+                  <img src={o.logo} alt="" className={`max-h-8 max-w-full object-contain ${o.id === 'magic' ? 'tcg-logo-mtg' : 'tcg-logo'}`} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-[13px] font-extrabold ${active ? 'text-primary' : 'text-foreground'}`}>{o.label}</span>

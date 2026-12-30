@@ -404,3 +404,11 @@ html.force-portrait body {
   background: rgba(5, 18, 9, 0.86) !important;
   border-color: rgba(34, 197, 94, 0.28) !important;
 }
+
+/* TCG-Logos: weiße Kontur, Magic zusätzlich weiß für Kontrast auf dunklem Grund */
+.tcg-logo {
+  filter: drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 1px rgba(255,255,255,0.75));
+}
+.tcg-logo-mtg {
+  filter: brightness(0) invert(1) drop-shadow(0 0 1px rgba(255,255,255,0.95));
+}
