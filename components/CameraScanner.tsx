@@ -942,7 +942,7 @@ export default function CameraScanner({
       {multiOverview && multiItems.length > 0 && (
         <div className="absolute inset-0 z-50 flex items-end justify-center bg-black/65 md:items-center" onClick={() => setMultiOverview(false)}>
           <div
-            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-t border-emerald-400/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 text-foreground shadow-[0_-18px_50px_-12px_rgba(16,185,129,0.25)] backdrop-blur-2xl md:rounded-3xl md:border md:border-emerald-400/25"
+            className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border-t border-emerald-400/30 bg-gradient-to-b from-[#0d1b2e]/98 via-[#081120]/98 to-[#040810]/98 text-foreground shadow-[0_-24px_70px_-14px_rgba(16,185,129,0.4)] backdrop-blur-2xl md:rounded-[28px] md:border md:border-emerald-400/30"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="shrink-0 px-4 pb-2 pt-2.5">
@@ -960,26 +960,26 @@ export default function CameraScanner({
                 const k = `${it.card.id}-${i}`;
                 const pick = multiPicks[k] || { sel: true, cond: 'NM', lang: detectedLang(it.card) };
                 return (
-                  <div key={k} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2">
+                  <div key={k} className={`flex items-center gap-3 rounded-2xl border p-2.5 transition ${pick.sel ? 'border-emerald-400/45 bg-gradient-to-r from-emerald-400/[0.12] to-white/[0.03] shadow-[0_10px_26px_-18px_rgba(16,185,129,0.9)]' : 'border-white/10 bg-white/[0.02] opacity-55'}`}>
                     <button
                       onClick={() => setMultiPicks((p) => ({ ...p, [k]: { ...pick, sel: !pick.sel } }))}
                       aria-label="Auswählen"
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[12px] font-black ${pick.sel ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/25 bg-white/5 text-transparent'}`}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-black transition ${pick.sel ? 'border-emerald-300 bg-emerald-400 text-black shadow-[0_0_14px_-2px_rgba(16,185,129,0.9)]' : 'border-white/25 bg-white/5 text-transparent'}`}
                     >
                       ✓
                     </button>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={it.card.image_url} alt={it.card.name} className="h-14 w-10 shrink-0 rounded-lg object-cover" />
+                    <img src={it.card.image_url} alt={it.card.name} className="h-[70px] w-[50px] shrink-0 rounded-xl border border-white/15 object-cover shadow-[0_10px_20px_-12px_rgba(0,0,0,0.9)]" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[11px] font-extrabold">{it.card.name}</div>
-                      <div className="truncate text-[9px] text-dim">{it.card.set_name} #{it.card.number}</div>
-                      <div className="text-[10px] font-bold tabular-nums text-primary">{it.card.price_eur > 0 ? fmtEur(it.card.price_eur) : '—'}</div>
+                      <div className="truncate text-[13px] font-extrabold">{it.card.name}</div>
+                      <div className="mt-0.5 truncate text-[10px] text-foreground/50">{it.card.set_name} · #{it.card.number}</div>
+                      <div className="mt-1 inline-flex rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-primary">{it.card.price_eur > 0 ? fmtEur(it.card.price_eur) : '—'}</div>
                     </div>
                     <div className="flex shrink-0 flex-col gap-1">
                       <select
                         value={pick.cond}
                         onChange={(e) => setMultiPicks((p) => ({ ...p, [k]: { ...pick, cond: e.target.value } }))}
-                        className="rounded-lg border border-white/15 bg-background/70 px-2 py-1 text-[10px] font-bold text-foreground outline-none"
+                        className="rounded-xl border border-white/15 bg-white/[0.06] px-2 py-1.5 text-[11px] font-bold text-foreground outline-none"
                         aria-label="Zustand"
                       >
                         {['NM', 'M', 'EX', 'GD', 'LP', 'PL', 'PO'].map((c) => (
@@ -989,7 +989,7 @@ export default function CameraScanner({
                       <select
                         value={pick.lang}
                         onChange={(e) => setMultiPicks((p) => ({ ...p, [k]: { ...pick, lang: e.target.value } }))}
-                        className="rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary outline-none"
+                        className="rounded-xl border border-emerald-400/40 bg-emerald-400/15 px-2 py-1.5 text-[11px] font-extrabold text-emerald-300 outline-none"
                         aria-label="Sprache"
                       >
                         {['DE', 'EN', 'JP', 'KR', 'CN', 'TW'].map((l) => (
@@ -1023,14 +1023,14 @@ export default function CameraScanner({
                     <button
                       onClick={() => addMultiSelection(chosen)}
                       disabled={multiAdding || chosen.length === 0}
-                      className="w-full rounded-full bg-emerald-500 py-3 text-[13px] font-extrabold text-black transition active:scale-[0.99] disabled:opacity-40"
+                      className="w-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 py-3.5 text-[14px] font-black text-black shadow-[0_14px_30px_-12px_rgba(16,185,129,0.9)] transition active:scale-[0.99] disabled:opacity-40"
                     >
                       {multiAdding ? 'Füge hinzu …' : `Ausgewählte (${chosen.length}) hinzufügen`}
                     </button>
                     <button
                       onClick={() => addMultiSelection(multiItems.map((it) => ({ it, cond: 'NM', lang: detectedLang(it.card) })))}
                       disabled={multiAdding}
-                      className="w-full rounded-full border border-emerald-400/35 bg-emerald-400/10 py-2.5 text-[11px] font-extrabold text-emerald-300 disabled:opacity-40"
+                      className="w-full rounded-full border border-emerald-400/35 bg-emerald-400/[0.08] py-2.5 text-[11px] font-extrabold text-emerald-300 transition hover:bg-emerald-400/15 disabled:opacity-40"
                     >
                       Alle ({multiItems.length}) direkt hinzufügen (NM)
                     </button>
