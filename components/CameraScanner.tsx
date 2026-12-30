@@ -6,7 +6,7 @@ import { scanCard, scanMulti, fmtEur, type MultiScanItem } from '@/lib/api';
 import { enqueueScan, flushScanQueue, getQueuedScanCount } from '@/lib/scanQueue';
 import AddCardSheet from '@/components/AddCardSheet';
 import { useLanguage } from '@/lib/i18n';
-import { ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle, Heart, Plus } from 'lucide-react';
+import { X, ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle, Heart, Plus } from 'lucide-react';
 
 const ZOOM_SCALE: Record<string, number> = {
   '.6x': 0.6,
@@ -70,6 +70,8 @@ export default function CameraScanner({
   const [multiItems, setMultiItems] = useState<MultiScanItem[]>([]);
   const [multiBusy, setMultiBusy] = useState(false);
   const [multiAdding, setMultiAdding] = useState(false);
+  const [multiOverview, setMultiOverview] = useState(false);
+  const [multiPicks, setMultiPicks] = useState<Record<string, { sel: boolean; cond: string }>>({});
   const [multiSel, setMultiSel] = useState<MultiScanItem | null>(null);
   const [multiPct, setMultiPct] = useState<100 | 90 | 80 | 70>(100);
   const multiRef = useRef(false);
@@ -308,6 +310,37 @@ export default function CameraScanner({
     }
   }
 
+  async function addMultiSelection(selected: { it: MultiScanItem; cond: string }[]) {
+    if (!onAddMany || selected.length === 0 || multiAdding) return;
+    setMultiAdding(true);
+    try {
+      const payload = selected.map(({ it, cond }) => {
+        const h = it.card.scan_hints || {};
+        const lang = h.language === 'EN' ? 'EN' : h.language && h.language !== 'DE' ? h.language : it.card.lang === 'en' ? 'EN' : 'DE';
+        return {
+          card: it.card,
+          opts: {
+            language: lang,
+            condition: cond,
+            quantity: 1,
+            grade: '',
+            variant: h.variant || '',
+            edition: h.edition || (h.first_edition ? '1st' : ''),
+            stamp: h.stamp || (h.promo_stamp?.present ? 'promo' : ''),
+          },
+        };
+      });
+      await onAddMany(payload);
+      setMultiItems([]);
+      setMultiOverview(false);
+      setMultiInfo(`${payload.length} Karten hinzugefügt`);
+    } catch (e) {
+      setMultiInfo(e instanceof Error ? e.message : tr(tr("Hinzufügen fehlgeschlagen")));
+    } finally {
+      setMultiAdding(false);
+    }
+  }
+
   function grabBlob(maxWidth: number, quality: number, cropToFrame: boolean): Promise<Blob | null> {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return Promise.resolve(null);
@@ -434,6 +467,16 @@ export default function CameraScanner({
       return null;
     });
   }
+
+  useEffect(() => {
+    const next: Record<string, { sel: boolean; cond: string }> = {};
+    multiItems.forEach((it, i) => {
+      const k = `${it.card.id}-${i}`;
+      next[k] = multiPicks[k] || { sel: true, cond: 'NM' };
+    });
+    setMultiPicks(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [multiItems]);
 
   useEffect(() => {
     if (pendingCard) { setAutoBusy(false); setAutoCardSeen(false); clearShot(); }
@@ -717,48 +760,12 @@ export default function CameraScanner({
           <span className="rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             {multiInfo}
           </span>
-          {multiItems.length >= 2 && onAddMany && (
+          {multiItems.length >= 1 && onAddMany && (
             <button
-              onClick={async () => {
-                if (multiAdding) return;
-                setMultiAdding(true);
-                try {
-                  const payload = multiItems.map((it) => {
-                    const h = it.card.scan_hints || {};
-                    const lang =
-                      h.language === 'EN'
-                        ? 'EN'
-                        : h.language && h.language !== 'DE'
-                          ? h.language
-                          : it.card.lang === 'en'
-                            ? 'EN'
-                            : 'DE';
-                    return {
-                      card: it.card,
-                      opts: {
-                        language: lang,
-                        condition: 'NM',
-                        quantity: 1,
-                        grade: '',
-                        variant: h.variant || '',
-                        edition: h.edition || (h.first_edition ? '1st' : ''),
-                        stamp: h.stamp || (h.promo_stamp?.present ? 'promo' : ''),
-                      },
-                    };
-                  });
-                  await onAddMany(payload);
-                  setMultiItems([]);
-                  setMultiInfo(`${payload.length} Karten hinzugefügt`);
-                } catch (e) {
-                  setMultiInfo(e instanceof Error ? e.message : tr(tr("Hinzufügen fehlgeschlagen")));
-                } finally {
-                  setMultiAdding(false);
-                }
-              }}
-              disabled={multiAdding}
-              className="pointer-events-auto rounded-full bg-emerald-500 px-4 py-2 text-[12px] font-extrabold text-black shadow-lg transition active:scale-95 disabled:opacity-60"
+              onClick={() => setMultiOverview(true)}
+              className="pointer-events-auto rounded-full bg-emerald-500 px-4 py-2 text-[12px] font-extrabold text-black shadow-lg transition active:scale-95"
             >
-              {multiAdding ? 'Füge hinzu …' : `Alle (${multiItems.length}) zur Sammlung`}
+              Übersicht · Karten auswählen ({multiItems.length})
             </button>
           )}
         </div>
@@ -913,6 +920,96 @@ export default function CameraScanner({
               <span className="text-[13px] font-extrabold">Stillhalten …</span>
               <span className="text-[10px] font-medium text-white/65">{scanProgress < 55 ? 'Karte wird aufgenommen' : 'Karte wird erkannt'}</span>
             </span>
+          </div>
+        </div>
+      )}
+
+      {multiOverview && multiItems.length > 0 && (
+        <div className="absolute inset-0 z-50 flex items-end justify-center bg-black/65 md:items-center" onClick={() => setMultiOverview(false)}>
+          <div
+            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border-t border-emerald-400/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 text-foreground shadow-[0_-18px_50px_-12px_rgba(16,185,129,0.25)] backdrop-blur-2xl md:rounded-3xl md:border md:border-emerald-400/25"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 px-4 pb-2 pt-2.5">
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/15" />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[15px] font-extrabold">Karten auswählen</div>
+                  <div className="text-[10px] text-dim">Zustand pro Karte wählen · {multiItems.length} erkannt</div>
+                </div>
+                <button onClick={() => setMultiOverview(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"><X size={15} /></button>
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-3">
+              {multiItems.map((it, i) => {
+                const k = `${it.card.id}-${i}`;
+                const pick = multiPicks[k] || { sel: true, cond: 'NM' };
+                return (
+                  <div key={k} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2">
+                    <button
+                      onClick={() => setMultiPicks((p) => ({ ...p, [k]: { ...pick, sel: !pick.sel } }))}
+                      aria-label="Auswählen"
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[12px] font-black ${pick.sel ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/25 bg-white/5 text-transparent'}`}
+                    >
+                      ✓
+                    </button>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={it.card.image_url} alt={it.card.name} className="h-14 w-10 shrink-0 rounded-lg object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[11px] font-extrabold">{it.card.name}</div>
+                      <div className="truncate text-[9px] text-dim">{it.card.set_name} #{it.card.number}</div>
+                      <div className="text-[10px] font-bold tabular-nums text-primary">{it.card.price_eur > 0 ? fmtEur(it.card.price_eur) : '—'}</div>
+                    </div>
+                    <select
+                      value={pick.cond}
+                      onChange={(e) => setMultiPicks((p) => ({ ...p, [k]: { ...pick, cond: e.target.value } }))}
+                      className="shrink-0 rounded-lg border border-white/15 bg-background/70 px-2 py-1.5 text-[10px] font-bold text-foreground outline-none"
+                    >
+                      {['NM', 'M', 'EX', 'GD', 'LP', 'PL', 'PO'].map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="shrink-0 space-y-2 border-t border-white/10 bg-[#050a14]/95 px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2.5">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setMultiPicks(Object.fromEntries(multiItems.map((it, i) => [`${it.card.id}-${i}`, { sel: true, cond: multiPicks[`${it.card.id}-${i}`]?.cond || 'NM' }])))}
+                  className="flex-1 rounded-full border border-white/15 bg-white/5 py-2 text-[10px] font-bold text-dim"
+                >
+                  Alle auswählen
+                </button>
+                <button
+                  onClick={() => setMultiPicks(Object.fromEntries(multiItems.map((it, i) => [`${it.card.id}-${i}`, { sel: false, cond: multiPicks[`${it.card.id}-${i}`]?.cond || 'NM' }])))}
+                  className="flex-1 rounded-full border border-white/15 bg-white/5 py-2 text-[10px] font-bold text-dim"
+                >
+                  Auswahl aufheben
+                </button>
+              </div>
+              {(() => {
+                const chosen = multiItems.map((it, i) => { const k = `${it.card.id}-${i}`; return { it, cond: multiPicks[k]?.cond || 'NM', sel: multiPicks[k]?.sel !== false }; }).filter((x) => x.sel);
+                return (
+                  <>
+                    <button
+                      onClick={() => addMultiSelection(chosen)}
+                      disabled={multiAdding || chosen.length === 0}
+                      className="w-full rounded-full bg-emerald-500 py-3 text-[13px] font-extrabold text-black transition active:scale-[0.99] disabled:opacity-40"
+                    >
+                      {multiAdding ? 'Füge hinzu …' : `Ausgewählte (${chosen.length}) hinzufügen`}
+                    </button>
+                    <button
+                      onClick={() => addMultiSelection(multiItems.map((it) => ({ it, cond: 'NM' })))}
+                      disabled={multiAdding}
+                      className="w-full rounded-full border border-emerald-400/35 bg-emerald-400/10 py-2.5 text-[11px] font-extrabold text-emerald-300 disabled:opacity-40"
+                    >
+                      Alle ({multiItems.length}) direkt hinzufügen (NM)
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
           </div>
         </div>
       )}
