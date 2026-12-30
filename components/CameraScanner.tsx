@@ -49,6 +49,7 @@ export default function CameraScanner({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shotUrl, setShotUrl] = useState<string | null>(null);
+  const [scanProgress, setScanProgress] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
   type ScanEntry = {
     ts: number;
@@ -76,6 +77,16 @@ export default function CameraScanner({
   useEffect(() => {
     multiPausedRef.current = !!multiSel || !!pendingCard || !!shotUrl;
   }, [multiSel, pendingCard, shotUrl]);
+
+  // Fortschritt während der Analyse (Kreis): 8 % → 92 %, Abschluss bei Ergebnis
+  useEffect(() => {
+    if (!shotUrl) return;
+    setScanProgress(8);
+    const iv = window.setInterval(() => {
+      setScanProgress((p) => (p >= 92 ? 92 : Math.min(92, p + 3 + Math.round(Math.random() * 5))));
+    }, 170);
+    return () => window.clearInterval(iv);
+  }, [shotUrl]);
 
   useEffect(() => {
     try {
@@ -751,6 +762,17 @@ export default function CameraScanner({
 
       {/* Unterer Bereich: Zähler · Karte/Album · Steuerkapsel */}
       <div className="absolute inset-x-0 bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] z-20 flex flex-col items-center gap-3">
+        {running && !shotUrl && !pendingCard && mode === 'single' && (
+          <span className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
+            <span className="relative flex h-4 w-4 items-center justify-center">
+              <svg viewBox="0 0 20 20" className={`h-4 w-4 ${ready ? 'animate-spin' : ''}`}>
+                <circle cx="10" cy="10" r="8" fill="none" stroke={ready ? 'var(--primary)' : 'rgba(255,255,255,0.35)'} strokeWidth="2.2" strokeDasharray={ready ? '16 34.3' : '50.3'} strokeLinecap="round" />
+              </svg>
+            </span>
+            {ready ? 'Stillhalten – Karte wird geprüft …' : 'Karte ruhig im Rahmen halten'}
+          </span>
+        )}
+
         {count > 0 && (
           <span className="rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             {count} gescannt
@@ -842,9 +864,22 @@ export default function CameraScanner({
               className="h-full w-full object-cover"
             />
           </div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            Wird analysiert …
+          <div className="flex items-center gap-2.5 rounded-full bg-black/55 px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur-sm">
+            <span className="relative flex h-9 w-9 items-center justify-center">
+              <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90">
+                <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="3" />
+                <circle
+                  cx="18" cy="18" r="15" fill="none" stroke="var(--primary)" strokeWidth="3"
+                  strokeLinecap="round" strokeDasharray={`${(scanProgress / 100) * 94.25} 94.25`}
+                  className="transition-all duration-200"
+                />
+              </svg>
+              <span className="absolute text-[8px] font-extrabold tabular-nums">{scanProgress}%</span>
+            </span>
+            <span className="flex flex-col leading-tight">
+              <span className="text-[13px] font-extrabold">Stillhalten …</span>
+              <span className="text-[10px] font-medium text-white/65">{scanProgress < 55 ? 'Karte wird aufgenommen' : 'Karte wird erkannt'}</span>
+            </span>
           </div>
         </div>
       )}
