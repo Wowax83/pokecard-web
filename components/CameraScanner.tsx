@@ -503,6 +503,21 @@ export default function CameraScanner({
     });
   }
 
+  // Kamera aus, solange die Auswahl-Übersicht offen ist (kein Hintergrund-Kamerabild nötig)
+  useEffect(() => {
+    if (multiOverview) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      cachedCameraStream = null;
+      if (videoRef.current) {
+        try { videoRef.current.srcObject = null; } catch { /* ignore */ }
+      }
+    } else if (running) {
+      start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [multiOverview]);
+
   useEffect(() => {
     const next: Record<string, { sel: boolean; cond: string; lang: string }> = {};
     multiItems.forEach((it, i) => {
