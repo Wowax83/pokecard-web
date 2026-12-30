@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Anchor, Layers, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
+import { ChevronRight, Anchor, Layers, Heart, Plus, Trash2, X, Minus, Package, FileText, Eye, EyeOff, TrendingUp, TrendingDown } from 'lucide-react';
 import CollectionList from '@/components/CollectionList';
 import InventoryReport from '@/components/InventoryReport';
 import type { Card, SearchResult, SortMode, TimeRange } from '@/types';
@@ -714,28 +714,56 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
           <div className="mt-4 space-y-3">
             {deck ? (
               <>
-                <div className="flex items-center justify-between gap-2">
-                  <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-edge px-2.5 py-1 text-[10px] font-bold text-foreground/70">← Decks</button>
-                  <div className="text-right">
-                    <button
-                      onClick={() => {
-                        const payload = { name: deck.name, cards: deck.cards.map((c) => ({ card_id: c.id, quantity: c.quantity })) };
-                        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a'); a.href = url; a.download = `${deck.name || 'deck'}.json`; a.click(); URL.revokeObjectURL(url);
-                      }}
-                      className="mb-1 mr-1 rounded-full border border-edge px-2.5 py-1 text-[9px] font-bold text-foreground/70"
-                    >
-                      Export
-                    </button>
-                    <button
-                      onClick={() => shareDeck(deck.id).then((r) => { const url = `${window.location.origin}/deck/${r.token}?tcg={tcg}`; navigator.clipboard?.writeText(url).then(() => setNotice('Deck-Link kopiert')).catch(() => setNotice('Deck-Link: ' + url)); }).catch(() => setNotice('Teilen fehlgeschlagen'))}
-                      className="mb-1 rounded-full border border-edge px-2.5 py-1 text-[9px] font-bold text-primary"
-                    >
-                      Teilen
-                    </button>
-                    <div className="text-[14px] font-extrabold">{deck.name}</div>
-                    <div className="text-[10px] text-foreground/50">{deck.total_cards} Karten · {fmtOpEur(deck.total_value)}</div>
+                <div className="space-y-3">
+                  <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-primary/20 via-surface to-surface p-4 shadow-[0_20px_45px_-30px_rgba(0,0,0,0.95)]">
+                    {deck.cards?.[0]?.image_url && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={deck.cards[0].image_url} alt="" className="pointer-events-none absolute -right-6 -top-8 h-44 w-32 rotate-6 rounded-2xl object-cover opacity-20 blur-[1px]" />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-surface via-surface/85 to-surface/20" />
+                      </>
+                    )}
+                    <div className="relative">
+                      <div className="flex items-start justify-between gap-2">
+                        <button onClick={() => { setDeck(null); loadDecks(); }} className="rounded-full border border-white/15 bg-background/50 px-2.5 py-1 text-[10px] font-bold text-foreground/80 backdrop-blur">← Decks</button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => {
+                              const payload = { name: deck.name, cards: deck.cards.map((c) => ({ card_id: c.id, quantity: c.quantity })) };
+                              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a'); a.href = url; a.download = `${deck.name || 'deck'}.json`; a.click(); URL.revokeObjectURL(url);
+                            }}
+                            className="rounded-full border border-white/15 bg-background/50 px-2.5 py-1 text-[9px] font-bold text-foreground/75 backdrop-blur"
+                          >
+                            Export
+                          </button>
+                          <button
+                            onClick={() => shareDeck(deck.id).then((r) => { const url = `${window.location.origin}/deck/${r.token}?tcg={tcg}`; navigator.clipboard?.writeText(url).then(() => setNotice('Deck-Link kopiert')).catch(() => setNotice('Deck-Link: ' + url)); }).catch(() => setNotice('Teilen fehlgeschlagen'))}
+                            className="rounded-full bg-primary px-2.5 py-1 text-[9px] font-extrabold text-background shadow"
+                          >
+                            Teilen
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-[20px] font-black leading-tight tracking-tight">{deck.name}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-foreground/60">
+                            <span className="rounded-full bg-primary/15 px-2 py-0.5 font-bold text-primary">{deck.total_cards} Karten</span>
+                            <span className="rounded-full bg-white/5 px-2 py-0.5 font-bold text-foreground/75">{fmtOpEur(deck.total_value)}</span>
+                          </div>
+                        </div>
+                        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                          <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90">
+                            <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round"
+                              strokeDasharray={`${Math.min(100, (deck.total_cards / 51) * 100) * 0.9425} 94.25`} />
+                          </svg>
+                          <span className="absolute text-[11px] font-extrabold tabular-nums">{Math.min(100, Math.round((deck.total_cards / 51) * 100))}%</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 {deck.leaders === 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] text-amber-200">Kein Leader im Deck – One-Piece-Decks brauchen 1 Leader + 50 Karten.</div>}
@@ -784,7 +812,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                   );
                 })()}
                 {deck.cards.map((c) => (
-                    <div key={c.entry_id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-1.5">
+                    <div key={c.entry_id} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-gradient-to-r from-surface/90 to-surface/60 p-2 shadow-[0_10px_24px_-20px_rgba(0,0,0,0.9)] transition hover:border-primary/30">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.image_url} alt={c.name} className="h-12 w-8 rounded object-cover" />
                       <div className="min-w-0 flex-1">
@@ -861,12 +889,26 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                   </div>
                 )}
                 {decks.map((d) => (
-                  <div key={d.id} className="flex items-center gap-2 rounded-xl border border-edge bg-surface p-2.5">
-                    <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">
-                      <div className="truncate text-[12px] font-extrabold">{d.name}</div>
-                      <div className="text-[10px] text-foreground/45">{d.total_cards} Karten</div>
-                    </button>
-                    <button onClick={() => deleteOpDeck(d.id).then(loadDecks)} className="rounded-lg bg-background p-1.5 text-foreground/45"><Trash2 size={13} /></button>
+                  <div key={d.id} className="group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-primary/10 via-surface to-surface p-3 shadow-[0_14px_30px_-22px_rgba(0,0,0,0.9)] transition hover:border-primary/40">
+                    <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-primary/20 blur-3xl" />
+                    <div className="relative flex items-center gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/15 text-primary">
+                        <Layers size={19} />
+                      </span>
+                      <button onClick={() => loadDeck(d.id)} className="min-w-0 flex-1 text-left">
+                        <div className="truncate text-[13px] font-extrabold">{d.name}</div>
+                        <div className="mt-0.5 flex items-center gap-2 text-[10px] text-foreground/55">
+                          <span className="font-bold text-foreground/75">{d.total_cards} Karten</span>
+                          <span className="text-foreground/30">·</span>
+                          <span>Soll {51}</span>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-background/70">
+                          <div className="h-full rounded-full bg-gradient-to-r from-primary/70 to-primary transition-all" style={{ width: `${Math.min(100, (d.total_cards / 51) * 100)}%` }} />
+                        </div>
+                      </button>
+                      <button onClick={() => loadDeck(d.id)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary transition group-hover:bg-primary group-hover:text-background"><ChevronRight size={16} /></button>
+                      <button onClick={() => deleteOpDeck(d.id).then(loadDecks)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background/60 text-foreground/40 transition hover:text-rose-400"><Trash2 size={13} /></button>
+                    </div>
                   </div>
                 ))}
                 {decks.length === 0 && <div className="rounded-xl border border-dashed border-edge px-3 py-8 text-center text-[11px] text-foreground/45">Noch keine Decks angelegt.</div>}
