@@ -40,6 +40,8 @@ export default function CameraScanner({
   const probingRef = useRef(false);
   const lastProbeRef = useRef(0);
   const lastAutoMatchRef = useRef<{ id: string; at: number } | null>(null);
+  const autoHitsRef = useRef<{ id: string; count: number; firstAt: number; lastAt: number } | null>(null);
+  const readyTimerRef = useRef<number | null>(null);
   const [running, setRunning] = useState(false);
   const [torch, setTorch] = useState(false);
   const [status, setStatus] = useState(tr(tr("Karte in den Rahmen halten")));
@@ -179,13 +181,18 @@ export default function CameraScanner({
         const result = await withScanTimeout(scanOverride ? scanOverride(blob) : scanCard(blob), 15000);
         const now = Date.now();
         const conf = result.confidence ?? 0;
-        const prev = lastAutoMatchRef.current;
-        // Unsichere Treffer (< 0.85) müssen sich kurz bestätigen (2× gleiche Karte),
-        // damit zufällige Fehltreffer (Boden/Textur) nicht den Vorschlag öffnen.
-        const confirmed = conf >= 0.8 || (!!prev && prev.id === result.id && now - prev.at < 8000);
-        lastAutoMatchRef.current = { id: result.id, at: now };
+        // Stabilisator: gleiche Karte muss über mehrere Proben stabil erkannt werden
+        // (2× mit guter Konfidenz ≥ 0,72 ODER 3× mit ≥ 0,6), statt sofort beim ersten Treffer.
+        const h = autoHitsRef.current;
+        const same = !!h && h.id === result.id && now - h.lastAt < 7000;
+        const hits = same ? h!.count + 1 : 1;
+        const firstAt = same ? h!.firstAt : now;
+        autoHitsRef.current = { id: result.id, count: hits, firstAt, lastAt: now };
+        const stableEnough = now - firstAt >= 550;
+        const confirmed = (hits >= 2 && conf >= 0.72 && stableEnough) || (hits >= 3 && conf >= 0.6);
         if (confirmed) {
-          lastAutoMatchRef.current = null;
+          autoHitsRef.current = null;
+          if (readyTimerRef.current) { window.clearTimeout(readyTimerRef.current); readyTimerRef.current = null; }
           setScanProgress(100);
           setAutoBusy(false);
           setReady(true);
@@ -195,7 +202,12 @@ export default function CameraScanner({
         }
       } catch {
         lastAutoMatchRef.current = null;
-        setReady(false);
+        // Rahmen nicht sofort zurücksetzen (verhindert Flackern bei einem Fehlversuch)
+        if (readyTimerRef.current) window.clearTimeout(readyTimerRef.current);
+        readyTimerRef.current = window.setTimeout(() => {
+          setReady(false);
+          autoHitsRef.current = null;
+        }, 1200);
         setScanProgress(0);
       } finally {
         probingRef.current = false;
