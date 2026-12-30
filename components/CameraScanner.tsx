@@ -81,6 +81,7 @@ export default function CameraScanner({
   const [multiBusy, setMultiBusy] = useState(false);
   const [multiAdding, setMultiAdding] = useState(false);
   const [multiOverview, setMultiOverview] = useState(false);
+  const [multiFast, setMultiFast] = useState(false);
   const [multiPicks, setMultiPicks] = useState<Record<string, { sel: boolean; cond: string; lang: string }>>({});
   const [multiSel, setMultiSel] = useState<MultiScanItem | null>(null);
   const [multiPct, setMultiPct] = useState<100 | 90 | 80 | 70>(100);
@@ -249,7 +250,7 @@ export default function CameraScanner({
     try {
       blob = manual ? await grabBlob(2200, 0.92, false) : await grabBlob(1800, 0.9, false);
       if (!blob) return;
-      const res = await withScanTimeout(scanMultiOverride ? scanMultiOverride(blob) : scanMulti(blob), 25000);
+      const res = await withScanTimeout(scanMultiOverride ? scanMultiOverride(blob) : scanMulti(blob, multiFast), 25000);
       let items = res.cards || [];
       if (!manual && items.length < 2) {
         // Im Auto-Modus keine Einzelkarten übernehmen: sonst pausiert der Scan nach der
@@ -771,6 +772,25 @@ export default function CameraScanner({
           }`}
         />
       </div>
+
+      {mode === 'multi' && (
+        <div className="absolute inset-x-0 top-[64px] z-20 flex justify-center px-3">
+          <div className="flex items-center rounded-full border border-white/15 bg-black/60 p-1 text-[11px] font-bold text-white backdrop-blur-md">
+            <button
+              onClick={() => { if (multiFast) { setMultiFast(false); setMultiItems([]); setMultiInfo(''); multiLastRef.current = 0; } }}
+              className={`rounded-full px-3 py-1.5 transition ${!multiFast ? 'bg-emerald-500 text-black shadow' : 'text-white/65'}`}
+            >
+              Binder · genau
+            </button>
+            <button
+              onClick={() => { if (!multiFast) { setMultiFast(true); setMultiItems([]); setMultiInfo(''); multiLastRef.current = 0; } }}
+              className={`rounded-full px-3 py-1.5 transition ${multiFast ? 'bg-amber-400 text-black shadow' : 'text-white/65'}`}
+            >
+              Messe · schnell
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Multi-Overlay: grüne Boxen + Preis/Name */}
       {mode === 'multi' && multiItems.length > 0 && (

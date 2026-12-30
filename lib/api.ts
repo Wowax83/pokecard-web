@@ -376,10 +376,11 @@ export interface MultiScanItem {
 
 export async function scanMulti(
   file: Blob,
+  fast = false,
 ): Promise<{ cards: MultiScanItem[]; detected: number }> {
   const fd = new FormData();
   fd.append('file', file, 'multi.jpg');
-  const r = await fetch(`${API_URL}/api/scan-multi`, {
+  const r = await fetch(`${API_URL}/api/scan-multi${fast ? '?fast=1' : ''}`, {
     method: 'POST',
     body: fd,
     headers: authHeaders(),
