@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, FolderPlus, Heart, Minus, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FolderPlus, Heart, Layers, Minus, Plus, Search, Trash2 } from 'lucide-react';
 import {
   fmtEur,
   addDeckCard,
@@ -691,21 +691,27 @@ export default function DeckBuilder({
                 <button
                   key={d.id}
                   onClick={() => openDeck(d.id)}
-                  className="glass flex w-full items-center justify-between gap-3 p-4 text-left transition active:scale-[0.99]"
+                  className="group relative w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-primary/10 via-surface to-surface p-3 text-left shadow-[0_14px_30px_-22px_rgba(0,0,0,0.9)] transition hover:border-primary/40 active:scale-[0.99]"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-[14px] font-extrabold">{d.name}</div>
-                    <div className="mt-0.5 text-[11px] text-dim">
-                      {d.cards} Karten · {d.unique_cards} verschiedene
+                  <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-primary/20 blur-3xl" />
+                  <div className="relative flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/15 text-primary">
+                      <Layers size={19} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="truncate text-[13px] font-extrabold">{d.name}</div>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${d.cards === 60 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'}`}>
+                          {d.cards}/60
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-foreground/55">{d.cards} Karten · {d.unique_cards} verschiedene</div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-background/70">
+                        <div className="h-full rounded-full bg-gradient-to-r from-primary/70 to-primary transition-all" style={{ width: `${Math.min(100, (d.cards / 60) * 100)}%` }} />
+                      </div>
                     </div>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary transition group-hover:bg-primary group-hover:text-background"><ChevronRight size={16} /></span>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
-                      d.cards === 60 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'
-                    }`}
-                  >
-                    {d.cards}/60
-                  </span>
                 </button>
               ))}
             </div>
@@ -713,46 +719,36 @@ export default function DeckBuilder({
         </>
       ) : (
         <>
-          <div className="glass mb-3 flex flex-wrap items-center gap-2 p-3">
-            <input
-              value={renaming}
-              onChange={(e) => setRenaming(e.target.value)}
-              onBlur={saveRename}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-              }}
-              maxLength={80}
-              className="min-w-0 flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-[13px] font-bold outline-none focus:border-primary/60"
-            />
-            <span
-              className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
-                active.total === 60 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'
-              }`}
-            >
-              {active.total}/60
-            </span>
-            <button
-              onClick={copyDeckLink}
-              disabled={busy}
-              className="rounded-full border border-primary/35 bg-primary/10 px-3 py-1.5 text-[11px] font-extrabold text-primary disabled:opacity-50"
-            >
-              Teilen
-            </button>
-            <button
-              onClick={exportDeck}
-              disabled={busy}
-              className="rounded-full border border-edge/70 bg-surface-light/70 px-3 py-1.5 text-[11px] font-extrabold text-dim disabled:opacity-50"
-            >
-              Export
-            </button>
-            <button
-              onClick={removeDeck}
-              disabled={busy}
-              aria-label="Deck löschen"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-loss/15 text-loss disabled:opacity-50"
-            >
-              <Trash2 size={15} />
-            </button>
+          <div className="relative mb-3 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-primary/20 via-surface to-surface p-4 shadow-[0_20px_45px_-30px_rgba(0,0,0,0.95)]">
+            <div aria-hidden className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-primary/25 blur-3xl" />
+            <div className="relative flex flex-wrap items-center gap-2">
+              <input
+                value={renaming}
+                onChange={(e) => setRenaming(e.target.value)}
+                onBlur={saveRename}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                }}
+                maxLength={80}
+                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-background/50 px-3 py-2 text-[15px] font-extrabold outline-none backdrop-blur focus:border-primary/60"
+              />
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${active.total === 60 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'}`}>
+                {active.total}/60
+              </span>
+              <button onClick={copyDeckLink} disabled={busy} className="rounded-full bg-primary px-2.5 py-1 text-[9px] font-extrabold text-background shadow disabled:opacity-50">Teilen</button>
+              <button onClick={exportDeck} disabled={busy} className="rounded-full border border-white/15 bg-background/50 px-2.5 py-1 text-[9px] font-bold text-foreground/75 backdrop-blur disabled:opacity-50">Export</button>
+              <button
+                onClick={removeDeck}
+                disabled={busy}
+                aria-label="Deck löschen"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-loss/15 text-loss disabled:opacity-50"
+              >
+                <Trash2 size={15} />
+              </button>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-background/70">
+                <div className="h-full rounded-full bg-gradient-to-r from-primary/70 to-primary transition-all" style={{ width: `${Math.min(100, (active.total / 60) * 100)}%` }} />
+              </div>
+            </div>
           </div>
 
           {(() => {
