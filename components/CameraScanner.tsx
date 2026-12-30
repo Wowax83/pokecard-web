@@ -178,7 +178,7 @@ export default function CameraScanner({
       try {
         const blob = await grabBlob(900, 0.78, true);
         if (!blob) return;
-        const result = await withScanTimeout(scanOverride ? scanOverride(blob) : scanCard(blob), 15000);
+        const result = await withScanTimeout(scanOverride ? scanOverride(blob) : scanCard(blob, true), 15000);
         const now = Date.now();
         const conf = result.confidence ?? 0;
         // Stabilisator: gleiche Karte muss über mehrere Proben stabil erkannt werden

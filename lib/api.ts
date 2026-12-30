@@ -392,10 +392,10 @@ export async function scanMulti(
   return r.json();
 }
 
-export async function scanCard(file: Blob): Promise<SearchResult> {
+export async function scanCard(file: Blob, fast = false): Promise<SearchResult> {
   const fd = new FormData();
   fd.append('file', file, 'scan.jpg');
-  const r = await fetch(`${API_URL}/api/scan`, {
+  const r = await fetch(`${API_URL}/api/scan${fast ? '?fast=1' : ''}`, {
     method: 'POST',
     body: fd,
     headers: authHeaders(),
