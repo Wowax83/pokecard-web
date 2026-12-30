@@ -1376,8 +1376,8 @@ export async function getPushHistory(): Promise<{ events: { id: number; title: s
 }
 
 export interface PortfolioMovers {
-  gainers: { tcg: string; card_id: string; name: string; pct: number; from: number; to: number; date: string }[];
-  losers: { tcg: string; card_id: string; name: string; pct: number; from: number; to: number; date: string }[];
+  gainers: { tcg: string; card_id: string; name: string; image_url?: string; pct: number; from: number; to: number; date: string }[];
+  losers: { tcg: string; card_id: string; name: string; image_url?: string; pct: number; from: number; to: number; date: string }[];
 }
 
 export function getPortfolioMovers(days = 30, tcg = 'all'): Promise<PortfolioMovers> {

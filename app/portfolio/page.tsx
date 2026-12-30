@@ -99,15 +99,23 @@ export default function PortfolioPage() {
                       <div className={`mb-2 text-[11px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
                       <div className="space-y-2">
                         {grp.rows.map((x) => (
-                          <div key={`${x.tcg}-${x.card_id}`} className="min-w-0 rounded-xl bg-surface/80 px-2.5 py-2">
-                            <div className="break-words text-[11.5px] font-bold leading-snug">{x.name}</div>
-                            <div className="mt-1.5 flex items-center justify-between gap-1.5">
-                              <span className="min-w-0 truncate text-[10px] leading-tight text-foreground/50">
-                                {LABEL[x.tcg] || x.tcg} · {fmtEur(x.to)}
-                              </span>
-                              <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${x.pct >= 0 ? 'bg-emerald-400/10 text-emerald-400' : 'bg-rose-400/10 text-rose-400'}`}>
-                                {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(0)} %
-                              </span>
+                          <div key={`${x.tcg}-${x.card_id}`} className="flex min-w-0 items-center gap-2 rounded-xl bg-surface/80 px-2 py-2">
+                            {x.image_url ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={x.image_url} alt={x.name} loading="lazy" className="h-[52px] w-[37px] shrink-0 rounded-md border border-white/10 object-cover" />
+                            ) : (
+                              <span className="flex h-[52px] w-[37px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-background/60 text-[8px] font-bold text-foreground/30">?</span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="break-words text-[11.5px] font-bold leading-snug">{x.name}</div>
+                              <div className="mt-1 flex items-center justify-between gap-1.5">
+                                <span className="min-w-0 truncate text-[10px] leading-tight text-foreground/50">
+                                  {LABEL[x.tcg] || x.tcg} · {fmtEur(x.to)}
+                                </span>
+                                <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${x.pct >= 0 ? 'bg-emerald-400/10 text-emerald-400' : 'bg-rose-400/10 text-rose-400'}`}>
+                                  {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(0)} %
+                                </span>
+                              </div>
                             </div>
                           </div>
                         ))}
