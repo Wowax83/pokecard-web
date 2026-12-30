@@ -446,6 +446,10 @@ export default function DeckBuilder({
                 {metaDecks.map((m, idx) => {
                   const open = openMeta === m.id;
                   const missingList = m.cards.filter((c) => c.missing > 0);
+                  const deckWord = m.name.toLowerCase().split(/[ (]/)[0];
+                  const mainCard =
+                    m.cards.find((c) => c.image_url && c.name && c.name.toLowerCase().includes(deckWord)) ||
+                    m.cards.find((c) => c.image_url);
                   return (
                     <div
                       key={m.id}
@@ -453,8 +457,16 @@ export default function DeckBuilder({
                         open ? 'border-primary/40 bg-primary/[0.06]' : 'border-edge/80 bg-gradient-to-br from-white/[0.05] to-white/[0.02]'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
+                      <div className="flex items-start gap-3">
+                        <div className="relative h-[86px] w-[62px] shrink-0 overflow-hidden rounded-xl border border-white/15 bg-surface shadow-[0_10px_22px_-14px_rgba(0,0,0,0.9)]">
+                          {mainCard?.image_url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={mainCard.image_url} alt={mainCard.name} loading="lazy" className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="flex h-full w-full items-center justify-center text-primary"><Layers size={20} /></span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5 text-[10px] font-extrabold text-dim">
                               {idx + 1}
