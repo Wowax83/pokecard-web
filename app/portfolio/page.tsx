@@ -93,7 +93,7 @@ export default function PortfolioPage() {
             {movers && (movers.gainers.length > 0 || movers.losers.length > 0) && (
               <div className="mt-5">
                 <div className="mb-2 px-1 text-[11px] font-bold text-foreground/60">Top-Bewegungen ({days === 365 ? '1 Jahr' : `${days} Tage`})</div>
-                <div className="grid w-full grid-cols-2 items-stretch gap-2.5">
+                <div className="grid w-full grid-cols-1 items-stretch gap-2.5">
                   {[{ title: 'Gewinner ↑', rows: movers.gainers.filter((x) => x.pct > 0), up: true }, { title: 'Verlierer ↓', rows: movers.losers.filter((x) => x.pct < 0), up: false }].map((grp) => (
                     <div key={grp.title} className={`w-full min-w-0 overflow-hidden rounded-2xl border p-3 ${grp.up ? 'border-emerald-400/20 bg-emerald-400/[0.05]' : 'border-rose-400/20 bg-rose-400/[0.05]'}`}>
                       <div className={`mb-2 text-[11px] font-extrabold uppercase tracking-wide ${grp.up ? 'text-emerald-400' : 'text-rose-400'}`}>{grp.title}</div>
@@ -107,14 +107,18 @@ export default function PortfolioPage() {
                               <span className="flex h-[52px] w-[37px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-background/60 text-[8px] font-bold text-foreground/30">?</span>
                             )}
                             <div className="min-w-0 flex-1">
-                              <div className="break-words text-[11.5px] font-bold leading-snug">{x.name}</div>
-                              <div className="mt-1 flex items-center justify-between gap-1.5">
-                                <span className="min-w-0 truncate text-[10px] leading-tight text-foreground/50">
-                                  {LABEL[x.tcg] || x.tcg} · {fmtEur(x.to)}
-                                </span>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="break-words text-[12px] font-bold leading-snug">{x.name}</div>
+                                  <div className="text-[9px] text-foreground/45">{LABEL[x.tcg] || x.tcg}</div>
+                                </div>
                                 <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${x.pct >= 0 ? 'bg-emerald-400/10 text-emerald-400' : 'bg-rose-400/10 text-rose-400'}`}>
                                   {x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(0)} %
                                 </span>
+                              </div>
+                              <div className="mt-1.5 flex items-baseline gap-1.5">
+                                <span className="text-[14px] font-extrabold tabular-nums">{fmtEur(x.to)}</span>
+                                <span className="text-[9px] text-foreground/40">vorher {fmtEur(x.from)}</span>
                               </div>
                             </div>
                           </div>
