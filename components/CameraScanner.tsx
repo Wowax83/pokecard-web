@@ -188,8 +188,9 @@ export default function CameraScanner({
         const hits = same ? h!.count + 1 : 1;
         const firstAt = same ? h!.firstAt : now;
         autoHitsRef.current = { id: result.id, count: hits, firstAt, lastAt: now };
-        const stableEnough = now - firstAt >= 550;
-        const confirmed = (hits >= 2 && conf >= 0.72 && stableEnough) || (hits >= 3 && conf >= 0.6);
+        const stableEnough = now - firstAt >= 1600;
+        // Deutlich träger: 3× gleiche Karte mit guter Konfidenz UND mindestens 1,6 s stabil
+        const confirmed = hits >= 3 && conf >= 0.78 && stableEnough;
         if (confirmed) {
           autoHitsRef.current = null;
           if (readyTimerRef.current) { window.clearTimeout(readyTimerRef.current); readyTimerRef.current = null; }
