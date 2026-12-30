@@ -189,6 +189,7 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
   const [notifPrice, setNotifPrice] = useState(false);
   const [notifWishlist, setNotifWishlist] = useState(false);
   const [notice, setNotice] = useState('');
+  const [cacheCleared, setCacheCleared] = useState(false);
   const [online, setOnline] = useState<boolean | null>(null);
   const [sharedUrl, setSharedUrl] = useState('');
   const [shareBio, setShareBio] = useState('');
@@ -525,14 +526,22 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
     }
   }
 
-  function clearCache() {
+  async function clearCache() {
     try {
       const keep = new Set(['token', 'theme', 'appLang', 'cardLang', 'currency', 'fx_rates', 'notif_price', 'notif_wishlist']);
       Object.keys(localStorage)
         .filter((k) => !keep.has(k))
         .forEach((k) => localStorage.removeItem(k));
       sessionStorage.clear();
+      try {
+        if (typeof caches !== 'undefined') {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+      } catch { /* Cache Storage nicht verfügbar */ }
       setNotice('Cache geleert');
+      setCacheCleared(true);
+      window.setTimeout(() => setCacheCleared(false), 3000);
     } catch {
       setNotice('Cache konnte nicht geleert werden');
     }
@@ -1096,6 +1105,9 @@ export default function Settings({ user, onLogin, onLogout, onOpenInventoryRepor
                   Zwischenspeicher &amp; Suchverlauf zurücksetzen
                 </span>
               </span>
+            </span>
+            <span aria-live="polite" className={`text-[11px] font-bold ${cacheCleared ? 'text-emerald-400' : 'text-dim'}`}>
+              {cacheCleared ? '✓ Geleert' : ''}
             </span>
           </button>
         </div>
