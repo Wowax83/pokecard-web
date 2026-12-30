@@ -833,12 +833,15 @@ export default function CameraScanner({
       {/* Aufgenommenes Foto während der Analyse */}
       {shotUrl && (
         <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 backdrop-blur-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={shotUrl}
-            alt="Aufnahme"
-            className="max-h-[62%] max-w-full rounded-2xl border border-white/20 object-contain shadow-2xl"
-          />
+          {/* Nur der Kartenausschnitt (zentriert, 63:88) statt des ganzen Kamerabilds */}
+          <div className="aspect-[63/88] h-[52vh] max-h-[62%] max-w-full overflow-hidden rounded-2xl border border-white/20 shadow-2xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={shotUrl}
+              alt="Kartenausschnitt"
+              className="h-full w-full object-cover"
+            />
+          </div>
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             Wird analysiert …
