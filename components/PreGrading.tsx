@@ -194,7 +194,7 @@ function UploadTile({
       ) : (
         <button
           onClick={() => ref.current?.click()}
-          className={`flex ${h} w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-edge bg-surface text-dim transition active:scale-[0.98]`}
+          className={`flex ${h} w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-primary/35 bg-primary/[0.06] text-dim transition hover:border-primary/60 hover:bg-primary/10 active:scale-[0.98]`}
         >
           <Camera size={compact ? 18 : 24} />
           <span className="text-[11px] font-semibold text-foreground/80">{label}</span>
@@ -414,24 +414,30 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
     <div className="mx-auto max-w-lg px-4 pb-28 pt-4">
       <BackButton onClick={onBack} label="Home" />
 
-      <div className="mt-2 px-1">
-        <h1 className="flex items-center gap-2 text-[22px] font-extrabold tracking-tight">
-          Pre-Grading
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-            Beta
+      <div className="relative mt-2 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-primary/25 via-surface to-surface p-4 shadow-[0_22px_50px_-30px_rgba(0,0,0,0.95)]">
+        <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/30 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/40 bg-primary/20 text-primary shadow-[0_0_24px_-6px_var(--primary)]">
+            <Sparkles size={22} />
           </span>
-        </h1>
-        <p className="mt-1 text-[13px] font-medium leading-snug text-foreground/85">
-          Zustand, Zentrierung &amp; mögliche Note schätzen – bevor du einschickst.
-        </p>
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-2 text-[22px] font-black tracking-tight">
+              Pre-Grading
+              <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Beta</span>
+            </h1>
+            <p className="mt-1 text-[12px] font-medium leading-snug text-foreground/75">
+              Zustand, Zentrierung &amp; mögliche Note schätzen – bevor du einschickst.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* ---------------- Eingabe ---------------- */}
       {!result && (
         <div className="mt-4 space-y-3">
-          <div className="rounded-2xl border border-edge bg-surface p-3.5">
+          <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-white/[0.015] p-4 shadow-[0_14px_32px_-24px_rgba(0,0,0,0.9)]">
             <div className="mb-2.5 flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-background">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-[11px] font-black text-background shadow-[0_0_14px_-2px_var(--primary)]">
                 1
               </span>
               <span className="text-sm font-bold">Kartenfotos</span>
@@ -569,7 +575,7 @@ export default function PreGrading({ onBack }: { onBack: () => void }) {
           <button
             onClick={run}
             disabled={!canStart || busy}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-background shadow-lg shadow-primary/20 disabled:opacity-40"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary/75 py-4 text-[15px] font-black text-background shadow-[0_16px_34px_-14px_var(--primary)] transition active:scale-[0.99] disabled:opacity-40"
           >
             <Sparkles size={16} />
             {busy ? 'Analysiere Karte …' : 'Vorbewertung starten'}
