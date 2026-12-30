@@ -311,6 +311,13 @@ export default function CameraScanner({
   function switchMode(m: 'single' | 'multi') {
     setMode(m);
     setReady(false);
+    clearShot();
+    setAutoBusy(false);
+    setAutoCardSeen(false);
+    setScanProgress(0);
+    setBusy(false);
+    setMultiOverview(false);
+    autoHitsRef.current = null;
     setMultiItems([]);
     setMultiSel(null);
     setMultiInfo('');
