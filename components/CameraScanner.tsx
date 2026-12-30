@@ -483,7 +483,7 @@ export default function CameraScanner({
     const next: Record<string, { sel: boolean; cond: string; lang: string }> = {};
     multiItems.forEach((it, i) => {
       const k = `${it.card.id}-${i}`;
-      next[k] = multiPicks[k] || { sel: true, cond: 'NM', lang: detectedLang(it.card) };
+      next[k] = { sel: true, cond: 'NM', lang: detectedLang(it.card) };
     });
     setMultiPicks(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -768,9 +768,23 @@ export default function CameraScanner({
 
       {multiInfo && mode === 'multi' && (
         <div className="pointer-events-none absolute inset-x-0 top-[112px] z-10 flex flex-col items-center gap-2">
-          <span className="rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
-            {multiInfo}
-          </span>
+          <div className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/60 p-1 pl-3 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
+            <span>{multiInfo}</span>
+            {multiItems.length > 0 && (
+              <button
+                onClick={() => {
+                  setMultiItems([]);
+                  setMultiInfo('');
+                  setMultiOverview(false);
+                  multiLastRef.current = 0;
+                  setReady(false);
+                }}
+                className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white"
+              >
+                Neu scannen
+              </button>
+            )}
+          </div>
 
         </div>
       )}
