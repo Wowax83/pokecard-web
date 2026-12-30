@@ -188,9 +188,9 @@ export default function CameraScanner({
         const hits = same ? h!.count + 1 : 1;
         const firstAt = same ? h!.firstAt : now;
         autoHitsRef.current = { id: result.id, count: hits, firstAt, lastAt: now };
-        const stableEnough = now - firstAt >= 1600;
-        // Deutlich träger: 3× gleiche Karte mit guter Konfidenz UND mindestens 1,6 s stabil
-        const confirmed = hits >= 3 && conf >= 0.78 && stableEnough;
+        const stableEnough = now - firstAt >= 1200;
+        // 2× gleiche Karte mit guter Konfidenz und mindestens 1,2 s stabil (nicht zu empfindlich, nicht zu träge)
+        const confirmed = hits >= 2 && conf >= 0.78 && stableEnough;
         if (confirmed) {
           autoHitsRef.current = null;
           if (readyTimerRef.current) { window.clearTimeout(readyTimerRef.current); readyTimerRef.current = null; }
@@ -425,22 +425,6 @@ export default function CameraScanner({
     }
   }
 
-  async function takePhoto(): Promise<Blob | null> {
-    // Wenn der Browser ImageCapture kann: echtes Foto in voller Kamera-Auflösung statt Videoframe
-    const track = streamRef.current?.getVideoTracks()[0];
-    try {
-      const w = window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => { takePhoto: () => Promise<Blob> } };
-      if (track && w.ImageCapture) {
-        const ic = new w.ImageCapture(track);
-        const blob = await ic.takePhoto();
-        if (blob && blob.size > 0) return blob;
-      }
-    } catch {
-      /* ImageCapture nicht verfügbar/erlaubt → Videoframe-Fallback */
-    }
-    return grabBlob(1920, 0.92, false);
-  }
-
   function clearShot() {
     setShotUrl((u) => {
       if (u) URL.revokeObjectURL(u);
@@ -468,7 +452,7 @@ export default function CameraScanner({
       }
     }
     setStatus(tr(tr("Foto wird aufgenommen …")));
-    const blob = await takePhoto();
+    const blob = await grabBlob(1400, 0.9, true);
     applyBestFocus();
     if (!blob) {
       setStatus('Fehler: Bild konnte nicht erstellt werden.');
