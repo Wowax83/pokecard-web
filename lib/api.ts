@@ -154,10 +154,14 @@ export const CONDITION_FACTORS: Record<string, number> = {
 // Wert je nach Kartensprache: echte sprachspezifische Marktpreise (CardTrader),
 // multipliziert mit dem Zustands-Faktor.
 export const effectiveValue = (c: Card): number => {
-  // Manueller/PokeMarket-Graded-Preis ist die finale Referenz (auch bei gegradeten Karten)
-  if (c.manual_price > 0) return c.manual_price;
+  // Tatsächlicher Verkaufswert: eBay-Sold zuerst
+  const ebayFirst = c.ebay_sold || 0;
+  if (ebayFirst > 0) return ebayFirst;
+  const baseNow = effectivePrice(c);
+  // Manueller Graded-Preis nur plausibel (nicht > 4× Rohpreis, mind. 150 € Spielraum)
+  if (c.manual_price > 0 && c.manual_price <= Math.max(baseNow * 4, 150)) return c.manual_price;
   // Marktpreis (sprachspezifisch, sonst TCGdex) mit Zustands-Faktor
-  const base = effectivePrice(c);
+  const base = baseNow;
   const priceDe = c.price_de || 0;
   const priceEn = c.price_en || 0;
   // Variantenspezifischer Preis (Normal/Holo/Reverse) hat Vorrang vor Sprachpreisen
