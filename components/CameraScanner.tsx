@@ -574,7 +574,7 @@ export default function CameraScanner({
   const cornerReady = ready ? 'border-primary' : '';
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-40 h-[100dvh] w-full touch-none select-none overflow-hidden overscroll-none bg-black">
+    <div ref={rootRef} className="fixed inset-0 z-[60] h-[100dvh] w-full touch-none select-none overflow-hidden overscroll-none bg-black">
       {/* Kamera */}
       <video
         ref={videoRef}
