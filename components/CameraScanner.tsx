@@ -5,6 +5,16 @@ import { SearchResult } from '@/types';
 import { scanCard, scanMulti, fmtEur, type MultiScanItem } from '@/lib/api';
 import { enqueueScan, flushScanQueue, getQueuedScanCount } from '@/lib/scanQueue';
 import AddCardSheet from '@/components/AddCardSheet';
+
+// Kamera-Stream über Tab-Wechsel hinweg behalten: Berechtigung muss dann nur einmal
+// erteilt werden (bis die App/Seite geschlossen wird).
+let cachedCameraStream: MediaStream | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    cachedCameraStream?.getTracks().forEach((t) => t.stop());
+    cachedCameraStream = null;
+  });
+}
 import { useLanguage } from '@/lib/i18n';
 import { X, ChevronLeft, History, Image as ImageIcon, Zap, HelpCircle, Heart, Plus } from 'lucide-react';
 
@@ -158,7 +168,10 @@ export default function CameraScanner({
   useEffect(() => {
     start();
     return () => {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
+      // Stream bewusst nicht stoppen → beim nächsten Öffnen keine erneute Kamera-Freigabe nötig
+      if (videoRef.current) {
+        try { videoRef.current.srcObject = null; } catch { /* ignore */ }
+      }
       streamRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,8 +416,10 @@ export default function CameraScanner({
 
   async function start() {
     try {
+      let stream = cachedCameraStream;
+      if (!stream || !stream.getVideoTracks().some((t) => t.readyState === 'live')) {
       // höhere Auflösung + Autofokus, sonst ist das Kamerabild weich
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: { ideal: 'environment' },
@@ -414,6 +429,8 @@ export default function CameraScanner({
           focusMode: 'continuous',
         },
       });
+      cachedCameraStream = stream;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -424,7 +441,7 @@ export default function CameraScanner({
       setStatus(tr(tr("Karte in den Rahmen halten")));
     } catch (e) {
       const name = e instanceof Error ? e.name : 'unbekannt';
-      setStatus(`Kamera nicht verfügbar (${name})`);
+      setStatus(name === 'NotAllowedError' ? 'Kamera-Zugriff im Browser erlauben (einmalig)' : `Kamera nicht verfügbar (${name})`);
     }
   }
 
