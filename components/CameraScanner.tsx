@@ -50,6 +50,7 @@ export default function CameraScanner({
   const [busy, setBusy] = useState(false);
   const [shotUrl, setShotUrl] = useState<string | null>(null);
   const [scanProgress, setScanProgress] = useState(0);
+  const [autoBusy, setAutoBusy] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   type ScanEntry = {
     ts: number;
@@ -80,13 +81,13 @@ export default function CameraScanner({
 
   // Fortschritt während der Analyse (Kreis): 8 % → 92 %, Abschluss bei Ergebnis
   useEffect(() => {
-    if (!shotUrl) return;
+    if (!shotUrl && !autoBusy) return;
     setScanProgress(8);
     const iv = window.setInterval(() => {
       setScanProgress((p) => (p >= 92 ? 92 : Math.min(92, p + 3 + Math.round(Math.random() * 5))));
     }, 170);
     return () => window.clearInterval(iv);
-  }, [shotUrl]);
+  }, [shotUrl, autoBusy]);
 
   useEffect(() => {
     try {
@@ -159,13 +160,14 @@ export default function CameraScanner({
     if (!running || mode !== 'single') return;
     const timer = window.setInterval(async () => {
       if (probingRef.current || busy || pendingCard) return;
-      if (Date.now() - lastProbeRef.current < 500) return;
+      if (Date.now() - lastProbeRef.current < 300) return;
       const video = videoRef.current;
       if (!video || video.readyState < 2 || !video.videoWidth) return;
       lastProbeRef.current = Date.now();
       probingRef.current = true;
+      setAutoBusy(true);
       try {
-        const blob = await grabBlob(1000, 0.82, true);
+        const blob = await grabBlob(900, 0.78, true);
         if (!blob) return;
         const result = await (scanOverride ? scanOverride(blob) : scanCard(blob));
         const now = Date.now();
@@ -177,6 +179,8 @@ export default function CameraScanner({
         lastAutoMatchRef.current = { id: result.id, at: now };
         if (confirmed) {
           lastAutoMatchRef.current = null;
+          setScanProgress(100);
+          setAutoBusy(false);
           setReady(true);
           setStatus(`${tr("Erkannt:")} ${result.name} · ${result.set_name}`);
           setCount((c) => c + 1);
@@ -187,8 +191,9 @@ export default function CameraScanner({
         setReady(false);
       } finally {
         probingRef.current = false;
+        setAutoBusy(false);
       }
-    }, 250);
+    }, 220);
     return () => window.clearInterval(timer);
   }, [running, busy, pendingCard, mode]);
 
@@ -762,7 +767,7 @@ export default function CameraScanner({
 
       {/* Unterer Bereich: Zähler · Karte/Album · Steuerkapsel */}
       <div className="absolute inset-x-0 bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] z-20 flex flex-col items-center gap-3">
-        {running && !shotUrl && !pendingCard && mode === 'single' && (
+        {running && !shotUrl && !pendingCard && !autoBusy && mode === 'single' && (
           <span className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             <span className="relative flex h-4 w-4 items-center justify-center">
               <svg viewBox="0 0 20 20" className={`h-4 w-4 ${ready ? 'animate-spin' : ''}`}>
@@ -851,6 +856,26 @@ export default function CameraScanner({
           </button>
         </div>
       </div>
+
+      {/* Automatischer Scan läuft: Fortschrittskreis + Stillhalten */}
+      {autoBusy && !shotUrl && !pendingCard && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(15.5rem+env(safe-area-inset-bottom,0px))] z-30 flex justify-center">
+          <div className="flex items-center gap-2.5 rounded-full bg-black/65 px-3.5 py-2 text-white ring-1 ring-white/15 backdrop-blur-sm">
+            <span className="relative flex h-9 w-9 items-center justify-center">
+              <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90">
+                <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="3" />
+                <circle cx="18" cy="18" r="15" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${(scanProgress / 100) * 94.25} 94.25`} className="transition-all duration-200" />
+              </svg>
+              <span className="absolute text-[8px] font-extrabold tabular-nums">{scanProgress}%</span>
+            </span>
+            <span className="flex flex-col leading-tight">
+              <span className="text-[13px] font-extrabold">Stillhalten …</span>
+              <span className="text-[10px] font-medium text-white/65">Karte wird erkannt</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Aufgenommenes Foto während der Analyse */}
       {shotUrl && (
