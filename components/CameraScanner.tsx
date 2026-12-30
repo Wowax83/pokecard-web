@@ -244,12 +244,14 @@ export default function CameraScanner({
         const conf = items[0].confidence ?? 0;
         if (conf < 0.9) items = [];
       }
-      setMultiItems(items);
-      setMultiInfo(
-        items.length > 0
-          ? `${items.length} ${items.length === 1 ? 'Karte' : 'Karten'} erkannt`
-          : 'Keine Karten erkannt – Binder näher/ruhiger halten',
-      );
+      if (items.length > 0 || manual) {
+        setMultiItems(items);
+        setMultiInfo(
+          items.length > 0
+            ? `${items.length} ${items.length === 1 ? 'Karte' : 'Karten'} erkannt`
+            : 'Keine Karten erkannt – Binder näher/ruhiger halten',
+        );
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|offline|timeout/i.test(msg);
@@ -271,7 +273,7 @@ export default function CameraScanner({
   }
 
   useEffect(() => {
-    if (!running || mode !== 'multi') return;
+    if (!running || mode !== 'multi' || multiItems.length > 0 || multiOverview) return;
     const timer = window.setInterval(() => {
       runMulti(false);
     }, 2200);
@@ -760,14 +762,7 @@ export default function CameraScanner({
           <span className="rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10 backdrop-blur-sm">
             {multiInfo}
           </span>
-          {multiItems.length >= 1 && onAddMany && (
-            <button
-              onClick={() => setMultiOverview(true)}
-              className="pointer-events-auto rounded-full bg-emerald-500 px-4 py-2 text-[12px] font-extrabold text-black shadow-lg transition active:scale-95"
-            >
-              Übersicht · Karten auswählen ({multiItems.length})
-            </button>
-          )}
+
         </div>
       )}
 
@@ -846,18 +841,29 @@ export default function CameraScanner({
 
           {/* Großer Auslöser */}
           <button
-            onClick={() => (mode === 'multi' ? runMulti(true) : snap())}
+            onClick={() => {
+              if (mode === 'multi' && multiItems.length > 0) setMultiOverview(true);
+              else if (mode === 'multi') runMulti(true);
+              else snap();
+            }}
             disabled={busy || multiBusy}
-            aria-label={tr("Karte scannen")}
-            className={`relative flex h-[70px] w-[70px] items-center justify-center rounded-full border-2 border-white/40 transition-transform active:scale-95 ${
-              busy || multiBusy ? 'opacity-60' : ''
-            }`}
+            aria-label={mode === 'multi' && multiItems.length > 0 ? 'Karten auswählen und hinzufügen' : tr("Karte scannen")}
+            className={`relative flex h-[70px] w-[70px] items-center justify-center overflow-hidden rounded-full border-2 transition-transform active:scale-95 ${
+              mode === 'multi' && multiItems.length > 0 ? 'border-emerald-300/80 bg-emerald-500/25 shadow-[0_0_24px_-4px_rgba(16,185,129,0.8)]' : 'border-white/40'
+            } ${busy || multiBusy ? 'opacity-60' : ''}`}
           >
-            <span
-              className={`block h-[54px] w-[54px] rounded-full transition-colors ${
-                ready || (mode === 'multi' && multiItems.length > 0) ? 'bg-primary' : 'bg-white'
-              }`}
-            />
+            {mode === 'multi' && multiItems.length > 0 ? (
+              <span className="flex flex-col items-center leading-tight text-emerald-100">
+                <span className="text-[11px] font-black">Hinzufügen</span>
+                <span className="text-[9px] font-bold text-emerald-300/90">{multiItems.length} Karten</span>
+              </span>
+            ) : (
+              <span
+                className={`block h-[54px] w-[54px] rounded-full transition-colors ${
+                  ready ? 'bg-primary' : 'bg-white'
+                }`}
+              />
+            )}
           </button>
 
           <button
