@@ -331,9 +331,19 @@ export default function HomeDashboard({
         if (!alive) return;
         const rel = list.filter((s) => s.owned > 0);
         if (rel.length) {
+          // Gleiche Edition in DE/EN nur einmal zählen (z. B. sv10 Ewige Rivalen + en:sv10 Destined Rivals)
+          const byCode = new Map<string, { owned: number; total: number }>();
+          for (const s of rel) {
+            const key = String((s as { set_code?: string }).set_code || s.name || '').toLowerCase();
+            const cur = byCode.get(key) || { owned: 0, total: 0 };
+            cur.owned += s.owned;
+            cur.total = Math.max(cur.total, s.total);
+            byCode.set(key, cur);
+          }
+          const merged = Array.from(byCode.values());
           setCompletion({
-            owned: rel.reduce((n, s) => n + s.owned, 0),
-            total: rel.reduce((n, s) => n + s.total, 0),
+            owned: merged.reduce((n, s) => n + s.owned, 0),
+            total: merged.reduce((n, s) => n + s.total, 0),
           });
         }
       })
