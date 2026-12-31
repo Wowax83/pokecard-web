@@ -334,7 +334,8 @@ export default function HomeDashboard({
           // Gleiche Edition in DE/EN nur einmal zählen (z. B. sv10 Ewige Rivalen + en:sv10 Destined Rivals)
           const byCode = new Map<string, { owned: number; total: number }>();
           for (const s of rel) {
-            const key = String((s as { set_code?: string }).set_code || s.name || '').toLowerCase();
+            const _sid = String((s as { set_id?: string }).set_id || s.name || '').toLowerCase();
+            const key = _sid.includes(':') ? _sid.split(':').pop() || _sid : _sid;
             const cur = byCode.get(key) || { owned: 0, total: 0 };
             cur.owned += s.owned;
             cur.total = Math.max(cur.total, s.total);
