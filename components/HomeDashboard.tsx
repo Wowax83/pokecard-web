@@ -1352,9 +1352,7 @@ export default function HomeDashboard({
                   className="w-[31%] shrink-0 snap-start text-left transition active:scale-[0.98]"
                 >
                   <div
-                    className={`relative aspect-[63/88] w-full overflow-hidden rounded-[18px] border-2 bg-surface shadow-[0_14px_28px_-14px_rgba(0,0,0,0.95)] transition ${
-                      up ? 'border-gain/40 hover:border-gain/70' : 'border-loss/40 hover:border-loss/70'
-                    }`}
+                    className="relative aspect-[63/88] w-full overflow-hidden rounded-[18px] bg-surface shadow-[0_14px_28px_-14px_rgba(0,0,0,0.95)] transition"
                   >
                     {c.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
