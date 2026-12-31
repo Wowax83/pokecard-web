@@ -553,7 +553,7 @@ export default function OnePieceApp({ mode = 'home' }: { mode?: 'home' | 'collec
                 </div>
                 <div className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {[...owned].sort((x, y) => (y.entry_id || 0) - (x.entry_id || 0)).slice(0, 10).map((e) => (
-                    <button key={e.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
+                    <button key={e.entry_id} onClick={() => setTab('collection')} className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={e.image_url} alt={e.name} loading="lazy" className="h-full w-full object-cover" />
                       {e.grade && <span className="absolute right-1 top-1 rounded-md bg-black/80 px-1.5 py-0.5 text-[8px] font-extrabold text-white backdrop-blur-sm">{e.grade}</span>}

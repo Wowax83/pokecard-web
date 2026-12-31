@@ -1433,7 +1433,7 @@ export default function HomeDashboard({
                 <button
                   key={c.id}
                   onClick={() => setSelectedCard(c)}
-                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl border border-edge bg-surface text-left shadow-[0_8px_18px_-12px_rgba(0,0,0,0.9)] transition hover:border-primary/50 active:scale-[0.98]"
+                  className="relative aspect-[63/88] w-[31%] shrink-0 snap-start overflow-hidden rounded-xl bg-surface text-left shadow-[0_10px_22px_-12px_rgba(0,0,0,0.95)] transition active:scale-[0.98]"
                 >
                   {c.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
