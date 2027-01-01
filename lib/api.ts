@@ -196,9 +196,7 @@ export const effectiveValue = (c: Card): number => {
   // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
   if (c.grade) {
     // Graded-Comp vorhanden? Sonst (z. B. GSG/AOG/PCA ohne Referenz) gilt der NM-Rohpreis.
-    const gv = ebay > 0 ? ebay : nmMarket;
-    // Black Label (BGS/GSG): deutlicher Aufschlag auf den normalen Graded-Wert
-    return /black\s*label/i.test(c.grade) ? gv * 1.5 : gv;
+    return ebay > 0 ? ebay : nmMarket;
   }
   // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
   // liegt (dann hat die Suche günstigere Varianten gemischt — z.B. "Lugia" 30th vs Crystal).
