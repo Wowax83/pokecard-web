@@ -237,7 +237,7 @@ export default function AddCardSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 md:items-center"
+      className="fixed inset-0 z-[85] flex items-end justify-center bg-black/60 md:items-center"
       onClick={onClose}
     >
       <div
@@ -659,7 +659,7 @@ export default function AddCardSheet({
         className="fixed inset-x-0 bottom-0 z-[70] flex justify-center bg-gradient-to-t from-[#050a14] via-[#050a14]/95 to-transparent pt-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-full max-w-sm px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))]">
+        <div className="w-full max-w-sm px-4 pb-[calc(1.4rem+env(safe-area-inset-bottom,0px))]">
           <button
             type="button"
             onClick={() =>
