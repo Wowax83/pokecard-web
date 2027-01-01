@@ -236,6 +236,21 @@ export default function AddCardSheet({
     return () => { alive = false; };
   }, [graded, grade, company, card.id, blackLabel]);
 
+  const submit = () =>
+    onConfirm({
+      language: lang,
+      condition: sealed ? 'NM' : cond,
+      quantity: qty,
+      grade: sealed ? '' : grade,
+      edition: editionPossible ? edition : init.edition || '',
+      variant: variant || init.variant || '',
+      stamp: stamp || init.stamp || '',
+      purchasePrice,
+      manualPrice: blackLabel ? (parsedBL || gradedPrice) : undefined,
+      wishlist,
+      sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
+    });
+
   return (
     <div
       className="fixed inset-0 z-[85] flex items-end justify-center bg-black/60 md:items-center"
@@ -616,6 +631,15 @@ export default function AddCardSheet({
           </div>
         </div>
 
+        {/* Direkter Hinzufügen-Button im sichtbaren Bereich */}
+        <button
+          type="button"
+          onClick={submit}
+          className="mb-4 w-full rounded-full bg-primary py-3 text-[15px] font-extrabold text-background shadow-[0_12px_28px_-14px_var(--primary)] transition active:scale-[0.99]"
+        >
+          {isEdit ? tr(tr("Speichern")) : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
+        </button>
+
         {/* WUNSCHLISTE-Toggle (nur beim Hinzufügen) */}
         {!isEdit && (
         <div className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-edge bg-surface px-3 py-2.5">
@@ -664,21 +688,7 @@ export default function AddCardSheet({
         <div className="pointer-events-auto w-full max-w-sm px-4 pb-[calc(1.4rem+env(safe-area-inset-bottom,0px))]">
           <button
             type="button"
-            onClick={() =>
-              onConfirm({
-                language: lang,
-                condition: sealed ? 'NM' : cond,
-                quantity: qty,
-                grade: sealed ? '' : grade,
-                edition: editionPossible ? edition : init.edition || '',
-                variant: variant || init.variant || '',
-                stamp: stamp || init.stamp || '',
-                purchasePrice,
-                manualPrice: blackLabel ? (parsedBL || gradedPrice) : undefined,
-                wishlist,
-                sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
-              })
-            }
+            onClick={submit}
             className="w-full rounded-full bg-primary py-3 text-[15px] font-bold text-background transition active:scale-[0.99]"
           >
             {isEdit ? tr(tr("Speichern")) : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
