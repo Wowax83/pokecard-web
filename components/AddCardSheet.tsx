@@ -208,7 +208,7 @@ export default function AddCardSheet({
           ? card.price_reverse || 0
           : 0;
   const parsedBL = parseFloat(blackLabelPrice.replace(',', '.')) || 0;
-  const marketPrice = blackLabel ? parsedBL : graded && gradedPrice > 0 ? gradedPrice : (
+  const marketPrice = blackLabel ? (parsedBL || gradedPrice) : graded && gradedPrice > 0 ? gradedPrice : (
     variantPrice > 0
       ? variantPrice
       : lang === 'EN' && (card.price_en || 0) > 0
@@ -227,12 +227,13 @@ export default function AddCardSheet({
       .then((m) => {
         if (!alive) return;
         const comp = (m as unknown as { companies_eur?: Record<string, number> }).companies_eur || {};
-        const v = (m.grade_eur || 0) || comp[company] || m.psa10_eur || m.last_sale_eur || 0;
+        const blv = (m as unknown as { black_label_eur?: number | null }).black_label_eur || 0;
+        const v = (blackLabel ? blv : 0) || (m.grade_eur || 0) || comp[company] || m.psa10_eur || m.last_sale_eur || 0;
         setGradedPrice(Number(v) || 0);
       })
       .catch(() => { if (alive) setGradedPrice(0); });
     return () => { alive = false; };
-  }, [graded, grade, company, card.id]);
+  }, [graded, grade, company, card.id, blackLabel]);
 
   return (
     <div
@@ -516,7 +517,9 @@ export default function AddCardSheet({
               {blackLabel && (
                 <div className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2.5">
                   <div className="text-[10px] font-bold uppercase tracking-wide text-amber-300">Black-Label-Marktpreis</div>
-                  <div className="mt-0.5 text-[10px] text-dim">Kein automatischer Black-Label-Comp – tatsächlichen Verkaufspreis (z. B. eBay) eintragen.</div>
+                  <div className="mt-0.5 text-[10px] text-dim">
+                    {gradedPrice > 0 ? `Automatisch (eBay Black Label): ${fmtEur(gradedPrice)} – bei Bedarf überschreiben.` : 'Kein Black-Label-Angebot gefunden – tatsächlichen Verkaufspreis eintragen.'}
+                  </div>
                   <div className="mt-2 flex items-center gap-2 rounded-xl bg-background/60 px-3 py-2">
                     <input
                       value={blackLabelPrice}
@@ -662,7 +665,7 @@ export default function AddCardSheet({
                 variant: variant || init.variant || '',
                 stamp: stamp || init.stamp || '',
                 purchasePrice,
-                manualPrice: blackLabel ? parsedBL : undefined,
+                manualPrice: blackLabel ? (parsedBL || gradedPrice) : undefined,
                 wishlist,
                 sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
               })
