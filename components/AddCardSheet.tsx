@@ -66,14 +66,15 @@ const STAMP_LABEL: Record<string, string> = {
   promo: 'Promo-Stempel',
 };
 
-function parseHintGrade(g?: string): { company: string; num: number } | null {
+function parseHintGrade(g?: string): { company: string; num: number; black?: boolean } | null {
   if (!g) return null;
   const parts = g.trim().split(/\s+/);
   if (parts.length < 2) return null;
   const company = COMPANIES.includes(parts[0]) ? parts[0] : 'PSA';
-  const num = parseFloat(parts.slice(1).join('').replace(',', '.'));
+  const m = parts.slice(1).join(' ').match(/^(\d+(?:[.,]\d+)?)/);
+  const num = m ? parseFloat(m[1].replace(',', '.')) : NaN;
   if (!isFinite(num) || num < 1 || num > 10) return null;
-  return { company, num: Math.round(num * 2) / 2 };
+  return { company, num: Math.round(num * 2) / 2, black: /black\s*label/i.test(g) };
 }
 
 export default function AddCardSheet({
@@ -138,6 +139,7 @@ export default function AddCardSheet({
   const [graded, setGraded] = useState(isEdit ? !!initGrade : !!(hintGrade || hintCompany));
   const [company, setCompany] = useState(initGrade?.company || hintGrade?.company || hintCompany || 'PSA');
   const [gradeNum, setGradeNum] = useState<number>(initGrade?.num || hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
+  const [blackLabel, setBlackLabel] = useState<boolean>(!!(initGrade?.black || hintGrade?.black));
   const [wishlist, setWishlist] = useState(!!init.wishlist);
   const [sealed, setSealed] = useState(!!init.sealed);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>(
@@ -191,7 +193,7 @@ export default function AddCardSheet({
   ].filter(Boolean);
 
   const gradeNumStr = gradeNum % 1 === 0 ? String(gradeNum) : gradeNum.toFixed(1);
-  const grade = graded ? `${company} ${gradeNumStr}` : '';
+  const grade = graded ? `${company} ${gradeNumStr}${blackLabel && company === 'BGS' && gradeNum === 10 ? ' Black Label' : ''}` : '';
   // Marktwert: gewählte Druckvariante (Normal/Holo/Reverse) geht vor,
   // sonst sprachspezifischer Preis, sonst price_eur
   const variantPrice =
@@ -475,16 +477,20 @@ export default function AddCardSheet({
           {graded && (
             <div className="mt-3">
               <GradePicker
-                value={`${company} ${gradeNumStr}`}
+                value={grade}
                 onChange={(g) => {
                   if (!g) {
                     setGraded(false);
+                    setBlackLabel(false);
                     return;
                   }
                   const [c, n] = g.split(' ');
                   setCompany(c);
                   const v = parseFloat(String(n).replace(',', '.'));
                   if (Number.isFinite(v)) setGradeNum(v);
+                  const bl = /black\s*label/i.test(g);
+                  setBlackLabel(bl);
+                  if (bl && c !== 'BGS') setCompany('BGS');
                 }}
                 allowUngraded={false}
               />

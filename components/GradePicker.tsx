@@ -37,7 +37,8 @@ export default function GradePicker({
   onChange: (grade: string) => void;
   allowUngraded?: boolean;
 }) {
-  const [curComp, curNum] = splitGrade(value);
+  const isBlackLabel = /black\s*label/i.test(value || '');
+  const [curComp, curNum] = splitGrade((value || '').replace(/black\s*label/i, '').trim());
   const active = !!value;
   const comp = (curComp || 'PSA').toUpperCase();
   const num = (curNum || '10').replace(',', '.');
@@ -111,6 +112,21 @@ export default function GradePicker({
               );
             })}
           </div>
+          {comp === 'BGS' && num === '10' && (
+            <button
+              type="button"
+              onClick={() => onChange(isBlackLabel ? 'BGS 10' : 'BGS 10 Black Label')}
+              aria-pressed={isBlackLabel}
+              className={`mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-black uppercase tracking-wide transition active:scale-[0.98] ${
+                isBlackLabel
+                  ? 'border-amber-400/80 bg-neutral-950 text-amber-300 shadow-[0_8px_18px_-10px_rgba(245,158,11,0.7)]'
+                  : 'border-amber-400/35 bg-amber-400/10 text-amber-400 hover:border-amber-400/60'
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+              Black Label {isBlackLabel ? '✓' : ''}
+            </button>
+          )}
           {allowUngraded && (
             <button
               type="button"

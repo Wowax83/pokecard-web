@@ -43,14 +43,17 @@ export default function GradeBadge({
   className?: string;
   compact?: boolean;
 }) {
-  const [company, num] = splitGrade(grade);
+  const isBlackLabel = /black\s*label/i.test(grade || '');
+  const [company, num] = splitGrade((grade || '').replace(/black\s*label/i, '').trim());
   if (!company) return null;
   const key = company.toUpperCase();
   const logo = key === 'CGC' ? undefined : COMPANY_LOGO[key];
   const color = COMPANY_COLOR[key] || 'text-primary';
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full bg-white/95 font-extrabold leading-none shadow-[0_1px_4px_rgba(0,0,0,0.45)] ${
+      className={`inline-flex items-center gap-1 rounded-full font-extrabold leading-none shadow-[0_1px_4px_rgba(0,0,0,0.45)] ${
+        isBlackLabel ? 'border border-amber-400/80 bg-neutral-950 text-white' : 'bg-white/95'
+      } ${
         compact ? 'px-1.5 py-[1.5px] text-[8px]' : 'px-1.5 py-0.5 text-[9px]'
       } ${className}`}
     >
@@ -79,7 +82,12 @@ export default function GradeBadge({
       ) : (
         <span className={`uppercase ${color}`}>{company}</span>
       )}
-      {num && <span className="text-neutral-900">{num}</span>}
+      {num && <span className={isBlackLabel ? 'text-white' : 'text-neutral-900'}>{num}</span>}
+      {isBlackLabel && (
+        <span className="whitespace-nowrap text-[6.5px] font-black uppercase tracking-[0.06em] text-amber-300">
+          Black Label
+        </span>
+      )}
     </span>
   );
 }
