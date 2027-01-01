@@ -229,6 +229,7 @@ export default function Home() {
     }
     try {
       await addToCollection(r, opts);
+      setNotice(opts?.wishlist ? '✓ Auf die Wunschliste gesetzt' : '✓ Karte hinzugefügt');
       await reload();
       let n = 0;
       if (!opts?.wishlist) {
@@ -246,6 +247,7 @@ export default function Home() {
       );
     } catch (e) {
       console.error('Hinzufügen fehlgeschlagen:', e);
+      setNotice('Hinzufügen fehlgeschlagen – bitte erneut versuchen');
     }
   }
 
@@ -579,7 +581,7 @@ export default function Home() {
         </div>
       )}
       {notice && (
-        <div className="sheet-in fixed bottom-24 left-1/2 z-50 w-[calc(100%-3rem)] max-w-md -translate-x-1/2 rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-background shadow-xl">
+        <div className="sheet-in fixed bottom-28 left-1/2 z-[80] w-[calc(100%-3rem)] max-w-md -translate-x-1/2 rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-background shadow-xl">
           {notice}
         </div>
       )}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { X, Minus, Plus, Heart, Package, Info } from 'lucide-react';
 import { SearchResult } from '@/types';
-import { fmtEur, getTradeDemand } from '@/lib/api';
+import { fmtEur, getTradeDemand, getGradedMeta } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import GradePicker from '@/components/GradePicker';
 
@@ -140,6 +140,7 @@ export default function AddCardSheet({
   const [company, setCompany] = useState(initGrade?.company || hintGrade?.company || hintCompany || 'PSA');
   const [gradeNum, setGradeNum] = useState<number>(initGrade?.num || hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
   const [blackLabel, setBlackLabel] = useState<boolean>(!!(initGrade?.black || hintGrade?.black));
+  const [gradedPrice, setGradedPrice] = useState<number>(0);
   const [wishlist, setWishlist] = useState(!!init.wishlist);
   const [sealed, setSealed] = useState(!!init.sealed);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>(
@@ -204,16 +205,31 @@ export default function AddCardSheet({
         : variant === 'reverse'
           ? card.price_reverse || 0
           : 0;
-  const marketPrice =
+  const marketPrice = graded && gradedPrice > 0 ? gradedPrice : (
     variantPrice > 0
       ? variantPrice
       : lang === 'EN' && (card.price_en || 0) > 0
         ? card.price_en || 0
         : lang === 'DE' && (card.price_de || 0) > 0
           ? card.price_de || 0
-          : card.price_eur || 0;
+          : card.price_eur || 0);
   const parsedManual = parseFloat(manualPrice.replace(',', '.')) || 0;
   const purchasePrice = purchaseMode === 'manual' && parsedManual > 0 ? parsedManual : 0;
+
+  // Graded-Marktpreis für ausgewählte Firma/Note (Black Label = eigene Auswahl, Komp über Markt-API)
+  useEffect(() => {
+    let alive = true;
+    if (!graded || !grade) { setGradedPrice(0); return; }
+    getGradedMeta(card.id, grade)
+      .then((m) => {
+        if (!alive) return;
+        const comp = (m as unknown as { companies_eur?: Record<string, number> }).companies_eur || {};
+        const v = (m.grade_eur || 0) || comp[company] || m.psa10_eur || m.last_sale_eur || 0;
+        setGradedPrice(Number(v) || 0);
+      })
+      .catch(() => { if (alive) setGradedPrice(0); });
+    return () => { alive = false; };
+  }, [graded, grade, company, card.id]);
 
   return (
     <div
