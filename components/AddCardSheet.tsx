@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Minus, Plus, Heart, Package, Info } from 'lucide-react';
 import { SearchResult } from '@/types';
 import { fmtEur, getTradeDemand, getGradedMeta } from '@/lib/api';
@@ -655,11 +656,12 @@ export default function AddCardSheet({
 
         </div>
       </div>
+      {typeof document !== 'undefined' && createPortal(
       <div
-        className="fixed inset-x-0 bottom-0 z-[70] flex justify-center bg-gradient-to-t from-[#050a14] via-[#050a14]/95 to-transparent pt-6"
+        className="fixed inset-x-0 bottom-0 z-[9999] flex justify-center bg-gradient-to-t from-[#050a14] via-[#050a14]/95 to-transparent pt-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-full max-w-sm px-4 pb-[calc(1.4rem+env(safe-area-inset-bottom,0px))]">
+        <div className="pointer-events-auto w-full max-w-sm px-4 pb-[calc(1.4rem+env(safe-area-inset-bottom,0px))]">
           <button
             type="button"
             onClick={() =>
@@ -682,7 +684,8 @@ export default function AddCardSheet({
             {isEdit ? tr(tr("Speichern")) : wishlist ? t('add.wishlistToggle') : t('add.toCollection')}
           </button>
         </div>
-      </div>
+      </div>,
+      document.body)}
     </div>
   );
 }
