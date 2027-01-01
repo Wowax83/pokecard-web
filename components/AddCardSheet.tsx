@@ -244,7 +244,7 @@ export default function AddCardSheet({
         className="sheet-in flex h-[86vh] h-[86dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-3xl border-t border-primary/25 bg-gradient-to-b from-[#0a1526]/98 to-[#050a14]/98 shadow-[0_-18px_50px_-12px_rgba(46,230,214,0.25)] backdrop-blur-2xl md:h-auto md:max-h-[80vh] md:rounded-3xl md:border md:border-primary/25"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-4 pt-2.5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-28 pt-2.5">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge" />
 
         {/* Header: Bild + Titel + Kartenname + Schließen */}
@@ -653,8 +653,11 @@ export default function AddCardSheet({
         )}
 
         </div>
-        <div className="shrink-0 border-t border-edge/60 bg-[#050a14]/95 px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2.5">
+      </div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center">
+        <div className="pointer-events-auto w-full max-w-sm border-t border-edge/60 bg-[#050a14]/98 px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2.5 backdrop-blur-xl">
           <button
+            type="button"
             onClick={() =>
               onConfirm({
                 language: lang,
