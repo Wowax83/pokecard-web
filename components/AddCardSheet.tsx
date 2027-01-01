@@ -28,6 +28,7 @@ export interface AddCardOptions {
   variant: string; // "normal" | "holo" | "reverse" | ""
   stamp?: string; // '' | 'prerelease' | 'staff' | 'promo'
   purchasePrice: number; // 0 = kein Einkaufspreis erfasst
+  manualPrice?: number; // Black-Label-Marktpreis
   sealed?: boolean; // Karte noch in der versiegelten Originalverpackung (z. B. Promo-Tüte)
   wishlist: boolean;
 }
@@ -141,6 +142,7 @@ export default function AddCardSheet({
   const [gradeNum, setGradeNum] = useState<number>(initGrade?.num || hintGrade?.num || 10); // halbe Noten (9.5) erlaubt
   const [blackLabel, setBlackLabel] = useState<boolean>(!!(initGrade?.black || hintGrade?.black));
   const [gradedPrice, setGradedPrice] = useState<number>(0);
+  const [blackLabelPrice, setBlackLabelPrice] = useState<string>('');
   const [wishlist, setWishlist] = useState(!!init.wishlist);
   const [sealed, setSealed] = useState(!!init.sealed);
   const [purchaseMode, setPurchaseMode] = useState<'market' | 'manual'>(
@@ -205,7 +207,8 @@ export default function AddCardSheet({
         : variant === 'reverse'
           ? card.price_reverse || 0
           : 0;
-  const marketPrice = graded && gradedPrice > 0 ? gradedPrice : (
+  const parsedBL = parseFloat(blackLabelPrice.replace(',', '.')) || 0;
+  const marketPrice = blackLabel ? parsedBL : graded && gradedPrice > 0 ? gradedPrice : (
     variantPrice > 0
       ? variantPrice
       : lang === 'EN' && (card.price_en || 0) > 0
@@ -510,6 +513,22 @@ export default function AddCardSheet({
                 }}
                 allowUngraded={false}
               />
+              {blackLabel && (
+                <div className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-amber-300">Black-Label-Marktpreis</div>
+                  <div className="mt-0.5 text-[10px] text-dim">Kein automatischer Black-Label-Comp – tatsächlichen Verkaufspreis (z. B. eBay) eintragen.</div>
+                  <div className="mt-2 flex items-center gap-2 rounded-xl bg-background/60 px-3 py-2">
+                    <input
+                      value={blackLabelPrice}
+                      onChange={(e) => setBlackLabelPrice(e.target.value)}
+                      inputMode="decimal"
+                      placeholder="z. B. 1250"
+                      className="w-full bg-transparent text-sm font-bold text-foreground outline-none placeholder:text-dim"
+                    />
+                    <span className="text-sm font-bold text-dim">€</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -565,7 +584,7 @@ export default function AddCardSheet({
               }`}
             >
               <span className="text-[11px] leading-tight text-dim">{t('add.market')}</span>
-              <span className="text-sm font-bold">{fmtEur(marketPrice)}</span>
+              <span className="text-sm font-bold">{marketPrice > 0 ? fmtEur(marketPrice) : '—'}</span>
             </button>
             <button
               onClick={() => setPurchaseMode('manual')}
@@ -643,6 +662,7 @@ export default function AddCardSheet({
                 variant: variant || init.variant || '',
                 stamp: stamp || init.stamp || '',
                 purchasePrice,
+                manualPrice: blackLabel ? parsedBL : undefined,
                 wishlist,
                 sealed: sealed && !!(card as SearchResult & { sealed_promo?: number }).sealed_promo,
               })
