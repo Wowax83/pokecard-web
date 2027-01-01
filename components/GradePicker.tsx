@@ -112,10 +112,10 @@ export default function GradePicker({
               );
             })}
           </div>
-          {comp === 'BGS' && num === '10' && (
+          {['BGS', 'GSG'].includes(comp) && num === '10' && (
             <button
               type="button"
-              onClick={() => onChange(isBlackLabel ? 'BGS 10' : 'BGS 10 Black Label')}
+              onClick={() => onChange(isBlackLabel ? `${comp} 10` : `${comp} 10 Black Label`)}
               aria-pressed={isBlackLabel}
               className={`mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-black uppercase tracking-wide transition active:scale-[0.98] ${
                 isBlackLabel

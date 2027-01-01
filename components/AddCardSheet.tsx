@@ -193,7 +193,7 @@ export default function AddCardSheet({
   ].filter(Boolean);
 
   const gradeNumStr = gradeNum % 1 === 0 ? String(gradeNum) : gradeNum.toFixed(1);
-  const grade = graded ? `${company} ${gradeNumStr}${blackLabel && company === 'BGS' && gradeNum === 10 ? ' Black Label' : ''}` : '';
+  const grade = graded ? `${company} ${gradeNumStr}${(blackLabel && ['BGS','GSG'].includes(company) && gradeNum === 10) ? ' Black Label' : ''}` : '';
   // Marktwert: gewählte Druckvariante (Normal/Holo/Reverse) geht vor,
   // sonst sprachspezifischer Preis, sonst price_eur
   const variantPrice =
@@ -490,7 +490,7 @@ export default function AddCardSheet({
                   if (Number.isFinite(v)) setGradeNum(v);
                   const bl = /black\s*label/i.test(g);
                   setBlackLabel(bl);
-                  if (bl && c !== 'BGS') setCompany('BGS');
+                  if (bl && !['BGS','GSG'].includes(c)) setCompany('BGS');
                 }}
                 allowUngraded={false}
               />

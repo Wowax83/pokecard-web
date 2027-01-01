@@ -156,10 +156,7 @@ export const CONDITION_FACTORS: Record<string, number> = {
 export const effectiveValue = (c: Card): number => {
   // Manueller Verkaufswert (Graded-Referenz) zuerst – tatsächlicher Wert
   if (c.manual_price > 0) return c.manual_price;
-  // sonst tatsächlicher eBay-Verkaufswert
-  const ebayFirst = c.ebay_sold || 0;
-  if (ebayFirst > 0) return ebayFirst;
-  // Marktpreis (sprachspezifisch, sonst TCGdex) mit Zustands-Faktor
+  // Markt-/eBay-/Graded-Preis inkl. Black-Label-Aufschlag
   const base = effectivePrice(c);
   const priceDe = c.price_de || 0;
   const priceEn = c.price_en || 0;
@@ -199,7 +196,9 @@ export const effectiveValue = (c: Card): number => {
   // Der Plausibilitätsvergleich gegen den Rohpreis würde hier fast immer verwerfen (PSA 10 ≫ roh).
   if (c.grade) {
     // Graded-Comp vorhanden? Sonst (z. B. GSG/AOG/PCA ohne Referenz) gilt der NM-Rohpreis.
-    return ebay > 0 ? ebay : nmMarket;
+    const gv = ebay > 0 ? ebay : nmMarket;
+    // Black Label (BGS/GSG): deutlicher Aufschlag auf den normalen Graded-Wert
+    return /black\s*label/i.test(c.grade) ? gv * 1.5 : gv;
   }
   // eBay 'Last sold' hat Vorrang, ABER nicht wenn er verdächtig weit UNTER dem Marktpreis
   // liegt (dann hat die Suche günstigere Varianten gemischt — z.B. "Lugia" 30th vs Crystal).
